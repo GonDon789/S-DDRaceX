@@ -21,6 +21,8 @@ void CGameContext::ConCredits(IConsole::IResult *pResult, void *pUserData)
 		return;
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("S-DDRaceX is a mod based on F-DDrace by fokkonaut"));
+	// For mod makers, please uncomment this line
+	//pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits", pPlayer->Localize("Based on F-DDrace by fokkonaut"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
@@ -788,16 +790,7 @@ void CGameContext::ConInviteTeam(IConsole::IResult *pResult, void *pUserData)
 	int Team = pController->m_Teams.m_Core.Team(pResult->m_ClientID);
 	if(Team > TEAM_FLOCK && Team < TEAM_SUPER)
 	{
-		int Target = -1;
-		for(int i = 0; i < MAX_CLIENTS; i++)
-		{
-			if(!str_comp(pName, pSelf->Server()->ClientName(i)))
-			{
-				Target = i;
-				break;
-			}
-		}
-
+		const int Target = pSelf->GetCIDByName(pName);
 		if(Target < 0)
 		{
 			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "invite", pPlayer->Localize("Player not found"));
@@ -1349,11 +1342,13 @@ void CGameContext::ConAccount(IConsole::IResult* pResult, void* pUserData)
 void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
-	int ID = pResult->NumArguments() ? pSelf->GetCIDByName(pResult->GetString(0)) : pResult->m_ClientID;
 	int AskerID = pResult->m_ClientID;
-	CPlayer *pPlayer = pSelf->m_apPlayers[ID];
 	CPlayer *pAsker = pSelf->m_apPlayers[AskerID];
-	if (ID == -1 || !pPlayer || !pAsker)
+	if (!pAsker)
+		return;
+	int ID = pResult->NumArguments() ? pSelf->GetCIDByName(pResult->GetString(0)) : pResult->m_ClientID;
+	CPlayer *pPlayer = ID >= 0 ? pSelf->m_apPlayers[ID] : 0;
+	if (!pPlayer)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pAsker->Localize("Player not found"));
 		return;
