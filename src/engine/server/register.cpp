@@ -543,7 +543,6 @@ CRegister::CRegister(CConfig *pConfig, IConsole *pConsole, IEngine *pEngine, IHt
  	str_format(m_aConnlessTokenHex, sizeof(m_aConnlessTokenHex), "%08x", SixupSecurityToken);
 
 	m_pConsole->Chain("sv_register", ConchainOnConfigChange, this);
-	m_pConsole->Chain("sv_allow_sevendown", ConchainOnConfigChange, this);
 }
 
 void CRegister::Update()
@@ -607,12 +606,10 @@ void CRegister::OnConfigChange()
 			if(str_comp(aBuf, "ipv6") == 0)
 			{
 				m_aProtocolEnabled[PROTOCOL_TW6_IPV6] = true;
-				m_aProtocolEnabled[PROTOCOL_TW7_IPV6] = true;
 			}
 			else if(str_comp(aBuf, "ipv4") == 0)
 			{
 				m_aProtocolEnabled[PROTOCOL_TW6_IPV4] = true;
-				m_aProtocolEnabled[PROTOCOL_TW7_IPV4] = true;
 			}
 			else if(str_comp(aBuf, "tw0.6") == 0)
 			{
@@ -621,8 +618,7 @@ void CRegister::OnConfigChange()
 			}
 			else if(str_comp(aBuf, "tw0.7") == 0)
 			{
-				m_aProtocolEnabled[PROTOCOL_TW7_IPV6] = true;
-				m_aProtocolEnabled[PROTOCOL_TW7_IPV4] = true;
+				dbg_msg("register", "tw0.7 is not supported, ignoring");
 			}
 			else if(!ProtocolFromString(&Protocol, aBuf))
 			{
@@ -635,11 +631,9 @@ void CRegister::OnConfigChange()
 			}
 		}
 	}
-	if(!m_pConfig->m_SvAllowSevendown || m_ServerPort == m_pConfig->m_SvPortTwo)
-	{
-		m_aProtocolEnabled[PROTOCOL_TW6_IPV6] = false;
-		m_aProtocolEnabled[PROTOCOL_TW6_IPV4] = false;
-	}
+	// S-DDRaceX // only 0.6 clients are supported, never register for 0.7
+	m_aProtocolEnabled[PROTOCOL_TW7_IPV6] = false;
+	m_aProtocolEnabled[PROTOCOL_TW7_IPV4] = false;
 	m_NumExtraHeaders = 0;
 	const char *pRegisterExtra = m_pConfig->m_SvRegisterExtra;
 	char aHeader[128];

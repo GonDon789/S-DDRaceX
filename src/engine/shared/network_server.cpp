@@ -24,18 +24,10 @@ bool CNetServer::Open(NETADDR BindAddr, CConfig *pConfig, IConsole *pConsole, IE
 	if(!Socket)
 		return false;
 
-	NETSOCKET SocketTwo = 0;
-	if (pConfig->m_SvPortTwo != 0)
-	{
-		BindAddr.port = pConfig->m_SvPortTwo;
-		SocketTwo = net_udp_create(BindAddr, 0);
-		if(!SocketTwo)
-			return false;
-	}
-
+	// S-DDRaceX // only 0.6 (sevendown) clients are supported, no second 0.7 socket
 	// init
 	m_pNetBan = pNetBan;
-	Init(Socket, SocketTwo, pConfig, pConsole, pEngine);
+	Init(Socket, 0, pConfig, pConsole, pEngine);
 
 	m_TokenManager.Init(this);
 	m_TokenCache.Init(this, &m_TokenManager);
@@ -53,7 +45,7 @@ bool CNetServer::Open(NETADDR BindAddr, CConfig *pConfig, IConsole *pConsole, IE
 	m_pfnClientCanClose = pfnClientCanClose;
 	m_UserPtr = pUser;
 
-	// F-DDrace
+	// S-DDRaceX
 	m_ShutdownMessage[0] = '\0';
 	secure_random_fill(m_SecurityTokenSeed, sizeof(m_SecurityTokenSeed));
 
@@ -142,7 +134,13 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
 	{
 		// check for a chunk
 		if(m_RecvUnpacker.IsActive() && m_RecvUnpacker.FetchChunk(pChunk))
+		{
+			// S-DDRaceX // 0.7 clients must stay on "Getting game info":
+			// acknowledge their net traffic, but never hand game data to the server.
+			if(m_RecvUnpacker.m_pConnection && !m_RecvUnpacker.m_pConnection->m_Sevendown)
+				continue;
 			return 1;
+		}
 		
 		// TODO: empty the recvinfo
 		NETADDR Addr;
@@ -182,15 +180,9 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
 		{
 			if(UnpackPacket(pData, Bytes, &m_RecvUnpacker.m_Data, pSevendown) == 0)
 			{
-				if (*pSevendown && !Config()->m_SvAllowSevendown)
+				// S-DDRaceX // ignore native 0.7 packets
+				if (!*pSevendown)
 					continue;
-
-				if (!*pSevendown && (SECURITY_TOKEN)m_RecvUnpacker.m_Data.m_Token != GetGlobalToken())
-				{
-					int Accept = m_TokenManager.ProcessMessage(&Addr, &m_RecvUnpacker.m_Data, Socket);
-					if (Accept <= 0)
-						continue;
-				}
 
 				pChunk->m_Flags = NETSENDFLAG_CONNLESS;
 				pChunk->m_ClientID = -1;
@@ -228,15 +220,18 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
 
 			if (UnpackPacket(pData, Bytes, &m_RecvUnpacker.m_Data, pSevendown) == 0)
 			{
-				if (*pSevendown && !Config()->m_SvAllowSevendown)
-					continue;
-
 				int ControlMsg = m_RecvUnpacker.m_Data.m_aChunkData[0];
 				bool Control = (m_RecvUnpacker.m_Data.m_Flags & NET_PACKETFLAG_CONTROL);
 				bool AcceptConnect = false;
 				SECURITY_TOKEN SecurityToken = NET_SECURITY_TOKEN_UNSUPPORTED;
 
-				if (!*pSevendown && (Slot == -1 || Control))
+				// S-DDRaceX // the token seed rotates, so the handshake token would expire and
+				// keepalives of an already accepted connection would be ignored, dropping the
+				// client after conn_timeout. Established connections keep their token in the
+				// netconnection, which is checked in Feed, so keepalives don't need the token
+				// manager here.
+				const bool IsKeepalive = Control && ControlMsg == NET_CTRLMSG_KEEPALIVE;
+				if (!*pSevendown && (Slot == -1 || (Control && !IsKeepalive)))
 				{
 					int Accept = m_TokenManager.ProcessMessage(&Addr, &m_RecvUnpacker.m_Data, Socket);
 					if(Accept <= 0)
@@ -251,6 +246,22 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
 							m_TokenCache.AddToken(&Addr, m_RecvUnpacker.m_Data.m_ResponseToken, NET_TOKENFLAG_RESPONSEONLY, Socket);
 						else if(ControlMsg == NET_CTRLMSG_CONNECT)
 						{
+							// S-DDRaceX // cap stalled 0.7 connections so they cannot occupy all slots
+							int Num07 = 0;
+							for(int i = 0; i < NET_MAX_CLIENTS; i++)
+							{
+								const int State = m_aSlots[i].m_Connection.State();
+								if(State != NET_CONNSTATE_OFFLINE && State != NET_CONNSTATE_DUMMY && !m_aSlots[i].m_Connection.m_Sevendown)
+									Num07++;
+							}
+
+							if(Slot == -1 && Num07 >= minimum(8, m_MaxClients / 2))
+							{
+								const char FullMsg[] = "This server is full";
+								SendControlMsg(&Addr, m_RecvUnpacker.m_Data.m_ResponseToken, 0, NET_CTRLMSG_CLOSE, FullMsg, sizeof(FullMsg), false, Socket);
+								continue;
+							}
+
 							SendControlMsg(&Addr, m_RecvUnpacker.m_Data.m_ResponseToken, 0, NET_CTRLMSG_ACCEPT, 0, 0, false, Socket);
 							AcceptConnect = true;
 						}
@@ -424,6 +435,11 @@ int CNetServer::Send(CNetChunk *pChunk, TOKEN Token, bool Sevendown, int Socket)
 		if (m_aSlots[pChunk->m_ClientID].m_Connection.State() == NET_CONNSTATE_DUMMY)
 			return -1;
 
+		// S-DDRaceX // 0.7 clients are not supported, never send them any game data
+		// so they stay on the loading screen instead of entering the game
+		if (!m_aSlots[pChunk->m_ClientID].m_Connection.m_Sevendown)
+			return -1;
+
 		if(pChunk->m_DataSize+NET_MAX_CHUNKHEADERSIZE >= NET_MAX_PAYLOAD)
 		{
 			dbg_msg("netclient", "chunk payload too big. %d. dropping chunk", pChunk->m_DataSize);
@@ -462,7 +478,7 @@ void CNetServer::SetMaxClientsPerIP(int MaxClientsPerIP)
 	m_MaxClientsPerIP = clamp(MaxClientsPerIP, 1, int(NET_MAX_CLIENTS));
 }
 
-// F-DDrace
+// S-DDRaceX
 void CNetServer::DummyInit(int DummyID)
 {
 	m_aSlots[DummyID].m_Connection.DummyConnect();

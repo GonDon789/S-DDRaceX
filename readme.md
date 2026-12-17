@@ -1,18 +1,18 @@
-# F-DDrace [![](https://github.com/fokkonaut/F-DDrace/workflows/Build/badge.svg)](https://github.com/fokkonaut/F-DDrace/actions?query=workflow%3ABuild+event%3Apush+branch%3AF-DDrace)
+# S-DDRaceX
 
-F-DDrace is a modification of Teeworlds, developed by fokkonaut.
+S-DDRaceX is a fork of [F-DDrace](https://github.com/fokkonaut/F-DDrace), a modification of Teeworlds developed by fokkonaut.
 
 ## About
 
-F-DDrace is an "open world" game type where you can do whatever you want - chat, hang out, farm money, play minigames, block people, race the map, collect stuff, buy things, annoy others, form clans, and more. The idea was to not have a specific goal, just play and enjoy doing exactly what you want.
+S-DDRaceX is an "open world" game type where you can do whatever you want - chat, hang out, farm money, play minigames, block people, race the map, collect stuff, buy things, annoy others, form clans, and more. The idea was to not have a specific goal, just play and enjoy doing exactly what you want.
 
 ## Core Features
 
-**Architecture:** The code base mixes Vanilla 0.7 and DDNet. F-DDrace manually ports various DDNet parts to Vanilla 0.7 and builds on top of that. Originally only 0.7 clients could connect, but DDNet client support was added via a translation layer. So F-DDrace is basically a DDNet modification with extra steps.
+**Architecture:** The code base mixes Vanilla 0.7 and DDNet. S-DDRaceX, like its upstream F-DDrace, manually ports various DDNet parts to Vanilla 0.7 and builds on top of that. Originally only 0.7 clients could connect, but DDNet client support was added via a translation layer. So S-DDRaceX is basically a DDNet modification with extra steps.
 
-**Multi version support:** Works with both 0.7 and DDNet clients perfectly with 100% feature support.
+**Multi version support:** Works with DDNet clients over the 0.6 protocol. Native 0.7 clients are not supported: a 0.7 connection is accepted on the network layer, but no game data is sent, so the client stays on the "Getting game info" loading screen forever. A 0.7 client that connects via `tw-0.6+` without 128 slot support is kicked with `128 slots support is required`.
 
-**128 player support:** F-DDrace was the first mod to fully support more than 64 players, implementing it perfectly and covering all edge cases. It was also the first server to actually reach such high player counts during the COVID pandemic, testing and improving performance with live tests.
+**128 player support:** S-DDRaceX inherits F-DDrace's support for more than 64 players. F-DDrace was the first mod to fully support this, implementing it perfectly and covering all edge cases. It was also the first server to actually reach such high player counts during the COVID pandemic, testing and improving performance with live tests.
 
 **Account system:** Save your stats like level, experience, money, kills, deaths and much more. Use `/register`, `/login`, `/stats`, `/account`. Protect your account with `/pin` for security and `/contact` for recovery.
 
@@ -20,7 +20,7 @@ F-DDrace is an "open world" game type where you can do whatever you want - chat,
 
 **Custom votes menu:** The callvote menu has 4 categories: Votes, Account, Miscellaneous, Languages. Switch between them effortlessly and interact with toggle options, value options via reason, and collapse elements. You can combine elements or add prefixes like bullet points.
 
-**Plot system & innovative editor:** One of F-DDrace's biggest features. Rent your own plot and design it with the self-made ingame plot editor. The editor lets you place pickups (hearts, shields, weapons), create laser walls (fully customizable color, length, angle, thickness, collision), build laser doors with matching toggle buttons, add speedups (configurable angle, force, max speed), and set up teleporters (multiple modes: In/Out, From, To, Weapon From, Hook From, with evil mode for red/blue teleporters). Advanced transformation tools let you select whole areas to move, copy, erase, or save for later loading.
+**Plot system & innovative editor:** One of S-DDRaceX's biggest features. Rent your own plot and design it with the self-made ingame plot editor. The editor lets you place pickups (hearts, shields, weapons), create laser walls (fully customizable color, length, angle, thickness, collision), build laser doors with matching toggle buttons, add speedups (configurable angle, force, max speed), and set up teleporters (multiple modes: In/Out, From, To, Weapon From, Hook From, with evil mode for red/blue teleporters). Advanced transformation tools let you select whole areas to move, copy, erase, or save for later loading.
 
 **Tavern & Grog:** Sit in a tavern and buy grog. Yes, really.
 
@@ -40,7 +40,7 @@ F-DDrace is an "open world" game type where you can do whatever you want - chat,
 
 ## Building
 
-F-DDrace uses the same build system as DDNet. For detailed building instructions, dependencies, and platform-specific setup, see the [DDNet README](https://github.com/ddnet/ddnet/blob/master/README.md):
+S-DDRaceX uses the same build system as DDNet. For detailed building instructions, dependencies, and platform-specific setup, see the [DDNet README](https://github.com/ddnet/ddnet/blob/master/README.md):
 
 - **Dependencies:** [Linux/macOS](https://github.com/ddnet/ddnet/blob/master/README.md#dependencies-on-linux--macos)
 - **Building on Linux/macOS:** [Instructions](https://github.com/ddnet/ddnet/blob/master/README.md#building-on-linux-and-macos)  
@@ -64,7 +64,7 @@ Most commands show help when used without parameters.
 
 ## Development, Configuration & Commands
 
-F-DDrace has tons of settings and commands. Instead of maintaining duplicate documentation here, check the source files:
+S-DDRaceX has tons of settings and commands. Instead of maintaining duplicate documentation here, check the source files:
 
 - **All settings:** [`src/game/variables.h`](https://github.com/fokkonaut/F-DDrace/blob/F-DDrace/src/game/variables.h)
 - **Admin commands:** [`src/game/ddracecommands.h`](https://github.com/fokkonaut/F-DDrace/blob/F-DDrace/src/game/ddracecommands.h)  
@@ -77,9 +77,9 @@ Pull requests and suggestions welcome!
 
 ## Tile Documentation & Entities
 
-- **Editor entities:** [all layers separated](https://github.com/fokkonaut/F-DDrace/tree/F-DDrace/F-DDrace_Entities/editor-all-layers) (best mapping experience)
-- **Editor entities:** [legacy combined game layer](https://github.com/fokkonaut/F-DDrace/blob/F-DDrace/F-DDrace_Entities/F-DDrace_editor.png)
-- **Ingame overlay entities:** [f-ddrace.png](https://github.com/fokkonaut/F-DDrace/blob/F-DDrace/F-DDrace_Entities/f-ddrace.png)
+- **Editor entities:** [all layers separated](S-DDRaceX_Entities/editor-all-layers) (best mapping experience)
+- **Editor entities:** [legacy combined game layer](S-DDRaceX_Entities/S-DDRaceX_editor.png)
+- **Ingame overlay entities:** [s-ddrracex.png](S-DDRaceX_Entities/s-ddrracex.png)
 - **All map tile names:** [`src/game/mapitems.h`](https://github.com/fokkonaut/F-DDrace/blob/F-DDrace/src/game/mapitems.h)
 
 Most custom tiles can be used and tested directly from Game and Front layer (or Switch layer for some tiles, like weapons). However there are some tiles and combinations that require more attention and are explained below (use `CTRL+I` in editor for indices):
@@ -87,7 +87,8 @@ Most custom tiles can be used and tested directly from Game and Front layer (or 
 | Index | Tile | Layer | Description |
 | ----- | ---- | ----- | ----------- |
 | 69, 70 | Tune Lock, Tune Lock Reset | Tune | Lock a tune parameter per player, stackable with tune zones |
-| 100, 101, 102, 103, 130, 145, 146, 147, 148, 151, 154 | Maskable toggle tiles | Game, Front | These tiles (e.g. rainbow or passive) can be placed as toggle tiles but are maskable |
+| 100, 101, 102, 103, 130, 145, 146, 147, 148, 154 | Maskable toggle tiles | Game, Front | These tiles (e.g. rainbow or sparkle) can be placed as toggle tiles but are maskable |
+| 151 | Flag passive | Game, Front | Drops the flag when its carrier touches it, and blocks flags like a wall |
 | 166, 167 | Toggle mask ON and OFF | Game, Front | Place a toggle mask tile on any of the above toggle tiles to make them work as ON/OFF tile only |
 | 134+114 | Force human+gift | Game+Front | Place force human transformation tile on Game layer and money-xp bomb tile on Front layer, gifts 5000 xp on successful transformation |
 | 131 | Hookpower | Switch | Delay=Hookpower: 0=off, 1=rainbow, 2=atom, 3=trail, 4=bloody |
@@ -198,7 +199,7 @@ Following config options can be used from "Server settings" field in the editor.
 
 ## Credits
 
-- **Lead Developer:** [fokkonaut](https://github.com/fokkonaut)
+- **Original project (F-DDrace):** [fokkonaut](https://github.com/fokkonaut)
 - **Major Contributors:** [ChillerDragon](https://github.com/ChillerDragon), [Matq](https://github.com/Matqyou), and the Teeworlds/DDNet community
 - **Based on:** [Teeworlds](https://github.com/teeworlds/teeworlds), [DDNet](https://github.com/ddnet/ddnet)
 

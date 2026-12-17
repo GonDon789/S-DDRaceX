@@ -18,7 +18,7 @@
 #include "teamscore.h"
 #include "mapitems.h"
 
-// F-DDrace
+// S-DDRaceX
 enum
 {
 	HOOK_FLAG_RED = MAX_CLIENTS,
@@ -250,7 +250,7 @@ public:
 	void Write(CNetObj_CharacterCore *pObjCore) const;
 	void Quantize();
 
-	// F-DDrace
+	// S-DDRaceX
 
 	void SetFlagInfo(int Team, vec2 Pos, int Stand, vec2 Vel, bool Carried);
 

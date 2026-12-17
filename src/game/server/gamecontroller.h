@@ -144,7 +144,7 @@ public:
 	virtual void RegisterChatCommands(CCommandManager *pManager);
 	//static void Com_Example(IConsole::IResult *pResult, void *pContext);
 
-	// F-DDrace
+	// S-DDRaceX
 
 	float m_CurrentRecord;
 

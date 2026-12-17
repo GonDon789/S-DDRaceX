@@ -14,7 +14,7 @@ class CDoor: public CEntity
 	int m_Length;
 	vec2 m_Direction;
 
-	// F-DDrace
+	// S-DDRaceX
 	float m_Rotation;
 	vec2 m_PrevPos;
 	int m_Thickness;

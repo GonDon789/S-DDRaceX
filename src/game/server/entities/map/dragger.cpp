@@ -117,7 +117,7 @@ void CDragger::Drag(int Team)
 			vec2 Temp = pTarget->Core()->m_Vel + (normalize(GetPos() - pTarget->GetPos()) * m_Strength);
 			pTarget->Core()->m_Vel = ClampVel(pTarget->m_MoveRestrictions, Temp);
 
-			// F-DDrace
+			// S-DDRaceX
 			pTarget->SetLastTouchedSwitcher(m_Number);
 		}
 	}

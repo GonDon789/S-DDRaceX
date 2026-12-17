@@ -173,7 +173,7 @@ private:
 	int64 m_ForcePauseTime;
 	int64 m_LastPause;
 
-	// F-DDrace
+	// S-DDRaceX
 	int m_DummyMode;
 	int m_SkipSetViewPos;
 
@@ -253,7 +253,7 @@ public:
 
 	bool m_Afk;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	//weapon drops
 	std::vector< std::vector<CPickupDrop*> > m_vWeaponLimit;

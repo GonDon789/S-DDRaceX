@@ -20,7 +20,7 @@ CEntity::CEntity(CGameWorld *pGameWorld, int ObjType, vec2 Pos, int ProximityRad
 	m_MarkedForDestroy = false;
 	m_Pos = Pos;
 
-	// F-DDrace
+	// S-DDRaceX
 	m_PlotID = -1;
 	m_BrushCID = -1;
 	m_TransformCID = -1;

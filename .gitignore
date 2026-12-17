@@ -31,7 +31,7 @@ packetgen*
 teeworlds*
 !teeworlds.manifest
 !teeworlds.rc
-teeworlds_srv*
+DDNet-Server*
 testrunner
 uuid*
 versionsrv*

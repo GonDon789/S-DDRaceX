@@ -7,6 +7,24 @@
 
 #include "door.h"
 
+// Same blocking rule as CCollision::IntersectNoLaser:
+// TILE_SOLID / TILE_NOHOOK / TILE_NOLASER on the game or front layer.
+// Reads through GetTile/GetFTile so it stays safe if collision data is unloaded.
+static bool DoorPixelBlocked(CCollision *pCollision, vec2 Pos)
+{
+	if (pCollision->GetWidth() <= 0 || pCollision->GetHeight() <= 0)
+		return false;
+
+	int Nx = clamp(round_to_int(Pos.x) / 32, 0, pCollision->GetWidth() - 1);
+	int Ny = clamp(round_to_int(Pos.y) / 32, 0, pCollision->GetHeight() - 1);
+	vec2 Center(Nx * 32 + 16, Ny * 32 + 16);
+
+	int Game = pCollision->GetTile(Center.x, Center.y);
+	int Front = pCollision->GetFTile(Center.x, Center.y);
+	return Game == TILE_SOLID || Game == TILE_NOHOOK || Game == TILE_NOLASER
+		|| Front == TILE_SOLID || Front == TILE_NOHOOK || Front == TILE_NOLASER;
+}
+
 CDoor::CDoor(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
 		int Number, bool Collision, int Thickness, int Color) :
 		CEntity(pGameWorld, CGameWorld::ENTTYPE_DOOR, Pos, 0, Collision)
@@ -75,8 +93,37 @@ void CDoor::SetLength(int Length)
 
 void CDoor::Update()
 {
-	vec2 To = m_Pos + normalize(m_Direction) * m_Length;
-	GameServer()->Collision()->IntersectNoLaser(m_Pos, To, &this->m_To, 0, m_Number);
+	CCollision *pCollision = GameServer()->Collision();
+	vec2 Dir = normalize(m_Direction);
+	vec2 To = m_Pos + Dir * m_Length;
+
+	// A blocking tile in the door's own anchor cell must not destroy the door.
+	// Skip that cell and compute the end from the first free pixel.
+	vec2 Start = m_Pos;
+	if (DoorPixelBlocked(pCollision, m_Pos))
+	{
+		const int OriginIndex = pCollision->GetPureMapIndex(m_Pos);
+		bool Found = false;
+		for (float f = 1.f; f < m_Length; f += 1.f)
+		{
+			vec2 Pos = m_Pos + Dir * f;
+			if (pCollision->GetPureMapIndex(Pos) != OriginIndex)
+			{
+				Start = Pos;
+				Found = true;
+				break;
+			}
+		}
+
+		if (!Found)
+		{
+			// The whole door fits into the anchor cell
+			m_To = To;
+			return;
+		}
+	}
+
+	pCollision->IntersectNoLaser(Start, To, &this->m_To, 0, m_Number);
 }
 
 void CDoor::Open(int Tick, bool ActivatedTeam[])
@@ -89,33 +136,48 @@ void CDoor::ResetCollision(bool Remove)
 	if (!m_Collision)
 		return;
 
+	CCollision *pCollision = GameServer()->Collision();
+	const int OriginIndex = pCollision->GetPureMapIndex(m_Pos);
+	bool AnyTile = false;
+
 	int Length = maximum(m_Length - 1, 1); // make sure to always set at least the one tile
 	for (int i = 0; i < Length; i++)
 	{
 		vec2 CurrentPos(m_Pos.x + (m_Direction.x * i),
 				m_Pos.y + (m_Direction.y * i));
 
-		bool PlotDoor = GameServer()->Collision()->CheckPointDoor(CurrentPos, 0, true, false) != -1 && !GameServer()->Collision()->IsPlotDoor(m_Number); // extra check so plot doors dont invalidate theirselves
+		bool PlotDoor = pCollision->CheckPointDoor(CurrentPos, 0, true, false) != -1 && !pCollision->IsPlotDoor(m_Number); // extra check so plot doors dont invalidate theirselves
 
-		if (GameServer()->Collision()->CheckPoint(CurrentPos)
-				|| GameServer()->Collision()->GetTile(CurrentPos.x, CurrentPos.y)
-				|| GameServer()->Collision()->GetFTile(CurrentPos.x, CurrentPos.y)
-				|| PlotDoor)
+		bool Blocked = DoorPixelBlocked(pCollision, CurrentPos);
+		if (Blocked || PlotDoor)
 		{
+			// A map block in the door's own anchor cell must not destroy the whole door:
+			// skip that cell, walls beyond it still truncate the door.
+			// Other plot doors keep the old behavior and still cut the door here.
+			if (Blocked && pCollision->GetPureMapIndex(CurrentPos) == OriginIndex)
+				continue;
 			break;
+		}
+
+		int Index = pCollision->GetPureMapIndex(CurrentPos);
+		if (Remove)
+		{
+			pCollision->RemoveDoorTile(Index, TILE_STOPA, m_Number);
+			m_Collision = false;
 		}
 		else
 		{
-			int Index = GameServer()->Collision()->GetPureMapIndex(CurrentPos);
-			if (Remove)
-			{
-				GameServer()->Collision()->RemoveDoorTile(Index, TILE_STOPA, m_Number);
-				m_Collision = false;
-			}
-			else
-				GameServer()->Collision()->AddDoorTile(Index, TILE_STOPA, m_Number);
+			pCollision->AddDoorTile(Index, TILE_STOPA, m_Number);
+			AnyTile = true;
 		}
 	}
+
+	// The door has no room at all - don't advertise it as a collidable door.
+	// Plot doors may already own a tile at the anchor cell (registered in CCollision::Init),
+	// so only clear the flag when this door owns no tile anywhere.
+	if (!Remove && !AnyTile
+			&& pCollision->GetDoorIndex(pCollision->GetPureMapIndex(m_Pos), TILE_STOPA, m_Number) == -1)
+		m_Collision = false;
 }
 
 void CDoor::Open(int Team)

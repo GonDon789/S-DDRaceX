@@ -707,7 +707,7 @@ int CSnapshotBuilder::Finish(void *pSnapdata)
 		pSnap->SortedKeys()[i] = GetItem(i)->Key();
 	}
 
-	// F-DDrace: no sorting here, client does that on its own and we try to save as many ressources as we can, simply set the snapshots as we created them
+	// S-DDRaceX: no sorting here, client does that on its own and we try to save as many ressources as we can, simply set the snapshots as we created them
 	mem_copy(pSnap->Offsets(), m_aOffsets, OffsetSize);
 	mem_copy(pSnap->DataStart(), m_aData, m_DataSize);
 

@@ -8,7 +8,7 @@
 #include <game/server/gamecontroller.h>
 #include <game/server/player.h>
 
-// F-DDrace
+// S-DDRaceX
 #include "character.h"
 
 #include "weapons/custom_projectile.h"
@@ -165,7 +165,7 @@ void CCharacter::Destroy()
 
 void CCharacter::SetWeapon(int W)
 {
-	// F-DDrace
+	// S-DDRaceX
 	if (W != -1 && !GetWeaponGot(W))
 	{
 		SetAvailableWeapon();
@@ -467,7 +467,7 @@ void CCharacter::HandleWeaponSwitch()
 		}
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	// client keep sending the direct weapon input, and for the draweditor this is bad because weaponswitch means you exit the editor, means it automatically switches
 	// back to the wanted weapon after you entered the editor, so we only allow setting the directly wanted weapon when its not the same as the last request
 	if (m_LatestInput.m_WantedWeapon)
@@ -589,7 +589,7 @@ void CCharacter::FireWeapon()
 		return;
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	vec2 ProjStartPos = m_Pos+TempDirection*GetProximityRadius()*0.75f;
 
 	// doing this before the loop so that m_LastTaserUse is not yet updated when having spread taser
@@ -1654,7 +1654,7 @@ void CCharacter::Tick()
 	if (!m_pTelekinesisEntity && !m_pPlayer->m_IsDummy)
 		Antibot()->OnCharacterTick(m_pPlayer->GetCID());
 
-	// F-DDrace
+	// S-DDRaceX
 	for (int i = 0; i < 2; i++)
 	{
 		CFlag* F = ((CGameControllerDDRace*)GameServer()->m_pController)->m_apFlags[i];
@@ -1666,7 +1666,7 @@ void CCharacter::Tick()
 	m_Core.m_Input = m_Input;
 	m_Core.Tick(true);
 
-	// F-DDrace
+	// S-DDRaceX
 	if (m_Core.m_UpdateFlagVel == HOOK_FLAG_RED || m_Core.m_UpdateFlagVel == HOOK_FLAG_BLUE)
 	{
 		int Flag = m_Core.m_UpdateFlagVel == HOOK_FLAG_RED ? TEAM_RED : TEAM_BLUE;
@@ -1764,7 +1764,7 @@ void CCharacter::TickDeferred()
 	int Cur = GameServer()->m_Events.CurrentBuffer();
 	m_TriggeredEvents[Cur] |= m_Core.m_TriggeredEvents;
 
-	// F-DDrace
+	// S-DDRaceX
 	int Events = m_Core.m_TriggeredEvents;
 
 	// Some sounds are triggered client-side for the acting player so we need to avoid duplicating them
@@ -2251,7 +2251,7 @@ void CCharacter::Snap(int SnappingClient)
 	if(!IsSnappingCharacterInView(SnappingClient) && !RainbowNameAffected && SendDroppedFlagCooldown(SnappingClient) == -1)
 		return;
 
-	// F-DDrace
+	// S-DDRaceX
 	if (SnappingClient == m_pPlayer->GetCID())
 		m_DrawEditor.Snap();
 
@@ -2570,6 +2570,8 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 
 		if (GameServer()->GetClientDDNetVersion(SnappingClient) < VERSION_DDNET_NEW_HUD)
 			pCharacter->m_Weapon = WEAPON_NINJA;
+		else if (Config()->m_SvShowWeaponInFreeze && !m_pPlayer->m_NoWeaponFix)
+			pCharacter->m_Weapon = -1; // hide equipped weapon in freeze
 	}
 
 	// change eyes, use ninja graphic and set ammo count if player has ninjajetpack
@@ -3037,7 +3039,7 @@ void CCharacter::HandleTiles(int Index)
 			Teams()->OnCharacterStart(m_pPlayer->GetCID());
 			m_CpActive = -2;
 
-			// F-DDrace
+			// S-DDRaceX
 			// allow re-finishing the special race after touching start tiles without a kill
 			m_HasFinishedSpecialRace = false;
 		}
@@ -3071,7 +3073,8 @@ void CCharacter::HandleTiles(int Index)
 		bool MoneyTile = m_TileIndex == TILE_MONEY || m_TileFIndex == TILE_MONEY;
 		bool PoliceMoneyTile = m_TileIndex == TILE_MONEY_POLICE || m_TileFIndex == TILE_MONEY_POLICE;
 		bool ExtraMoneyTile = m_TileIndex == TILE_MONEY_EXTRA || m_TileFIndex == TILE_MONEY_EXTRA;
-		if ((MoneyTile || PoliceMoneyTile || ExtraMoneyTile) && !m_ProcessedMoneyTile)
+		bool ProMoneyTile = m_TileIndex == TILE_PRO || m_TileFIndex == TILE_PRO;
+		if ((MoneyTile || PoliceMoneyTile || ExtraMoneyTile || ProMoneyTile) && !m_ProcessedMoneyTile)
 		{
 			m_ProcessedMoneyTile = true; // when multiple speedups on a moneytile face into each other the player skips multiple tiles in one tick leading to doubled xp and money
 
@@ -3114,6 +3117,10 @@ void CCharacter::HandleTiles(int Index)
 			{
 				m_MoneyTile = MONEYTILE_EXTRA;
 			}
+			else if (ProMoneyTile)
+			{
+				m_MoneyTile = MONEYTILE_NORMAL;
+			}
 
 			bool Plot = GetCurrentTilePlotID() >= PLOT_START;
 			int Ticks = Server()->TickSpeed();
@@ -3142,6 +3149,11 @@ void CCharacter::HandleTiles(int Index)
 				else if (ExtraMoneyTile)
 				{
 					TileXP = 3;
+					TileMoney = 2;
+				}
+				else if (ProMoneyTile)
+				{
+					TileXP = 2;
 					TileMoney = 2;
 				}
 
@@ -3362,7 +3374,7 @@ void CCharacter::HandleTiles(int Index)
 	else if (((m_TileIndex == TILE_JETPACK_END) || (m_TileFIndex == TILE_JETPACK_END)) && m_Jetpack)
 		Jetpack(false);
 
-	// F-DDrace
+	// S-DDRaceX
 
 	//jetpack toggle
 	if ((m_TileIndex == TILE_JETPACK) || (m_TileFIndex == TILE_JETPACK))
@@ -3392,7 +3404,7 @@ void CCharacter::HandleTiles(int Index)
 	// tell the user about mask tiles with missing feature tile
 	int aMaskableTiles[] = { TILE_SPARKLE, TILE_LOVELY, TILE_EPICCIRCLE, TILE_ROTATINGBALL,
 						TILE_RAINBOWNAME, TILE_RAINBOW, TILE_ATOM, TILE_TRAIL,
-						TILE_SPOOKY_GHOST, TILE_PASSIVE, TILE_BLOODY };
+						TILE_SPOOKY_GHOST, TILE_BLOODY };
 	size_t NumMaskTiles = std::size(aMaskableTiles);
 
 	if (((m_TileIndex == TILE_TOGGLE_MASK_ON || m_TileFIndex == TILE_TOGGLE_MASK_ON) && m_LastIndexTile != TILE_TOGGLE_MASK_ON && m_LastIndexFrontTile != TILE_TOGGLE_MASK_ON) ||
@@ -3429,7 +3441,6 @@ void CCharacter::HandleTiles(int Index)
 			Tile == TILE_ATOM ? m_Atom :
 			Tile == TILE_TRAIL ? m_Trail :
 			Tile == TILE_SPOOKY_GHOST ? m_pPlayer->m_HasSpookyGhost :
-			Tile == TILE_PASSIVE ? m_Passive :
 			Tile == TILE_BLOODY ? (m_Bloody || m_StrongBloody) : false;
 
 		int TileMaskState = CheckMaskableTile(Tile, CurrentState);
@@ -3445,12 +3456,6 @@ void CCharacter::HandleTiles(int Index)
 		else if (Tile == TILE_ATOM) Atom(TileMaskState);
 		else if (Tile == TILE_TRAIL) Trail(TileMaskState);
 		else if (Tile == TILE_SPOOKY_GHOST) SpookyGhost(TileMaskState);
-		else if (Tile == TILE_PASSIVE)
-		{
-			// simply don't deactivate passive when we hit a tile after being redirected
-			if (m_PassiveEndTick) m_PassiveEndTick = 0;
-			else Passive(TileMaskState);
-		}
 		else if (Tile == TILE_BLOODY) Bloody(TileMaskState);
 	}
 
@@ -3544,6 +3549,10 @@ void CCharacter::HandleTiles(int Index)
 			pFlag->ResetPrevPos();
 		}
 	}
+
+	// TILE_PASSIVE: drop the flag when a carrier touches it
+	if ((m_TileIndex == TILE_PASSIVE) || (m_TileFIndex == TILE_PASSIVE))
+		DropFlag(0);
 
 	int PlotDoor = GameServer()->Collision()->GetPlotBySwitch(GameServer()->Collision()->CheckPointDoor(m_Pos, Team(), true, false));
 	if (PlotDoor >= PLOT_START && m_pPlayer->m_pPortal[PORTAL_FIRST] && !m_pPlayer->m_pPortal[PORTAL_SECOND])
@@ -3772,7 +3781,7 @@ void CCharacter::HandleTiles(int Index)
 		pSwitcher->m_EndTick[Team()] = 0;
 		pSwitcher->m_Type[Team()] = TILE_SWITCHOPEN;
 		pSwitcher->m_LastUpdateTick[Team()] = Server()->Tick();
-		// F-DDrace
+		// S-DDRaceX
 		pSwitcher->m_ClientID[Team()] = m_pPlayer->GetCID();
 		pSwitcher->m_StartTick[Team()] = Server()->Tick();
 	}
@@ -3782,7 +3791,7 @@ void CCharacter::HandleTiles(int Index)
 		pSwitcher->m_EndTick[Team()] = Server()->Tick() + 1 + GameServer()->Collision()->GetSwitchDelay(MapIndex) * Server()->TickSpeed();
 		pSwitcher->m_Type[Team()] = TILE_SWITCHTIMEDOPEN;
 		pSwitcher->m_LastUpdateTick[Team()] = Server()->Tick();
-		// F-DDrace
+		// S-DDRaceX
 		pSwitcher->m_ClientID[Team()] = m_pPlayer->GetCID();
 		pSwitcher->m_StartTick[Team()] = Server()->Tick();
 	}
@@ -3792,7 +3801,7 @@ void CCharacter::HandleTiles(int Index)
 		pSwitcher->m_EndTick[Team()] = Server()->Tick() + 1 + GameServer()->Collision()->GetSwitchDelay(MapIndex) * Server()->TickSpeed();
 		pSwitcher->m_Type[Team()] = TILE_SWITCHTIMEDCLOSE;
 		pSwitcher->m_LastUpdateTick[Team()] = Server()->Tick();
-		// F-DDrace
+		// S-DDRaceX
 		pSwitcher->m_ClientID[Team()] = m_pPlayer->GetCID();
 		pSwitcher->m_StartTick[Team()] = Server()->Tick();
 	}
@@ -3802,7 +3811,7 @@ void CCharacter::HandleTiles(int Index)
 		pSwitcher->m_EndTick[Team()] = 0;
 		pSwitcher->m_Type[Team()] = TILE_SWITCHCLOSE;
 		pSwitcher->m_LastUpdateTick[Team()] = Server()->Tick();
-		// F-DDrace
+		// S-DDRaceX
 		pSwitcher->m_ClientID[Team()] = m_pPlayer->GetCID();
 		pSwitcher->m_StartTick[Team()] = Server()->Tick();
 	}
@@ -4543,7 +4552,7 @@ void CCharacter::Rescue()
 	}
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CCharacter::FDDraceInit()
 {
@@ -5011,7 +5020,7 @@ void CCharacter::HandleLastIndexTiles()
 	if (m_MoneyTile)
 	{
 		if (m_TileIndex != TILE_MONEY && m_TileFIndex != TILE_MONEY && m_TileIndex != TILE_MONEY_POLICE && m_TileFIndex != TILE_MONEY_POLICE
-			&& m_TileIndex != TILE_MONEY_EXTRA && m_TileFIndex != TILE_MONEY_EXTRA)
+			&& m_TileIndex != TILE_MONEY_EXTRA && m_TileFIndex != TILE_MONEY_EXTRA && m_TileIndex != TILE_PRO && m_TileFIndex != TILE_PRO)
 		{
 			GameServer()->SendBroadcast("", m_pPlayer->GetCID(), false);
 			m_MoneyTile = MONEYTILE_NONE;
@@ -5421,7 +5430,7 @@ void CCharacter::DropLoot(int Weapon)
 		return;
 
 	// Drop money even if killed by the game, e.g. team change, but never when leaving a minigame (joining and being frozen drops too)
-	if ((Weapon != WEAPON_MINIGAME_CHANGE || m_pPlayer->m_RequestedMinigame != MINIGAME_NONE) && m_FreezeTime)
+	if ((Weapon != WEAPON_MINIGAME_CHANGE || m_pPlayer->m_RequestedMinigame != MINIGAME_NONE) && m_FreezeTime && Config()->m_SvMoneyDrop)
 		DropMoney(m_pPlayer->GetWalletMoney(), -3, ZombieHit, true);
 
 	if (Weapon == WEAPON_GAME || Weapon == WEAPON_MINIGAME_CHANGE)

@@ -240,7 +240,7 @@ private:
 	int m_EmoteType;
 	int m_EmoteStop;
 
-	// F-DDrace
+	// S-DDRaceX
 	int m_LastWantedWeapon;
 
 	// last tick that the player took any action ie some input
@@ -281,7 +281,7 @@ private:
 	CCharacterCore m_SendCore; // core that we should send
 	CCharacterCore m_ReckoningCore; // the dead reckoning core
 
-	// F-DDrace
+	// S-DDRaceX
 
 	static bool IsSwitchActiveCb(int Number, void *pUser);
 	void HandleTiles(int Index);

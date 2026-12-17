@@ -58,7 +58,7 @@ jobs:
       env: ${{ matrix.env }}
       run: |
         cd debug
-        ./teeworlds_srv shutdown
+        ./DDNet-Server shutdown
 
     - name: Build in release mode
       env: ${{ matrix.env }}
@@ -75,7 +75,7 @@ jobs:
       env: ${{ matrix.env }}
       run: |
         cd release
-        ./teeworlds_srv shutdown
+        ./DDNet-Server shutdown
 
     - name: Package
       run: |

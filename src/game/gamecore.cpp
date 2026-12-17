@@ -91,7 +91,7 @@ void CCharacterCore::Reset()
 	m_Hook = true;
 	m_Collision = true;
 
-	// F-DDrace
+	// S-DDRaceX
 	m_Killer.m_ClientID = -1;
 	m_Killer.m_Weapon = -1;
 	m_MoveRestrictionExtra.m_RoomKey = false;
@@ -104,7 +104,7 @@ void CCharacterCore::Reset()
 
 void CCharacterCore::Tick(bool UseInput)
 {
-	// F-DDrace
+	// S-DDRaceX
 	m_UpdateFlagVel = 0;
 	m_UpdateFlagAtStand = 0;
 
@@ -132,7 +132,7 @@ void CCharacterCore::Tick(bool UseInput)
 	{
 		m_Direction = m_Input.m_Direction;
 
-		// F-DDrace
+		// S-DDRaceX
 		float tmp_angle = atan2f(m_Input.m_TargetY, m_Input.m_TargetX);
 		if(tmp_angle < -(pi / 2.0f))
 		{
@@ -286,7 +286,7 @@ void CCharacterCore::Tick(bool UseInput)
 							SetHookedPlayer(i);
 							Distance = distance(m_HookPos, pCharCore->m_Pos);
 						
-							// F-DDrace
+							// S-DDRaceX
 
 							// reset last hit weapon if someone new hooks us
 							if (pCharCore->m_Killer.m_ClientID != m_Id)
@@ -358,7 +358,7 @@ void CCharacterCore::Tick(bool UseInput)
 
 	if(m_HookState == HOOK_GRABBED)
 	{
-		// F-DDrace
+		// S-DDRaceX
 		if (m_HookedPlayer == HOOK_FLAG_RED || m_HookedPlayer == HOOK_FLAG_BLUE)
 		{
 			for (int i = 0; i < 2; i++)
@@ -467,7 +467,7 @@ void CCharacterCore::Tick(bool UseInput)
 				m_Vel += Dir*a*(Velocity*0.75f);
 				m_Vel *= 0.85f;
 
-				// F-DDrace // body check
+				// S-DDRaceX // body check
 				// reset last hit weapon if someone new touches us
 				if (m_pCollision->m_pConfig->m_SvTouchedKills)
 				{
@@ -698,7 +698,7 @@ void CCharacterCore::SetHookedPlayer(int HookedPlayer)
 	}
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CCharacterCore::SetFlagInfo(int Team, vec2 Pos, int Stand, vec2 Vel, bool Carried)
 {

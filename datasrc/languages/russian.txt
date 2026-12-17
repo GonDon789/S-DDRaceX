@@ -1508,8 +1508,8 @@ Change language to %s?
 Load recent design?
 == Загрузить недавний дизайн?
 
-F-DDrace is a mod by fokkonaut
-== F-DDrace - это мод от fokkonaut
+S-DDRaceX is a mod based on F-DDrace by fokkonaut
+== S-DDRaceX - это мод, основанный на F-DDrace от fokkonaut
 
 This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations
 == Этот мод основан на Teeworlds 0.7 и также включает в себя функции, идеи и частичные реализации
@@ -1517,8 +1517,8 @@ This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and pa
 from DDNet++ by ChillerDragon, DDNet, and other community projects, aswell as many custom features!
 == из DDNet++ от ChillerDragon, DDNet и других проектов сообщества, а также множество собственных функций!
 
-If you want to check out the code or contribute, feel free to check out F-DDrace on GitHub:
-== Если вы хотите изучить код или внести свой вклад, не стесняйтесь ознакомиться с F-DDrace на GitHub:
+S-DDRaceX is based on F-DDrace, the original project is on GitHub:
+== S-DDRaceX основан на F-DDrace, оригинальный проект на GitHub:
 
 For more info, say '/cmdlist' or '/credits'
 == Для дополнительной информации введите '/cmdlist' или '/credits'

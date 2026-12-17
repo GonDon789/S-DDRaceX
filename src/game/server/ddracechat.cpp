@@ -20,13 +20,13 @@ void CGameContext::ConCredits(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
-		pPlayer->Localize("F-DDrace is a mod by fokkonaut"));
+		pPlayer->Localize("S-DDRaceX is a mod based on F-DDrace by fokkonaut"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		pPlayer->Localize("from DDNet++ by ChillerDragon, DDNet, and other community projects, aswell as many custom features!"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
-		pPlayer->Localize("If you want to check out the code or contribute, feel free to check out F-DDrace on GitHub:"));
+		pPlayer->Localize("S-DDRaceX is based on F-DDrace, the original project is on GitHub:"));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits",
 		"https://github.com/fokkonaut/F-DDrace");
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits", pPlayer->Localize("English translation by the developers"));
@@ -38,8 +38,8 @@ void CGameContext::ConInfo(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
 	if (!pPlayer)
 		return;
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "info", "F-DDrace Mod. Version: " GAME_VERSION ", by fokkonaut");
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "info", "Source: https://github.com/fokkonaut/F-DDrace");
+	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "info", "S-DDRaceX Mod. Version: " GAME_VERSION ", based on F-DDrace by fokkonaut");
+	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "info", "Upstream: https://github.com/fokkonaut/F-DDrace");
 	if(GIT_SHORTREV_HASH)
 	{
 		char aBuf[64];
@@ -1239,7 +1239,7 @@ void CGameContext::ConProtectedKill(IConsole::IResult *pResult, void *pUserData)
 	}
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CGameContext::ConScore(IConsole::IResult* pResult, void* pUserData)
 {

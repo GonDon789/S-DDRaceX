@@ -5,7 +5,7 @@
 
 #include <base/system.h>
 
-// F-DDrace
+// S-DDRaceX
 #include "weapons_ex.h"
 
 /*

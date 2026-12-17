@@ -45,7 +45,7 @@ IGameController::IGameController(CGameContext *pGameServer)
 	// map
 	m_aMapWish[0] = 0;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	m_CurrentRecord = 0;
 }
@@ -588,8 +588,6 @@ void IGameController::Snap(int SnappingClient)
 			GameStartTick = pChrOrSpec->m_BirthdayGiftEndTick - Server()->TickSpeed() * 60;
 			IsBirthdayPresent = true;
 		}
-		else if (pChrOrSpec->m_DDRaceState == DDRACE_STARTED)
-			GameStartTick = pChrOrSpec->m_StartTime;
 	}
 
 	int GameStateFlags = 0;
@@ -854,7 +852,7 @@ void IGameController::UpdateGameInfo(int ClientID)
 			if(!pPlayer || !Server()->ClientIngame(i))
 				continue;
 
-			// F-DDrace
+			// S-DDRaceX
 			if (pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame() && !GameServer()->Durak()->IsPlayerOnSeat(ClientID))
 				GameInfoMsg.m_GameFlags |= GAMEFLAG_RACE;
 
@@ -872,7 +870,7 @@ void IGameController::UpdateGameInfo(int ClientID)
 	}
 	else
 	{
-		// F-DDrace
+		// S-DDRaceX
 		CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 		if (pPlayer && pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame() && !GameServer()->Durak()->IsPlayerOnSeat(ClientID))
 			GameInfoMsg.m_GameFlags |= GAMEFLAG_RACE;

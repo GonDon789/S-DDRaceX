@@ -3,7 +3,6 @@
 #ifndef GAME_SERVER_MISC_ACCOUNTS_H
 #define GAME_SERVER_MISC_ACCOUNTS_H
 
-#include <base/hash_ctxt.h>
 #include <generated/protocol.h>
 #include <engine/shared/protocol.h>
 #include <engine/console.h>
@@ -28,7 +27,7 @@ enum
 	MAX_USERNAME_LENGTH = 20,
 
 	// update this one with every acc change you do
-	ACC_CURRENT_VERSION = 19,
+	ACC_CURRENT_VERSION = 20,
 
 	// vip
 	VIP_CLASSIC = 1,
@@ -115,7 +114,7 @@ public:
 		int m_Port;
 		bool m_LoggedIn;
 		bool m_Disabled;
-		SHA256_DIGEST m_Password;
+		char m_Password[MAX_PASSWORD_LENGTH + 1];
 		char m_Username[32];
 		int m_ClientID;
 		int m_Level;
@@ -246,7 +245,6 @@ public:
 	void LogoutAllAccounts();
 	void LogoutAllAccountsPort(int Port);
 	bool Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired = true, bool ForceDesignLoad = false);
-	SHA256_DIGEST HashPassword(const char *pPassword);
 	void SetPassword(int ID, const char *pPassword);
 	bool CheckPassword(int ID, const char *pPassword);
 

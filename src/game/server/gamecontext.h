@@ -403,7 +403,7 @@ public:
 
 	void OnUpdatePlayerServerInfo(char *aBuf, int BufSize, int ID) override;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	//dummy
 	void ConnectDummy(int DummyMode = 0, vec2 Pos = vec2(-1, -1));
@@ -412,6 +412,12 @@ public:
 	bool IsHouseDummy(int ClientID, int Type = -1);
 	int GetHouseDummy(int Type = -1);
 	void ConnectHouseDummy(int Type, bool SpawnTileOnly = false);
+
+	bool GetShopDummySpawnPos(vec2 *pOutPos);
+	bool IsValidShopDummySpawn(vec2 Pos, const char **ppReason = nullptr);
+	void ApplyShopDummySpawnToBot();
+	void ApplyShopDummyWeaponToBot(int Weapon);
+	void ApplyShopDummyAimAtSpawn(CCharacter *pChr);
 
 	int GetNextClientID();
 
@@ -783,6 +789,8 @@ private:
 	static void ConConnectDummy(IConsole::IResult* pResult, void* pUserData);
 	static void ConDisconnectDummy(IConsole::IResult* pResult, void* pUserData);
 	static void ConDummymode(IConsole::IResult* pResult, void* pUserData);
+	static void ConShopDummySpawn(IConsole::IResult* pResult, void* pUserData);
+	static void ConShopDummyWeapon(IConsole::IResult* pResult, void* pUserData);
 	static void ConConnectDefaultDummies(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConTuneLockPlayer(IConsole::IResult *pResult, void *pUserData);

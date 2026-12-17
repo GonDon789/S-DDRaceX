@@ -1021,7 +1021,7 @@ void CGameContext::SendSkinChange(CTeeInfo TeeInfos, int ClientID, int TargetID)
 	}
 	Server()->SendPackMsg(&Msg, MSGFLAG_VITAL|MSGFLAG_NORECORD, TargetID);
 
-	// F-DDrace
+	// S-DDRaceX
 	m_apPlayers[ClientID]->m_CurrentInfo.m_TeeInfos = TeeInfos;
 }
 
@@ -1079,7 +1079,7 @@ void CGameContext::SendChatCommand(const CCommandManager::CCommand *pCommand, in
 
 void CGameContext::SendChatCommands(int ClientID)
 {
-	// F-DDrace
+	// S-DDRaceX
 	// Remove the clientside commands for 0.7 (expect w and whisper)
 	if (!Server()->IsSevendown(ClientID))
 	{
@@ -1293,7 +1293,7 @@ void CGameContext::SendTuningParams(int ClientID, int Zone)
 		return;
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	static CTuningParams Tunings;
 	CTuningParams *pTunings = Zone > 0 ? &TuningList()[Zone] : Tuning();
 	CCharacter *pChr = GetPlayerChar(ClientID);
@@ -1545,7 +1545,7 @@ void CGameContext::OnTick()
 			pPlayer->Tick();
 			pPlayer->PostTick();
 
-			// F-DDrace
+			// S-DDRaceX
 			for (int j = 0; j < NUM_HOUSES; j++)
 				m_pHouses[j]->Tick(i);
 		}
@@ -1664,7 +1664,7 @@ void CGameContext::OnTick()
 		{
 			for (int j = 0; j < VANILLA_MAX_CLIENTS; ++j)
 			{
-				// F-DDrace
+				// S-DDRaceX
 				// set current switcher client id to -1 if the player doesnt exist OR it is a non-timed switch and the player is not on the switch anymore
 				if ((Collision()->m_pSwitchers[i].m_ClientID[j] != -1 && !m_apPlayers[Collision()->m_pSwitchers[i].m_ClientID[j]])
 					|| (Collision()->m_pSwitchers[i].m_StartTick[j] < Server()->Tick() && Collision()->m_pSwitchers[i].m_EndTick[j] == 0))
@@ -1926,7 +1926,7 @@ void CGameContext::ProgressVoteOptions(int ClientID)
 
 void CGameContext::OnClientEnter(int ClientID)
 {
-	// F-DDrace
+	// S-DDRaceX
 	str_copy(m_apPlayers[ClientID]->m_CurrentInfo.m_aName, Server()->ClientName(ClientID), sizeof(m_apPlayers[ClientID]->m_CurrentInfo.m_aName));
 	str_copy(m_apPlayers[ClientID]->m_CurrentInfo.m_aClan, Server()->ClientClan(ClientID), sizeof(m_apPlayers[ClientID]->m_CurrentInfo.m_aClan));
 	m_apPlayers[ClientID]->m_CurrentInfo.m_TeeInfos = m_apPlayers[ClientID]->m_TeeInfos;
@@ -1957,7 +1957,7 @@ void CGameContext::OnClientEnter(int ClientID)
 		Server()->SendPackMsg(&Msg, MSGFLAG_NOSEND, -1);
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	Server()->ExpireServerInfo();
 
 	UpdateHidePlayers();
@@ -2007,7 +2007,7 @@ void CGameContext::OnClientEnter(int ClientID)
 	mem_zero(&m_aLastPlayerInput[ClientID], sizeof(m_aLastPlayerInput[ClientID]));
 	m_aPlayerHasInput[ClientID] = false;
 
-	SendChatTarget(ClientID, "F-DDrace Mod. Version: " GAME_VERSION ", by fokkonaut");
+	SendChatTarget(ClientID, "S-DDRaceX Mod. Version: " GAME_VERSION ", based on F-DDrace by fokkonaut");
 	SendChatTarget(ClientID, "for more information, please say '/info'");
 	if (Config()->m_SvWelcome[0] != 0)
 		SendChatTarget(ClientID, Config()->m_SvWelcome);
@@ -2694,25 +2694,11 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 					Console()->SetAccessLevel(IConsole::ACCESS_LEVEL_USER);
 				Console()->SetPrintOutputLevel(m_ChatPrintCBIndex, 0);
 
+				char aBuf[512];
+				str_format(aBuf, sizeof(aBuf), "%d:%d:%s: %s", ClientID, Mode, Server()->ClientName(ClientID), pMsg->m_pMessage);
+				Console()->Print(IConsole::OUTPUT_LEVEL_ADDINFO, "chat", aBuf);
+
 				Console()->ExecuteLine(pMsg->m_pMessage + 1, ClientID, false);
-				// m_apPlayers[ClientID] can be NULL, if the player used a
-				// timeout code and replaced another client.
-				char aBuf[256];
-				int Len = -1;
-				if (str_comp_nocase_num(pMsg->m_pMessage + 1, "login ", 6) == 0) Len = 6;
-				if (str_comp_nocase_num(pMsg->m_pMessage + 1, "register ", 9) == 0) Len = 9;
-				if (str_comp_nocase_num(pMsg->m_pMessage + 1, "changepassword ", 15) == 0) Len = 15;
-				if (Len != -1)
-				{
-					char aCmd[32];
-					str_copy(aCmd, pMsg->m_pMessage, Len + 1);
-					str_format(aBuf, sizeof(aBuf), "%d used %s", ClientID, aCmd);
-				}
-				else
-				{
-					str_format(aBuf, sizeof(aBuf), "%d used %s", ClientID, pMsg->m_pMessage);
-				}
-				Console()->Print(IConsole::OUTPUT_LEVEL_DEBUG, "chat-command", aBuf);
 
 				Console()->SetAccessLevel(IConsole::ACCESS_LEVEL_ADMIN);
 				Console()->SetFlagMask(CFGFLAG_SERVER);
@@ -3500,7 +3486,7 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 
 			pPlayer->m_TeeInfos.Translate(Server()->IsSevendown(ClientID));
 
-			// F-DDrace
+			// S-DDRaceX
 			pPlayer->CheckClanProtection();
 			m_SavedTees.CheckLoadPlayer(ClientID);
 
@@ -4362,7 +4348,7 @@ void CGameContext::OnConsoleInit()
 	Console()->Register("random_map", "?i[stars]", CFGFLAG_SERVER, ConRandomMap, this, "Random map", AUTHED_ADMIN);
 	Console()->Register("random_unfinished_map", "?i[stars]", CFGFLAG_SERVER, ConRandomUnfinishedMap, this, "Random unfinished map", AUTHED_ADMIN);
 
-	// F-DDrace
+	// S-DDRaceX
 	Console()->Chain("sv_hide_minigame_players", ConchainUpdateHidePlayers, this);
 	Console()->Chain("sv_hide_dummies", ConchainUpdateHidePlayers, this);
 	Console()->Chain("sv_local_chat", ConchainUpdateLocalChat, this);
@@ -4627,7 +4613,7 @@ void CGameContext::OnInit()
 #endif
 		m_pScore = new CFileScore(this);
 
-	// F-DDrace
+	// S-DDRaceX
 	FDDraceInitPreMapInit();
 
 	// create all entities from the game layer
@@ -5494,7 +5480,7 @@ void CGameContext::ConRandomUnfinishedMap(IConsole::IResult *pResult, void *pUse
 	pSelf->m_pScore->RandomUnfinishedMap(&pSelf->m_pRandomMapResult, pSelf->m_VoteCreator, Stars);
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CGameContext::SetExpireDateDays(time_t *pDate, float Days)
 {
@@ -5934,7 +5920,7 @@ const char *CGameContext::AppendMotdFooter(const char *pMsg, const char *pFooter
 const char *CGameContext::FormatMotd(const char *pMsg)
 {
 	char aFooter[128];
-	str_format(aFooter, sizeof(aFooter), "F-DDrace is a mod by fokkonaut\nF-DDrace Mod. Ver.: %s", GAME_VERSION);
+	str_format(aFooter, sizeof(aFooter), "S-DDRaceX is a mod based on F-DDrace by fokkonaut\nS-DDRaceX Mod. Ver.: %s", GAME_VERSION);
 	return AppendMotdFooter(pMsg, aFooter);
 }
 
@@ -6259,6 +6245,103 @@ int CGameContext::GetHouseDummy(int Type)
 	return -1;
 }
 
+bool CGameContext::GetShopDummySpawnPos(vec2 *pOutPos)
+{
+	const int X = Config()->m_SvShopDummySpawnX;
+	const int Y = Config()->m_SvShopDummySpawnY;
+	if (X < 0 || Y < 0)
+		return false;
+
+	*pOutPos = vec2(X, Y);
+	return true;
+}
+
+bool CGameContext::IsValidShopDummySpawn(vec2 Pos, const char **ppReason)
+{
+	if (ppReason)
+		*ppReason = "";
+
+	// The map is not loaded yet (e.g. command executed from autoexec), validate when it is used
+	if (Collision()->GetWidth() <= 0 || Collision()->GetHeight() <= 0)
+		return true;
+
+	if (Pos.x < 0 || Pos.y < 0
+			|| Pos.x >= Collision()->GetWidth() * 32 || Pos.y >= Collision()->GetHeight() * 32)
+	{
+		if (ppReason)
+			*ppReason = "outside of the map";
+		return false;
+	}
+
+	if (Collision()->CheckPoint(Pos))
+	{
+		if (ppReason)
+			*ppReason = "position is inside a solid tile";
+		return false;
+	}
+
+	return true;
+}
+
+void CGameContext::ApplyShopDummySpawnToBot()
+{
+	const int DummyID = GetHouseDummy(HOUSE_SHOP);
+	if (DummyID < 0 || !m_apPlayers[DummyID])
+		return;
+
+	vec2 Pos;
+	m_apPlayers[DummyID]->m_ForceSpawnPos = GetShopDummySpawnPos(&Pos) ? Pos : vec2(-1, -1);
+
+	// Kill the current tee so the bot respawns at the new position right away
+	if (CCharacter *pChr = GetPlayerChar(DummyID))
+		pChr->Die();
+}
+
+void CGameContext::ApplyShopDummyWeaponToBot(int Weapon)
+{
+	const int DummyID = GetHouseDummy(HOUSE_SHOP);
+	if (DummyID < 0 || !m_apPlayers[DummyID])
+		return;
+
+	CCharacter *pChr = GetPlayerChar(DummyID);
+	if (!pChr)
+		return;
+
+	// -1 means standard spawn logic, which gives the gun
+	if (Weapon < 0)
+		Weapon = WEAPON_GUN;
+
+	if (Weapon >= NUM_WEAPONS)
+		return;
+
+	if (!pChr->GetWeaponGot(Weapon))
+		pChr->GiveWeapon(Weapon);
+	pChr->SetWeapon(Weapon);
+}
+
+void CGameContext::ApplyShopDummyAimAtSpawn(CCharacter *pChr)
+{
+	if (!pChr || !pChr->GetPlayer() || pChr->GetPlayer()->GetDummyMode() != DUMMYMODE_SHOP_DUMMY)
+		return;
+
+	const char *pValue = Config()->m_SvShopDummyAngle;
+	char *pEnd = nullptr;
+	float Angle = std::strtof(pValue, &pEnd);
+	if (pEnd == pValue || *pEnd != '\0' || !std::isfinite(Angle))
+		Angle = 180.0f;
+
+	const float Rad = Angle * pi / 180.0f;
+	int TargetX = round_to_int(cosf(Rad) * 100.0f);
+	int TargetY = round_to_int(sinf(Rad) * 100.0f);
+	if (TargetX == 0 && TargetY == 0)
+		TargetY = -1;
+
+	pChr->Input()->m_TargetX = TargetX;
+	pChr->Input()->m_TargetY = TargetY;
+	pChr->LatestInput()->m_TargetX = TargetX;
+	pChr->LatestInput()->m_TargetY = TargetY;
+}
+
 void CGameContext::ConnectHouseDummy(int Type, bool SpawnTileOnly)
 {
 	int Index, SpawnTile, Dummymode;
@@ -6274,15 +6357,40 @@ void CGameContext::ConnectHouseDummy(int Type, bool SpawnTileOnly)
 	if (GetHouseDummy(Type) == -1 && Collision()->TileUsed(Index))
 	{
 		vec2 Pos = vec2(-1, -1);
-		if (Collision()->TileUsed(SpawnTile))
+		bool FixedSpawn = false;
+
+		if (Type == HOUSE_SHOP)
 		{
-			Pos = Collision()->GetRandomTile(SpawnTile);
+			vec2 SpawnPos;
+			if (GetShopDummySpawnPos(&SpawnPos))
+			{
+				const char *pReason = "";
+				if (IsValidShopDummySpawn(SpawnPos, &pReason))
+				{
+					Pos = SpawnPos;
+					FixedSpawn = true;
+				}
+				else
+				{
+					dbg_msg("dummy", "shop bot spawn %d,%d on map '%s' is invalid (%s), using map logic",
+						round_to_int(SpawnPos.x), round_to_int(SpawnPos.y), Server()->GetMapName(), pReason);
+				}
+			}
 		}
-		else if (SpawnTileOnly)
+
+		if (!FixedSpawn)
 		{
-			// Don't automatically connect house bots if no spawn tile has been found, only with sv_default_dummies enabled
-			return;
+			if (Collision()->TileUsed(SpawnTile))
+			{
+				Pos = Collision()->GetRandomTile(SpawnTile);
+			}
+			else if (SpawnTileOnly)
+			{
+				// Don't automatically connect house bots if no spawn tile has been found, only with sv_default_dummies enabled
+				return;
+			}
 		}
+
 		ConnectDummy(Dummymode, Pos);
 	}
 }

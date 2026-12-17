@@ -504,7 +504,6 @@ CServer::CServer() : m_DemoRecorder(&m_SnapshotDelta)
 #endif
 
 	m_pRegister = nullptr;
-	m_pRegisterTwo = nullptr;
 
 	m_ServerInfoNeedsUpdate = false;
 
@@ -525,7 +524,6 @@ CServer::CServer() : m_DemoRecorder(&m_SnapshotDelta)
 CServer::~CServer()
 {
 	delete m_pRegister;
-	delete m_pRegisterTwo;
 }
 
 bool CServer::IsClientNameAvailable(int ClientId, const char *pNameRequest)
@@ -1627,6 +1625,15 @@ void CServer::ProcessClientPacket(CNetChunk *pPacket)
 				m_aClients[ClientID].m_DDNetVersionSettled = true;
 				m_aClients[ClientID].m_GotDDNetVersionPacket = true;
 
+				// S-DDRaceX // only 0.6 (sevendown) clients can connect, so clients without 128 player support
+				// (e.g. 0.7 clients on the 0.6 path) are rejected here
+				if(m_aClients[ClientID].m_Sevendown && Config()->m_SvMaxClients > VANILLA_MAX_CLIENTS &&
+					m_aClients[ClientID].m_DDNetVersion < VERSION_DDNET_128)
+				{
+					m_NetServer.Drop(ClientID, "128 slots support is required");
+					return;
+				}
+
 				if (!m_aClients[ClientID].m_Rejoining)
 				{
 					m_aClients[ClientID].m_State = CClient::STATE_AUTH;
@@ -2241,7 +2248,8 @@ void CServer::GenerateServerInfo(CPacker *pPacker, int Token, int Socket)
 	int PlayerCount = 0, ClientCount = 0;
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
-		if(m_aClients[i].m_State != CClient::STATE_EMPTY)
+		// S-DDRaceX // exclude stalled 0.7 connections from the server info
+		if(m_aClients[i].m_State != CClient::STATE_EMPTY && (m_aClients[i].m_Sevendown || m_aClients[i].m_State == CClient::STATE_DUMMY))
 		{
 			if(GameServer()->IsClientPlayer(i))
 				PlayerCount++;
@@ -2292,7 +2300,7 @@ void CServer::GenerateServerInfo(CPacker *pPacker, int Token, int Socket)
 	int Flags = 0;
 	if(Config()->m_Password[0])  // password set
 		Flags |= SERVERINFO_FLAG_PASSWORD;
-	if(Config()->m_SvDefaultScoreMode == 0) // F-DDrace // CPlayer::SCORE_TIME means 0
+	if(Config()->m_SvDefaultScoreMode == 0) // S-DDRaceX // CPlayer::SCORE_TIME means 0
 		Flags |= SERVERINFO_FLAG_TIMESCORE;
 	pPacker->AddInt(Flags);
 
@@ -2331,7 +2339,7 @@ void CServer::GenerateServerInfo(CPacker *pPacker, int Token, int Socket)
 		{ \
 			if (Sent >= ClientCount) \
 				break; \
-			if(m_aClients[i].m_State != CClient::STATE_EMPTY) \
+			if(m_aClients[i].m_State != CClient::STATE_EMPTY && (m_aClients[i].m_Sevendown || m_aClients[i].m_State == CClient::STATE_DUMMY)) \
 			{ \
 				pPacker->AddString(ClientName(i), 0); /*client name*/ \
 				pPacker->AddString(ClientClan(i), 0); /*client clan*/ \
@@ -2367,7 +2375,7 @@ void CServer::SendServerInfoSevendown(const NETADDR *pAddr, int Token, int Socke
 	{
 		if(m_aClients[i].m_State == CClient::STATE_DUMMY)
 			DummyCount++;
-		else if(m_aClients[i].m_State != CClient::STATE_EMPTY)
+		else if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_Sevendown)
 		{
 			if(GameServer()->IsClientPlayer(i))
 				PlayerCount++;
@@ -2433,7 +2441,7 @@ void CServer::SendServerInfoSevendown(const NETADDR *pAddr, int Token, int Socke
 
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
-		if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_State != CClient::STATE_DUMMY)
+		if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_State != CClient::STATE_DUMMY && m_aClients[i].m_Sevendown)
 		{
 			int PreviousSize = pp.Size();
 
@@ -2511,7 +2519,7 @@ void CServer::UpdateRegisterServerInfo()
 	{
 		if(m_aClients[i].m_State == CClient::STATE_DUMMY)
 			DummyCount++;
-		else if(m_aClients[i].m_State != CClient::STATE_EMPTY)
+		else if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_Sevendown)
 		{
 			if(GameServer()->IsClientPlayer(i))
 				PlayerCount++;
@@ -2569,7 +2577,7 @@ void CServer::UpdateRegisterServerInfo()
 	bool FirstPlayer = true;
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
-		if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_State != CClient::STATE_DUMMY)
+		if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_State != CClient::STATE_DUMMY && m_aClients[i].m_Sevendown)
 		{
 			// 0 means CPlayer::SCORE_TIME, so the other score modes use scoreformat instead of time format
 			int Score = m_aClients[i].m_Score;
@@ -2607,8 +2615,6 @@ void CServer::UpdateRegisterServerInfo()
 	str_append(aInfo, "]}", sizeof(aInfo));
 
 	m_pRegister->OnNewInfo(aInfo);
-	if (IsDoubleInfo())
-		m_pRegisterTwo->OnNewInfo("{\"type\":\"0.7-placeholder\"}");
 }
 
 void CServer::UpdateServerInfo(bool Resend)
@@ -2644,18 +2650,9 @@ void CServer::SendServerInfo(int ClientID)
 	{
 		for(int i = 0; i < MAX_CLIENTS; i++)
 		{
-			if(m_aClients[i].m_State != CClient::STATE_EMPTY)
-			{
-				if (m_aClients[i].m_Sevendown)
-				{
-					SendServerInfoSevendown(m_NetServer.ClientAddr(i), -1, m_aClients[i].m_Socket);
-				}
-				else
-				{
-					CMsgPacker *pMsg = m_aClients[i].m_Socket == SOCKET_MAIN ? &MsgMain : &MsgTwo;
-					SendMsg(pMsg, MSGFLAG_VITAL|MSGFLAG_FLUSH, i);
-				}
-			}
+			// S-DDRaceX // never send server info to stalled 0.7 clients
+			if(m_aClients[i].m_State != CClient::STATE_EMPTY && m_aClients[i].m_Sevendown)
+				SendServerInfoSevendown(m_NetServer.ClientAddr(i), -1, m_aClients[i].m_Socket);
 		}
 	}
 	else if(ClientID >= 0 && ClientID < MAX_CLIENTS && m_aClients[ClientID].m_State != CClient::STATE_EMPTY)
@@ -2792,15 +2789,7 @@ void CServer::PumpNetwork()
 		{
 			if(Packet.m_Flags&NETSENDFLAG_CONNLESS)
 			{
-				IRegister *pRegister = m_pRegister;
-				if (Socket == SOCKET_TWO)
-				{
-					if (Sevendown || !IsDoubleInfo())
-						continue;
-					pRegister = m_pRegisterTwo;
-				}
-
-				if (ResponseToken == NET_TOKEN_NONE && pRegister->OnPacket(&Packet))
+				if (ResponseToken == NET_TOKEN_NONE && m_pRegister->OnPacket(&Packet))
 					continue;
 
 				if(IS_CONNLESS_PACKET(SERVERBROWSE_GETINFO))
@@ -2811,9 +2800,6 @@ void CServer::PumpNetwork()
 					int SrvBrwsToken;
 					if (Sevendown)
 					{
-						if (!Config()->m_SvAllowSevendown)
-							continue;
-
 						int ExtraToken = (Packet.m_aExtraData[0] << 8) | Packet.m_aExtraData[1];
 						SrvBrwsToken = ((unsigned char*)Packet.m_pData)[sizeof(SERVERBROWSE_GETINFO)];
 						SrvBrwsToken |= ExtraToken << 8;
@@ -3124,7 +3110,6 @@ int CServer::Run()
 
 	IEngine *pEngine = Kernel()->RequestInterface<IEngine>();
 	m_pRegister = CreateRegister(m_pConfig, m_pConsole, pEngine, &m_Http, Config()->m_SvPort, m_NetServer.GetGlobalToken());
-	m_pRegisterTwo = CreateRegister(m_pConfig, m_pConsole, pEngine, &m_Http, Config()->m_SvPortTwo, m_NetServer.GetGlobalToken());
 
 	m_Econ.Init(Config(), Console(), &m_ServerBan);
 
@@ -3138,8 +3123,6 @@ int CServer::Run()
 
 	Antibot()->Init();
 	GameServer()->OnInit();
-	str_format(aBuf, sizeof(aBuf), "netversion %s", GameServer()->NetVersion());
-	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "server", aBuf);
 	str_format(aBuf, sizeof(aBuf), "netversion %s", GameServer()->NetVersionSevendown());
 	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "server", aBuf);
 	str_format(aBuf, sizeof(aBuf), "game version %s", GameServer()->Version());
@@ -3158,7 +3141,6 @@ int CServer::Run()
 	// process pending commands
 	m_pConsole->StoreCommands(false);
 	m_pRegister->OnConfigChange();
-	m_pRegisterTwo->OnConfigChange();
 
 	if(m_AuthManager.IsGenerated())
 	{
@@ -3451,8 +3433,6 @@ int CServer::Run()
 
 			// master server stuff
 			m_pRegister->Update();
-			if (IsDoubleInfo())
-				m_pRegisterTwo->Update();
 
 			if (m_ServerInfoNeedsUpdate)
 				UpdateServerInfo();
@@ -3483,14 +3463,13 @@ int CServer::Run()
 		}
 	}
 
-	// F-DDrace // to handle everything while the players are still available
+	// S-DDRaceX // to handle everything while the players are still available
 	GameServer()->OnPreShutdown();
 
 	// disconnect all clients on shutdown
 	m_NetServer.Close();
 	m_Econ.Shutdown();
 	m_pRegister->OnShutdown();
-	m_pRegisterTwo->OnShutdown();
 
 #if defined(CONF_FAMILY_UNIX)
 	m_Fifo.Shutdown();
@@ -4465,7 +4444,7 @@ int main(int argc, const char **argv) // ignore_convention
 	return Ret;
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CServer::GetClientAddr(int ClientID, NETADDR* pAddr)
 {
@@ -4585,7 +4564,8 @@ int CServer::NumClients()
 
 bool CServer::IsDoubleInfo()
 {
-	return NumClients() >= VANILLA_MAX_CLIENTS && Config()->m_SvMaxClients > VANILLA_MAX_CLIENTS;
+	// S-DDRaceX // only 0.6 clients are supported, there is no second 0.7 serverinfo anymore
+	return false;
 }
 
 bool CServer::IsBrowserScoreFix()
@@ -5413,24 +5393,24 @@ int *CServer::GetReverseIdMap(int ClientID)
 void CServer::DummyJoin(int DummyID)
 {
 	const char* pNames[] = {
-		"flappy", /*0*/ "Chillingo", "ZillyDreck", "Fluffy", "MLG_PRO", "Enzym", "ciliDR[HUN]", "fuzzle", "Piko", "chilliger", "fokkonautt", "GubbaFubba", "fuZZle", "<bot>", "<noob>", "<police>", //16th name
-		"<train>", "<boat>", "<blocker>", "<racer>", "<hyper>", "$heeP", "b3ep", "chilluminatee", "auftragschiller", "abcJuhee", "BANANA", "POTATO", "<cucumber>", "fokkoNUT", "<_BoT__>", "NotMyName", //32nd name
-		"NotChiller", "NotChiIIer", "NotChlIer", "fuckmesoon", "DataNub", "45.141.57.154", "<hacker>", "<cheater>", "<glitcher>", "__ERROR", "404_kein_tier", "ZitrusFRUCHT", "BAUMKIND", "KELLERKIND", "KINDERKIND", "einZug-", //48th name
-		"<bob>",  "BezzyHill", "BeckySkill", "Skilli.*", "UltraVa.", "DONATE!", "SUBSCRIBE!", "SHARE!", "#like", "<#name_>", "KRISTIAN-.", ".,-,08/524", "3113pimml34", "NotAB0t", "Hurman", "xxlddnnet64", "flappy2", //64th name
-		"steeeve", "naki", "tuba", "higge", "linux_uzer3k", "hubbat.*", "Proviet-", "7h89", "1276", "SchinKKKen", "FOSSIELamKIEL", "apfelFUZ", "cron_tabur", "hinter_c_dur", "equariator", "deckztinator", //80th name
-		"intezinatoha", "defquirlibaor", "enmuhinakur", "wooknazitur", "demnatura", "intranuza", "eggspikuza", "finaluba", "denkrikator", "nihilatur", "Goethe[HUN]", "RightIsRight", "Egg_user_xd", "avucadur", "NoeeoN", "wuuuzzZZZa", //96th name
-		"JezzicaP", "Jeqqicaqua", "analyticus", "haspiclecane", "nameus", "tahdequz", "rostBEULEH", "regenwurm674", "mc_cm", "fddr", "F-DDrace", "pidgin.,a", "bibubablbl", "randomNAME2", "Mircaduzla", "zer0_brain", //112th name
-		"haxxor-420", "fok-me-fok", "fok-fee-san", "denzulat", "epsilat", "destructat", "hinzuckat", "penZilin", "deszilin", "VogelFisch7", "Dont4sk", "i_fokmen_i", "noobScout24", "geneticual", "trollface" //128th name
+		"chuits", /*0*/ "flappy", "Chillingo", "ZillyDreck", "Fluffy", "MLG_PRO", "Enzym", "ciliDR[HUN]", "fuzzle", "Piko", "chilliger", "fokkonautt", "GubbaFubba", "fuZZle", "<bot>", "<noob>", //16th name
+		"<police>", "<train>", "<boat>", "<blocker>", "<racer>", "<hyper>", "$heeP", "b3ep", "chilluminatee", "auftragschiller", "abcJuhee", "BANANA", "POTATO", "<cucumber>", "fokkoNUT", "<_BoT__>", //32nd name
+		"NotMyName", "NotChiller", "NotChiIIer", "NotChlIer", "fuckmesoon", "DataNub", "45.141.57.154", "<hacker>", "<cheater>", "<glitcher>", "__ERROR", "404_kein_tier", "ZitrusFRUCHT", "BAUMKIND", "KELLERKIND", "KINDERKIND", //48th name
+		"einZug-", "<bob>",  "BezzyHill", "BeckySkill", "Skilli.*", "UltraVa.", "DONATE!", "SUBSCRIBE!", "SHARE!", "#like", "<#name_>", "KRISTIAN-.", ".,-,08/524", "3113pimml34", "NotAB0t", "Hurman", "xxlddnnet64", //64th name
+		"flappy2", "steeeve", "naki", "tuba", "higge", "linux_uzer3k", "hubbat.*", "Proviet-", "7h89", "1276", "SchinKKKen", "FOSSIELamKIEL", "apfelFUZ", "cron_tabur", "hinter_c_dur", "equariator", //80th name
+		"deckztinator", "intezinatoha", "defquirlibaor", "enmuhinakur", "wooknazitur", "demnatura", "intranuza", "eggspikuza", "finaluba", "denkrikator", "nihilatur", "Goethe[HUN]", "RightIsRight", "Egg_user_xd", "avucadur", "NoeeoN", //96th name
+		"wuuuzzZZZa", "JezzicaP", "Jeqqicaqua", "analyticus", "haspiclecane", "nameus", "tahdequz", "rostBEULEH", "regenwurm674", "mc_cm", "fddr", "S-DDRaceX", "pidgin.,a", "bibubablbl", "randomNAME2", "Mircaduzla", //112th name
+		"zer0_brain", "haxxor-420", "fok-me-fok", "fok-fee-san", "denzulat", "epsilat", "destructat", "hinzuckat", "penZilin", "deszilin", "VogelFisch7", "Dont4sk", "i_fokmen_i", "noobScout24", "geneticual" //128th name
 	};
 	const char* pClans[] = {
-		"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16",
-		"17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32",
-		"33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48",
-		"49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64",
-		"65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80",
-		"81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96",
-		"97", "98", "99", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111", "112",
-		"113", "114", "115", "116", "117", "118", "119", "120", "121", "122", "123", "124", "125", "126", "127", "128",
+		"TeeUnion", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+		"16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31",
+		"32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47",
+		"48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63",
+		"64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79",
+		"80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95",
+		"96", "97", "98", "99", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111",
+		"112", "113", "114", "115", "116", "117", "118", "119", "120", "121", "122", "123", "124", "125", "126", "127"
 	};
 
 	m_NetServer.DummyInit(DummyID);

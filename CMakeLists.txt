@@ -88,7 +88,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   src/game/version.h
 )
 
-set(SERVER_EXECUTABLE teeworlds_srv CACHE STRING "Name of the built server executable")
+set(SERVER_EXECUTABLE DDNet-Server CACHE STRING "Name of the built server executable")
 
 ########################################################################
 # Compiler flags
@@ -994,9 +994,9 @@ set(EXPECTED_DATA
   mapres/winter_mountains.png
   mapres/winter_mountains2.png
   mapres/winter_mountains3.png
-  maps-fddrace/LobbyChill.map
-  maps-fddrace/blWorld.map
-  maps-fddrace/blmapPepe.map
+  maps-sddracex/LobbyChill.map
+  maps-sddracex/blWorld.map
+  maps-sddracex/blmapPepe.map
   maps/BlmapChill.map
   maps/BlmapChill_versions/BlmapChill_v0004.map
   maps/BlmapChill_versions/BlmapChill_v0052.map
@@ -1249,10 +1249,10 @@ set(COPY_FILES
 file(COPY ${COPY_FILES} DESTINATION .)
 
 ########################################################################
-# MERGE datasrc/maps-fddrace INTO data/maps
+# MERGE datasrc/maps-sddracex INTO data/maps
 ########################################################################
 
-file(COPY ${PROJECT_SOURCE_DIR}/datasrc/maps-fddrace/ DESTINATION ${PROJECT_BINARY_DIR}/data/maps)
+file(COPY ${PROJECT_SOURCE_DIR}/datasrc/maps-sddracex/ DESTINATION ${PROJECT_BINARY_DIR}/data/maps)
 
 ########################################################################
 # CODE GENERATION
@@ -1719,6 +1719,7 @@ if(TARGET_OS AND TARGET_OS STREQUAL "mac")
   set(SERVER_LAUNCHER_SRC src/osxlaunch/server.mm)
   set(TARGET_SERVER_LAUNCHER ${TARGET_SERVER}-Launcher)
   add_executable(${TARGET_SERVER_LAUNCHER} ${SERVER_LAUNCHER_SRC})
+  target_compile_definitions(${TARGET_SERVER_LAUNCHER} PRIVATE SERVER_EXECUTABLE_NAME="${SERVER_EXECUTABLE}")
   target_link_libraries(${TARGET_SERVER_LAUNCHER} ${COCOA})
   list(APPEND TARGETS_OWN ${TARGET_SERVER_LAUNCHER})
   list(APPEND TARGETS_LINK ${TARGET_SERVER_LAUNCHER})

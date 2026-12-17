@@ -2,7 +2,7 @@
 # Author:
 #
 
-F-DDrace is a mod by fokkonaut
+S-DDRaceX is a mod based on F-DDrace by fokkonaut
 == 
 
 This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations
@@ -11,7 +11,7 @@ This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and pa
 from DDNet++ by ChillerDragon, DDNet, and other community projects, aswell as many custom features!
 == 
 
-If you want to check out the code or contribute, feel free to check out F-DDrace on GitHub:
+S-DDRaceX is based on F-DDrace, the original project is on GitHub:
 == 
 
 English translation by the developers

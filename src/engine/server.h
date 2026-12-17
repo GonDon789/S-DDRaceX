@@ -50,7 +50,7 @@ public:
 	virtual void RestrictRconOutput(int ClientID) = 0;
 	virtual void SetRconAuthLevel(int AuthLevel) = 0;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	virtual void GetClientAddr(int ClientID, NETADDR* pAddr) = 0;
 	virtual const char* GetAnnouncementLine(char const* FileName) = 0;

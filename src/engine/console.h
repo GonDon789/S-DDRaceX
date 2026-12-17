@@ -55,7 +55,7 @@ public:
 		int NumArguments() const { return m_NumArgs; }
 		int m_ClientID;
 
-		// F-DDrace
+		// S-DDRaceX
 
 		virtual int GetVictim() = 0;
 		virtual const char *GetFullString() = 0;

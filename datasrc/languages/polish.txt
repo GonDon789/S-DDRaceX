@@ -1504,8 +1504,8 @@ You got +%lld money from others leaving the game.
 Change language to %s?
 == Zmienić język na %s?
 
-F-DDrace is a mod by fokkonaut
-== F-DDrace jest modyfikacją stworzoną przez fokkonaut'a
+S-DDRaceX is a mod based on F-DDrace by fokkonaut
+== S-DDRaceX jest modyfikacją opartą na F-DDrace autorstwa fokkonaut'a
 
 This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and partial implementations
 == Ta modyfikacja jest oparta na Teeworlds 0.7 i zawiera nowe funkcje, pomysły i częściową realizację
@@ -1513,8 +1513,8 @@ This mod is based on Teeworlds 0.7 and also incorporates features, ideas, and pa
 from DDNet++ by ChillerDragon, DDNet, and other community projects, aswell as many custom features!
 == od DDNet++ stworzonego przez ChillerDragon'a, DDNet, i innych projektów społeczności, jak i również wiele niestandardowych funkcji!
 
-If you want to check out the code or contribute, feel free to check out F-DDrace on GitHub:
-== Jeśli chcesz zobaczyć kod lub wnieść swój wkład, zobacz F-DDrace na GitHub:
+S-DDRaceX is based on F-DDrace, the original project is on GitHub:
+== S-DDRaceX jest oparty na F-DDrace, oryginalny projekt jest na GitHub:
 
 For more info, say '/cmdlist' or '/credits'
 == Więcej informacji pod '/cmdlist' lub '/credits'

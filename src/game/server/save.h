@@ -11,7 +11,7 @@
 class CCharacter;
 class CGameContext;
 
-// F-DDrace
+// S-DDRaceX
 struct SSavedIdentity
 {
 	char m_aAccUsername[32];
@@ -48,7 +48,7 @@ public:
 	vec2 GetPos() { return m_Pos; }
 	char* GetName() { return m_aName; }
 
-	// F-DDrace
+	// S-DDRaceX
 	int GetMinigame() { return m_Minigame; }
 	SSavedIdentity GetIdentity() { return m_Identity; }
 	bool HasSavedIdentity() { return m_Flags&SAVE_IDENTITY; }
@@ -125,7 +125,7 @@ private:
 
 	char aGameUuid[16];
 
-	// F-DDrace
+	// S-DDRaceX
 	int m_Flags;
 	int m_PreviousPort;
 

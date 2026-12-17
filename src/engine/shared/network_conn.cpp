@@ -523,7 +523,7 @@ int CNetConnection::IsSeqInBackroom(int Seq, int Ack)
 	return 0;
 }
 
-// F-DDrace
+// S-DDRaceX
 void CNetConnection::DummyConnect()
 {
 	Reset();

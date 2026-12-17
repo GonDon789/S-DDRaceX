@@ -50,7 +50,7 @@ enum
 
 	CANTMOVE_HERE_DIRECTIONS=0xf00,
 
-	// F-DDrace
+	// S-DDRaceX
 	CANTMOVE_ROOM=1<<12,
 	CANTMOVE_VIP_PLUS_ONLY=1<<13,
 	CANTMOVE_PLOT_DOOR=1<<14,
@@ -201,12 +201,12 @@ public:
 		int m_EndTick[VANILLA_MAX_CLIENTS];
 		int m_Type[VANILLA_MAX_CLIENTS];
 		int m_LastUpdateTick[VANILLA_MAX_CLIENTS];
-		// F-DDrace
+		// S-DDRaceX
 		int m_ClientID[VANILLA_MAX_CLIENTS];
 		int m_StartTick[VANILLA_MAX_CLIENTS];
 	};
 
-	// F-DDrace
+	// S-DDRaceX
 	class CConfig *m_pConfig;
 	int IntersectLineFlagPickup(vec2 Pos0, vec2 Pos1, vec2* pOutCollision, vec2* pOutBeforeCollision);
 	int IntersectLinePortalRifleStop(vec2 Pos0, vec2 Pos1, vec2* pOutCollision, vec2* pOutBeforeCollision);

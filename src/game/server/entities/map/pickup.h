@@ -33,7 +33,7 @@ private:
 	int m_Flags;
 	int m_Special;
 
-	// F-DDrace
+	// S-DDRaceX
 	Mask128 m_TeamMask;
 	int m_Owner;
 	void Move();

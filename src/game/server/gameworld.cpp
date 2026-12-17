@@ -590,7 +590,7 @@ std::list<class CCharacter*> CGameWorld::IntersectedCharacters(vec2 Pos0, vec2 P
 	return listOfChars;
 }
 
-// F-DDrace
+// S-DDRaceX
 
 int CGameWorld::GetClosestHouseDummy(vec2 Pos, CCharacter* pNotThis, int Type, int CollideWith)
 {

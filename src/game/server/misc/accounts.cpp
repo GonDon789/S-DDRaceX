@@ -479,7 +479,7 @@ int CAccounts::AddAccount()
 	Account.m_Port = Config()->m_SvPort;
 	Account.m_LoggedIn = false;
 	Account.m_Disabled = false;
-	Account.m_Password.data[0] = 0;
+	Account.m_Password[0] = '\0';
 	Account.m_Username[0] = '\0';
 	Account.m_ClientID = -1;
 	Account.m_Level = 0;
@@ -576,7 +576,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_PORT:						m_Accounts[ID].m_Port = atoi(pData); break;
 	case ACC_LOGGED_IN:					m_Accounts[ID].m_LoggedIn = atoi(pData); break;
 	case ACC_DISABLED:					m_Accounts[ID].m_Disabled = atoi(pData); break;
-	case ACC_PASSWORD:					sha256_from_str(&m_Accounts[ID].m_Password, pData); break;
+	case ACC_PASSWORD:					str_copy(m_Accounts[ID].m_Password, pData, sizeof(m_Accounts[ID].m_Password)); break;
 	case ACC_USERNAME:					str_copy(m_Accounts[ID].m_Username, pData, sizeof(m_Accounts[ID].m_Username)); break;
 	case ACC_CLIENT_ID:					m_Accounts[ID].m_ClientID = atoi(pData); break;
 	case ACC_LEVEL:						m_Accounts[ID].m_Level = atoi(pData); break;
@@ -696,7 +696,7 @@ const char *CAccounts::GetAccVarName(int VariableID)
 
 const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 {
-	static char aBuf[128];
+	static char aBuf[MAX_PASSWORD_LENGTH + 1];
 	str_copy(aBuf, "Unknown", sizeof(aBuf));
 
 	switch (VariableID)
@@ -704,7 +704,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_PORT:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Port); break;
 	case ACC_LOGGED_IN:					str_format(aBuf, sizeof(aBuf), "%d", (int)m_Accounts[ID].m_LoggedIn); break;
 	case ACC_DISABLED:					str_format(aBuf, sizeof(aBuf), "%d", (int)m_Accounts[ID].m_Disabled); break;
-	case ACC_PASSWORD:					sha256_str(m_Accounts[ID].m_Password, aBuf, sizeof(aBuf)); break;
+	case ACC_PASSWORD:					str_copy(aBuf, m_Accounts[ID].m_Password, sizeof(aBuf)); break;
 	case ACC_USERNAME:					str_copy(aBuf, m_Accounts[ID].m_Username, sizeof(aBuf)); break;
 	case ACC_CLIENT_ID:					str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_ClientID); break;
 	case ACC_LEVEL:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Level); break;
@@ -833,18 +833,6 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 		return false;
 	}
 
-	if (PasswordRequired && pPassword[0] && m_Accounts[ID].m_Version < 7)
-	{
-		char aPassword[SHA256_MAXSTRSIZE];
-		str_copy(aPassword, pPassword, sizeof(aPassword));
-		SHA256_CTX Sha256Ctx;
-		sha256_init(&Sha256Ctx);
-		sha256_update(&Sha256Ctx, &aPassword, sizeof(aPassword));
-		SHA256_DIGEST Sha256 = sha256_finish(&Sha256Ctx);
-		if (sha256_comp(m_Accounts[ID].m_Password, Sha256) == 0)
-			SetPassword(ID, pPassword);
-	}
-
 	if (PasswordRequired && CheckPassword(ID, pPassword))
 	{
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Wrong password"));
@@ -888,26 +876,18 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 	return true;
 }
 
-SHA256_DIGEST CAccounts::HashPassword(const char *pPassword)
-{
-	SHA256_CTX Sha256Ctx;
-	sha256_init(&Sha256Ctx);
-	sha256_update(&Sha256Ctx, pPassword, str_length(pPassword));
-	return sha256_finish(&Sha256Ctx);
-}
-
 void CAccounts::SetPassword(int ID, const char *pPassword)
 {
 	if (ID < ACC_START)
 		return;
-	m_Accounts[ID].m_Password = HashPassword(pPassword);
+	str_copy(m_Accounts[ID].m_Password, pPassword, sizeof(m_Accounts[ID].m_Password));
 }
 
 bool CAccounts::CheckPassword(int ID, const char *pPassword)
 {
 	if (ID < ACC_START)
 		return true;
-	return sha256_comp(m_Accounts[ID].m_Password, HashPassword(pPassword)) != 0;
+	return str_comp(m_Accounts[ID].m_Password, pPassword) != 0;
 }
 
 int64 CAccounts::GetNeededXP(int Level)

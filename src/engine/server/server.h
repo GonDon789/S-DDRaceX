@@ -94,7 +94,6 @@ class CServer : public IServer
 	class IStorage *m_pStorage;
 	class IEngineAntibot *m_pAntibot;
 	class IRegister *m_pRegister;
-	class IRegister *m_pRegisterTwo;
 
 #if defined(CONF_FAMILY_UNIX)
 	UNIXSOCKETADDR m_ConnLoggingDestAddr;
@@ -566,7 +565,7 @@ public:
 	void RestrictRconOutput(int ClientID) override { m_RconRestrict = ClientID; }
 	void SetRconAuthLevel(int AuthLevel) override { m_RconAuthLevel = AuthLevel; }
 
-	// F-DDrace
+	// S-DDRaceX
 
 	const char *GetNetErrorString(int ClientID) override { return m_NetServer.ErrorString(ClientID); };
 	void ResetNetErrorString(int ClientID) override { m_NetServer.ResetErrorString(ClientID); };

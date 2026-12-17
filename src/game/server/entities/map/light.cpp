@@ -38,7 +38,7 @@ bool CLight::HitCharacter()
 			continue;
 		Char->Freeze();
 
-		// F-DDrace
+		// S-DDRaceX
 		Char->SetLastTouchedSwitcher(m_Number);
 	}
 	return true;

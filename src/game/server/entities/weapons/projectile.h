@@ -54,7 +54,7 @@ private:
 	int m_StartTick;
 	bool m_Explosive;
 
-	// F-DDrace
+	// S-DDRaceX
 	bool m_TeleportCancelled;
 	CCollision::CTeleWeaponInfo GetTeleWeaponInfo();
 	bool TryCancelTeleport(int TileIndex);

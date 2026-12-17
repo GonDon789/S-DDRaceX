@@ -144,7 +144,7 @@ void CSaveTee::Save(CCharacter *pChr)
 
 	FormatUuid(pChr->GameServer()->GameUuid(), aGameUuid, sizeof(aGameUuid));
 
-	// F-DDrace
+	// S-DDRaceX
 	m_PreviousPort = pChr->Config()->m_SvPort;
 
 	// character
@@ -361,7 +361,7 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 
 		pChr->SetSolo(m_IsSolo);
 
-		// F-DDrace
+		// S-DDRaceX
 		// character
 		pChr->SetHealth(m_Health);
 		pChr->SetArmor(m_Armor);
@@ -526,7 +526,7 @@ char* CSaveTee::GetString()
 		"%f\t%f\t%f\t%f\t%f\t"
 		"%f\t%f\t%f\t%f\t%f\t"
 		"%d\t%s"
-		/* F-DDrace */
+		/* S-DDRaceX */
 		"\t%d\t%d\t%d\t"
 		"%d\t%d\t%d\t"
 		"%d\t%d\t%d\t"
@@ -577,7 +577,7 @@ char* CSaveTee::GetString()
 		m_CpCurrent[15], m_CpCurrent[16], m_CpCurrent[17], m_CpCurrent[18], m_CpCurrent[19],
 		m_CpCurrent[20], m_CpCurrent[21], m_CpCurrent[22], m_CpCurrent[23], m_CpCurrent[24],
 		m_NotEligibleForFinish, aGameUuid,
-		/* F-DDrace */
+		/* S-DDRaceX */
 		m_Flags, m_Health, m_Armor,
 		m_aWeapons[6].m_AmmoRegenStart, m_aWeapons[6].m_Ammo, m_aWeapons[6].m_Got,
 		m_aWeapons[7].m_AmmoRegenStart, m_aWeapons[7].m_Ammo, m_aWeapons[7].m_Got,
@@ -641,7 +641,7 @@ int CSaveTee::LoadString(const char *pString)
 		"%f\t%f\t%f\t%f\t%f\t"
 		"%f\t%f\t%f\t%f\t%f\t"
 		"%d\t%36s"
-		/* F-DDrace */
+		/* S-DDRaceX */
 		"\t%d\t%d\t%d\t"
 		"%d\t%d\t%d\t"
 		"%d\t%d\t%d\t"
@@ -692,7 +692,7 @@ int CSaveTee::LoadString(const char *pString)
 		&m_CpCurrent[15], &m_CpCurrent[16], &m_CpCurrent[17], &m_CpCurrent[18], &m_CpCurrent[19],
 		&m_CpCurrent[20], &m_CpCurrent[21], &m_CpCurrent[22], &m_CpCurrent[23], &m_CpCurrent[24],
 		&m_NotEligibleForFinish, aGameUuid,
-		/* F-DDrace */
+		/* S-DDRaceX */
 		&m_Flags, &m_Health, &m_Armor,
 		&m_aWeapons[6].m_AmmoRegenStart, &m_aWeapons[6].m_Ammo, &m_aWeapons[6].m_Got,
 		&m_aWeapons[7].m_AmmoRegenStart, &m_aWeapons[7].m_Ammo, &m_aWeapons[7].m_Got,
@@ -761,7 +761,7 @@ int CSaveTee::LoadString(const char *pString)
 	{
 	case 91:
 		return 0;
-	case 264: // F-DDrace extra vars
+	case 264: // S-DDRaceX extra vars
 		return 0;
 	default:
 		dbg_msg("load", "failed to load tee-string");

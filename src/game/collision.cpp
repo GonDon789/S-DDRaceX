@@ -159,7 +159,7 @@ void CCollision::Init(class CLayers* pLayers, class CConfig *pConfig)
 		}
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	if (m_pSwitch && m_pDoor)
 	{
 		m_apPlotSize = (int *)calloc(m_NumPlots+1, sizeof(int)*(m_NumPlots+1));
@@ -202,7 +202,7 @@ void CCollision::Init(class CLayers* pLayers, class CConfig *pConfig)
 				m_pSwitchers[i].m_Status[j] = true;
 				m_pSwitchers[i].m_EndTick[j] = 0;
 				m_pSwitchers[i].m_Type[j] = 0;
-				// F-DDrace
+				// S-DDRaceX
 				m_pSwitchers[i].m_ClientID[j] = -1;
 				m_pSwitchers[i].m_StartTick[j] = 0;
 			}
@@ -330,7 +330,7 @@ static int GetMoveRestrictionsRaw(int Direction, int Tile, int Flags, CCollision
 		break;
 	case TILE_STOPA:
 		return Twoway(CANTMOVE_LEFT|CANTMOVE_RIGHT|CANTMOVE_UP|CANTMOVE_DOWN);
-		// F-DDrace
+		// S-DDRaceX
 	case TILE_ROOM:
 		if (!Extra.m_RoomKey)
 			return Twoway(CANTMOVE_LEFT|CANTMOVE_RIGHT|CANTMOVE_UP|CANTMOVE_DOWN)|CANTMOVE_ROOM;
@@ -368,7 +368,7 @@ static int GetMoveRestrictions(int Direction, int Tile, int Flags, CCollision::S
 		return Result;
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	int Extras = 0;
 	if (Tile == TILE_ROOM && !Extra.m_RoomKey)
 		Extras |= CANTMOVE_ROOM;
@@ -418,7 +418,7 @@ int CCollision::GetMoveRestrictions(CALLBACK_SWITCHACTIVE pfnSwitchActive, void 
 					int Tile = m_pDoor[ModMapIndex].m_vTiles[i].m_Index;
 					int Flags = m_pDoor[ModMapIndex].m_vTiles[i].m_Flags;
 
-					// F-DDrace
+					// S-DDRaceX
 					int DoorRestrictions = ::GetMoveRestrictions(d, Tile, Flags, Extra);
 					Restrictions |= DoorRestrictions;
 
@@ -1720,7 +1720,7 @@ int CCollision::IsFCheckpoint(int Index)
 	return -1;
 }
 
-// F-DDrace
+// S-DDRaceX
 vec2 CCollision::GetRandomRedirectTile(int Number)
 {
 	if (m_vRedirectTiles.size())

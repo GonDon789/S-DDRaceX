@@ -702,7 +702,7 @@ void CGameContext::ConDumpAntibot(IConsole::IResult *pResult, void *pUserData)
 	pSelf->Antibot()->Dump(ClientID);
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CGameContext::ConAllWeapons(IConsole::IResult* pResult, void* pUserData)
 {
@@ -1614,6 +1614,157 @@ void CGameContext::ConConnectDefaultDummies(IConsole::IResult *pResult, void *pU
 	pSelf->ConnectDefaultDummies();
 }
 
+void CGameContext::ConShopDummySpawn(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	char aBuf[256];
+
+	// The command may be executed from autoexec/command line before any map is loaded,
+	// in that case just store the value, it is validated and applied by ConnectHouseDummy later
+	const bool MapLoaded = pSelf->Collision()->GetWidth() > 0 && pSelf->Collision()->GetHeight() > 0;
+
+	if (pResult->NumArguments() == 0)
+	{
+		pSelf->Config()->m_SvShopDummySpawnX = -1;
+		pSelf->Config()->m_SvShopDummySpawnY = -1;
+		if (MapLoaded)
+			pSelf->ApplyShopDummySpawnToBot();
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot",
+			"Shop bot spawn reset to map logic");
+		return;
+	}
+
+	if (pResult->NumArguments() != 2)
+	{
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot",
+			"Usage: shopdummyspawn <x> <y> (pixel coordinates), or just shopdummyspawn to reset");
+		return;
+	}
+
+	const int X = pResult->GetInteger(0);
+	const int Y = pResult->GetInteger(1);
+	const char *pReason = "";
+	if (X < 0 || Y < 0 || !pSelf->IsValidShopDummySpawn(vec2(X, Y), &pReason))
+	{
+		str_format(aBuf, sizeof(aBuf), "Invalid shop bot spawn position: %s",
+			X < 0 || Y < 0 ? "coordinates must be >= 0" : pReason);
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot", aBuf);
+		return;
+	}
+
+	pSelf->Config()->m_SvShopDummySpawnX = X;
+	pSelf->Config()->m_SvShopDummySpawnY = Y;
+
+	if (MapLoaded)
+	{
+		if (pSelf->GetHouseDummy(HOUSE_SHOP) == -1)
+			pSelf->ConnectHouseDummy(HOUSE_SHOP);
+		else
+			pSelf->ApplyShopDummySpawnToBot();
+	}
+
+	if (!MapLoaded)
+	{
+		str_format(aBuf, sizeof(aBuf), "Shop bot spawn set to %d, %d, will be applied when a map is loaded", X, Y);
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot", aBuf);
+	}
+	else if (pSelf->GetHouseDummy(HOUSE_SHOP) == -1)
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot",
+			"Shop bot spawn saved, but this map has no shop bot");
+	else
+	{
+		str_format(aBuf, sizeof(aBuf), "Shop bot spawn set to %d, %d", X, Y);
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot", aBuf);
+	}
+}
+
+static bool ParseShopDummyWeapon(CGameContext *pSelf, const char *pName, int *pWeapon)
+{
+	if (!str_comp(pName, "-1"))
+	{
+		*pWeapon = -1;
+		return true;
+	}
+
+	bool Numeric = pName[0] != '\0';
+	for (const char *p = pName; *p; p++)
+	{
+		if (*p < '0' || *p > '9')
+		{
+			Numeric = false;
+			break;
+		}
+	}
+
+	if (Numeric)
+	{
+		const int Weapon = str_toint(pName);
+		if (Weapon >= 0 && Weapon < NUM_WEAPONS)
+		{
+			*pWeapon = Weapon;
+			return true;
+		}
+		return false;
+	}
+
+	// GetWeaponName() uses "Rifle" for the laser, accept the common alias too
+	if (!str_comp_nocase(pName, "laser"))
+	{
+		*pWeapon = WEAPON_LASER;
+		return true;
+	}
+
+	for (int i = 0; i < NUM_WEAPONS; i++)
+	{
+		if (!str_comp_nocase(pName, pSelf->GetWeaponName(i)))
+		{
+			*pWeapon = i;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void CGameContext::ConShopDummyWeapon(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	char aBuf[256];
+
+	if (pResult->NumArguments() == 0)
+	{
+		pSelf->Config()->m_SvShopDummyWeapon = WEAPON_HAMMER;
+		pSelf->ApplyShopDummyWeaponToBot(WEAPON_HAMMER);
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot",
+			"Shop bot weapon reset to hammer");
+		return;
+	}
+
+	const char *pName = pResult->GetString(0);
+	int Weapon;
+	if (!ParseShopDummyWeapon(pSelf, pName, &Weapon))
+	{
+		str_format(aBuf, sizeof(aBuf),
+			"Invalid shop bot weapon '%s', use a weapon name or id 0..%d (-1 = standard spawn logic)",
+			pName, NUM_WEAPONS - 1);
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot", aBuf);
+		return;
+	}
+
+	pSelf->Config()->m_SvShopDummyWeapon = Weapon;
+	pSelf->ApplyShopDummyWeaponToBot(Weapon);
+
+	if (Weapon < 0)
+	{
+		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot",
+			"Shop bot weapon reset to standard spawn logic (gun)");
+		return;
+	}
+
+	str_format(aBuf, sizeof(aBuf), "Shop bot weapon set to %s (%d)", pSelf->GetWeaponName(Weapon), Weapon);
+	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "shopbot", aBuf);
+}
+
 void CGameContext::ConTuneLockPlayer(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
@@ -2017,12 +2168,6 @@ void CGameContext::ConAccEdit(IConsole::IResult* pResult, void* pUserData)
 			char aTime[64];
 			str_format(aTime, sizeof(aTime), "%d", (int)ExpireDate);
 			pValue = aTime;
-		}
-		else if (VariableID == ACC_PASSWORD)
-		{
-			char aPassword[SHA256_MAXSTRSIZE];
-			sha256_str(pSelf->m_Accounts.HashPassword(pResult->GetString(2)), aPassword, sizeof(aPassword));
-			pValue = aPassword;
 		}
 		
 		str_format(aBuf, sizeof(aBuf), "Changed %s for %s from %s%s%s to %s", pSelf->m_Accounts.GetAccVarName(VariableID), pSelf->m_Accounts.Get(ID).m_Username, IsIp ? "<{" : "", pSelf->m_Accounts.GetAccVarValue(ID, VariableID), IsIp ? "}>" : "", pValue);

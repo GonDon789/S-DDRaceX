@@ -472,7 +472,7 @@ void IVehicle::HandleExplosions()
 		GameServer()->CreateSound(nearbyPos, SOUND_GRENADE_EXPLODE, m_TeamMask);
 	}
 
-	// F-DDrace
+	// S-DDRaceX
 	//    if (pTargetChr)
 	//        pTargetChr->TakeDamage(m_Vel * maximum(0.001f, 0.f), m_Vel * -1, 69.f, m_Owner, WEAPON_PLAYER);
 

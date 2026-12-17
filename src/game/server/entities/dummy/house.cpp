@@ -12,6 +12,10 @@ CDummyHouse::CDummyHouse(CCharacter *pChr, int Mode)
 	{
 		m_pCharacter->Passive(true, -1, true);
 	}
+	else if (Mode == DUMMYMODE_SHOP_DUMMY)
+	{
+		GameServer()->ApplyShopDummyAimAtSpawn(m_pCharacter);
+	}
 }
 
 void CDummyHouse::OnTick()
@@ -24,6 +28,20 @@ void CDummyHouse::OnTick()
 	case DUMMYMODE_BANK_DUMMY: Type = HOUSE_BANK; break;
 	case DUMMYMODE_TAVERN_DUMMY: Type = HOUSE_TAVERN; break;
 	default: return;
+	}
+
+	// Force the configured weapon for the shop bot, it spawns with the gun by default
+	if (Mode() == DUMMYMODE_SHOP_DUMMY)
+	{
+		const int Weapon = GameServer()->Config()->m_SvShopDummyWeapon;
+		if (Weapon >= 0 && Weapon < NUM_WEAPONS &&
+			m_pCharacter->GetActiveWeaponUnclamped() != Weapon)
+		{
+			if (!m_pCharacter->GetWeaponGot(Weapon))
+				m_pCharacter->GiveWeapon(Weapon);
+
+			m_WantedWeapon = Weapon;
+		}
 	}
 
 	CCharacter *pChr = GameWorld()->ClosestCharacterMode(GetPos(), m_pCharacter, m_pPlayer->GetCID(), 9);

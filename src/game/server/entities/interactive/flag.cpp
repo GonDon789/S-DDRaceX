@@ -116,8 +116,16 @@ void CFlag::TickPaused()
 
 void CFlag::TickDeferred()
 {
-	if (GetCarrier())
-		m_Pos = GetCarrier()->GetPos();
+	if (!GetCarrier())
+		return;
+
+	vec2 CarrierPos = GetCarrier()->GetPos();
+
+	// never let the flag be dragged through the wall, this catches teleports
+	if (PassiveWallCrossed(m_Pos, CarrierPos))
+		Drop(0);
+	else
+		m_Pos = CarrierPos;
 }
 
 void CFlag::Drop(int Dir)
@@ -204,6 +212,77 @@ void CFlag::ResetPrevPos()
 	m_Pos = m_PrevPos;
 }
 
+bool CFlag::IsPassiveTile(vec2 Pos)
+{
+	int MapIndex = GameServer()->Collision()->GetMapIndex(Pos);
+	return GameServer()->Collision()->GetTileIndex(MapIndex) == TILE_PASSIVE ||
+		GameServer()->Collision()->GetFTileIndex(MapIndex) == TILE_PASSIVE;
+}
+
+bool CFlag::PassiveTileOverlap(vec2 Pos)
+{
+	// the flag box is 16x16, checking the corners is enough since a tile is 32x32
+	const float Half = ms_PhysSize * 0.5f - 0.5f;
+	return IsPassiveTile(vec2(Pos.x - Half, Pos.y - Half))
+		|| IsPassiveTile(vec2(Pos.x + Half, Pos.y - Half))
+		|| IsPassiveTile(vec2(Pos.x - Half, Pos.y + Half))
+		|| IsPassiveTile(vec2(Pos.x + Half, Pos.y + Half));
+}
+
+bool CFlag::PassiveWallCrossed(vec2 From, vec2 To)
+{
+	const int End = distance(From, To) + 1;
+	const float InverseEnd = 1.0f / End;
+	for (int i = 0; i <= End; i++)
+	{
+		if (IsPassiveTile(mix(From, To, i * InverseEnd)))
+			return true;
+	}
+	return false;
+}
+
+void CFlag::ResolvePassiveWall(vec2 From, vec2 *pPos, vec2 *pVel)
+{
+	// the flag is stuck inside the wall (spawn, admin teleport), push it out sideways
+	if (PassiveTileOverlap(From))
+	{
+		for (int d = 1; d <= 128; d++)
+		{
+			if (!PassiveTileOverlap(From + vec2(-d, 0))) { From.x -= d; break; }
+			if (!PassiveTileOverlap(From + vec2(d, 0))) { From.x += d; break; }
+			if (!PassiveTileOverlap(From + vec2(0, d))) { From.y += d; break; }
+			if (!PassiveTileOverlap(From + vec2(0, -d))) { From.y -= d; break; }
+		}
+		*pVel = vec2(0, 0);
+	}
+
+	// sub stepping so the flag can not pass the wall, not even at hook speed
+	vec2 Pos = From;
+	vec2 Vel = *pVel;
+	const int Steps = maximum(1, (int)ceil(distance(From, *pPos) / (ms_PhysSize * 0.5f)));
+	vec2 Step = (*pPos - From) / (float)Steps;
+	for (int i = 0; i < Steps; i++)
+	{
+		vec2 Next = Pos + Step;
+
+		// check both axes before applying the step, otherwise the flag slides along the wall
+		bool Blocked = (Step.x != 0.0f && PassiveTileOverlap(vec2(Next.x, Pos.y)))
+			|| (Step.y != 0.0f && PassiveTileOverlap(vec2(Pos.x, Next.y)));
+
+		if (Blocked)
+		{
+			// dig into the wall instead of sliding along it
+			Vel = vec2(0, 0);
+			break;
+		}
+
+		Pos = Next;
+	}
+
+	*pPos = Pos;
+	*pVel = Vel;
+}
+
 void CFlag::Tick()
 {
 	// for the CAdvancedEntity part
@@ -223,7 +302,7 @@ void CFlag::Tick()
 		for (int i = 0; i < Num; i++)
 		{
 			CCharacter *pChr = apCloseCCharacters[i];
-			if (!pChr || pChr->GetPlayer()->GetTeam() == TEAM_SPECTATORS || GameServer()->Collision()->IntersectLineFlagPickup(m_Pos, pChr->GetPos(), NULL, NULL))
+			if (!pChr || pChr->GetPlayer()->GetTeam() == TEAM_SPECTATORS || GameServer()->Collision()->IntersectLineFlagPickup(m_Pos, pChr->GetPos(), NULL, NULL) || PassiveWallCrossed(m_Pos, pChr->GetPos()))
 				continue;
 
 			if (GetLastCarrier() == pChr && (m_DropTick + Server()->TickSpeed() * 2) > Server()->Tick())
@@ -256,6 +335,10 @@ void CFlag::Tick()
 		else
 			HandleDropped();
 	}
+
+	// TILE_PASSIVE acts as a solid wall for the flag
+	if (!GetCarrier() && !m_AtStand)
+		ResolvePassiveWall(m_PrevPos, &m_Pos, &m_Vel);
 
 	// check tiles inbetween pos and prevpos in case a flag is being carried and the guy has vip+ or a plot door is opened and he tries to skip it with ninja or speed.
 	// in such a case the tee wouldnt be stopped by MoveBox() means he would simply skip the tile without the flag noticing

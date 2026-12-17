@@ -79,7 +79,7 @@ public:
 		ENTTYPE_CHARACTER,
 		ENTTYPE_FLAG,
 
-		// F-DDrace
+		// S-DDRaceX
 		ENTTYPE_DOOR,
 		ENTTYPE_DRAGGER,
 		ENTTYPE_LASER_GUN,
@@ -149,7 +149,7 @@ public:
 
 	void Tick();
 
-	// F-DDrace
+	// S-DDRaceX
 	void IntraTick();
 
 	struct
@@ -267,7 +267,7 @@ public:
 	*/
 	class CCharacter* ClosestCharacter(vec2 Pos, float Radius, CEntity* ppNotThis, int CollideWith = -1, int Team = -1, int Flags = -1);
 
-	// F-DDrace
+	// S-DDRaceX
 
 	/*
 		Function: interserct_CCharacters

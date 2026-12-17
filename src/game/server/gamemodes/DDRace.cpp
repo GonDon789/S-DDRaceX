@@ -188,7 +188,7 @@ void CGameControllerDDRace::InitTeleporter()
 	}
 }
 
-// F-DDrace
+// S-DDRaceX
 
 bool CGameControllerDDRace::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Number)
 {

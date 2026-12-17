@@ -52,7 +52,7 @@ CProjectile::CProjectile
 	m_Freeze = Freeze;
 	m_InitDir = InitDir;
 
-	// F-DDrace
+	// S-DDRaceX
 	m_Spooky = Spooky;
 	m_pHammerHitChr = 0;
 
@@ -212,7 +212,7 @@ void CProjectile::Tick()
 				if (apEnts[i] && (m_Layer != LAYER_SWITCH || (m_Layer == LAYER_SWITCH && GameServer()->Collision()->m_pSwitchers[m_Number].m_Status[apEnts[i]->Team()])))
 					apEnts[i]->Freeze();
 		}
-		// F-DDrace
+		// S-DDRaceX
 		if (pTargetEntity)
 		{
 			// Don't trigger a double explosion. Explosive is checked above.
@@ -382,7 +382,7 @@ void CProjectile::FillInfo(CNetObj_Projectile* pProj, int SnappingClient)
 {
 	pProj->m_Type = GameServer()->GetProjectileType(m_Type);
 
-	// F-DDrace
+	// S-DDRaceX
 	if (IsDefaultTuning())
 	{
 		pProj->m_X = round_to_int(m_Pos.x);

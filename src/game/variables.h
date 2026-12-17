@@ -48,7 +48,7 @@ MACRO_CONFIG_INT(SvPractice, sv_practice, 0, 0, 1, CFGFLAG_SERVER, "Enable pract
 MACRO_CONFIG_INT(SvJoinVoteDelay, sv_join_vote_delay, 300, 0, 1000, CFGFLAG_SERVER, "Add a delay before recently joined players can call any vote or participate in a kick/spec vote (in seconds)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvVotesPerTick, sv_votes_per_tick, 5, 1, 15, CFGFLAG_SERVER, "Number of vote options being sent per tick", AUTHED_ADMIN)
 
-// F-DDrace
+// S-DDRaceX
 
 // account
 MACRO_CONFIG_INT(SvAccounts, sv_accounts, 1, 0, 1, CFGFLAG_SERVER, "Whether accounts are activated or deactivated", AUTHED_ADMIN)
@@ -70,7 +70,7 @@ MACRO_CONFIG_STR(SvMoneyDropsFilePath, sv_money_drops_file_path, 128, "data/mone
 MACRO_CONFIG_STR(SvMoneyHistoryFilePath, sv_money_history_file_path, 128, "money_history", CFGFLAG_SAVE|CFGFLAG_SERVER, "The path to money history files (relative to dumps dir)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMoneyBankMode, sv_money_bank_mode, 1, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Bank mode (0=no bank; bank=wallet, 1=normal bank, 2=instant deposit from farm)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMoneyFarmTeam, sv_money_farm_team, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether a player can farm money on a money tile while being in a ddrace team", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSoloFarm, sv_money_farm_solo, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether a player can farm money on a money tile while being in solo mode", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvSoloFarm, sv_money_farm_solo, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether a player can farm money on a money tile while being in solo mode", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMoneyDropDelay, sv_money_drop_delay, 1, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a player has to wait to drop money again", AUTHED_ADMIN)
 
 MACRO_CONFIG_INT(SvMoneyXpBombDelay, sv_money_xp_bomb_delay, 60, 1, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a player has to wait to collect money-xp bomb again", AUTHED_ADMIN)
@@ -103,8 +103,12 @@ MACRO_CONFIG_INT(SvImmunityFlag, sv_immunity_flag, 0, 0, 1, CFGFLAG_SERVER|CFGFL
 MACRO_CONFIG_INT(SvImmunityFlagTele, sv_immunity_flag_tele, 0, 0, 256, CFGFLAG_SERVER|CFGFLAG_GAME, "Teleporter number to tele to when grabbing blue flag from stand", AUTHED_ADMIN)
 
 // dummy
-MACRO_CONFIG_INT(SvHideDummies, sv_hide_dummies, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to hide server-side dummies from scoreboard", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvHideDummies, sv_hide_dummies, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to hide server-side dummies from scoreboard", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDefaultDummies, sv_default_dummies, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to create default dummies for specific maps when the server starts", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvShopDummySpawnX, sv_shop_dummy_spawn_x, -1, -1, 1000000, CFGFLAG_SERVER, "Fixed shop bot spawn X in pixels (-1 = use map logic)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvShopDummySpawnY, sv_shop_dummy_spawn_y, -1, -1, 1000000, CFGFLAG_SERVER, "Fixed shop bot spawn Y in pixels (-1 = use map logic)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvShopDummyWeapon, sv_shop_dummy_weapon, WEAPON_HAMMER, -1, NUM_WEAPONS - 1, CFGFLAG_SERVER, "Weapon forced for the shop bot (-1 = standard spawn logic)", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvShopDummyAngle, sv_shop_dummy_angle, 16, "180.0", CFGFLAG_SERVER, "Aim angle in degrees for the shop bot at spawn (0 = right, 90 = down, 180 = left)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvFakeDummyPing, sv_fake_dummy_ping, 0, 0, 1, CFGFLAG_SERVER, "Whether ping of server-side dummies are more natural or 0", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvV3OffsetX, sv_v3_offset_x, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Offset X for the blmapV3 dummy", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvV3OffsetY, sv_v3_offset_y, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Offset Y for the blmapV3 dummy", AUTHED_ADMIN)
@@ -117,8 +121,9 @@ MACRO_CONFIG_INT(SvWeaponIndicatorDefault, sv_weapon_indicator_default, 1, 0, 1,
 
 // drops
 MACRO_CONFIG_INT(SvAllowEmptyInventory, sv_allow_empty_inventory, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping all your weapons, ending up with an empty inventory", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvDropWeapons, sv_drop_weapons, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping weapons with f4", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvDropsOnDeath, sv_drops_on_death, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether there is a chance of dropping weapons on death (health and armor in survival, after 5min in no minigame)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDropWeapons, sv_drop_weapons, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping weapons with f4", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDropsOnDeath, sv_drops_on_death, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether there is a chance of dropping weapons on death (health and armor in survival, after 5min in no minigame)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvMoneyDrop, sv_money_drop, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether wallet money drops automatically on death/leave (0 = no automatic money drops)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDestroyDropsOnLeave, sv_destroy_drops_on_leave, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Destroy dropped weapons (hearts, shields) when their owner disconnects", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMaxWeaponDrops, sv_max_weapon_drops, 5, 0, 10, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of dropped weapons per player", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMaxPickupDrops, sv_max_pickup_drops, 500, 0, 600, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of dropped hearts and shields", AUTHED_ADMIN)
@@ -210,7 +215,6 @@ MACRO_CONFIG_INT(SvSpawnAreaHighX, sv_spawnarea_high_x, 0, 0, 9999, CFGFLAG_SERV
 MACRO_CONFIG_INT(SvSpawnAreaHighY, sv_spawnarea_high_y, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "High Y tile position of area for spawnblock protection", AUTHED_ADMIN)
 
 // sevendown ddnet clients
-MACRO_CONFIG_INT(SvAllowSevendown, sv_allow_sevendown, 1, 0, 1, CFGFLAG_SERVER, "Allows sevendown connections", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMapWindow, sv_map_window, 15, 0, 100, CFGFLAG_SERVER, "Map downloading send-ahead window", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDropOldClients, sv_drop_old_clients, 1, 0, 1, CFGFLAG_SERVER, "Whether old and not fully supported clients are getting dropped", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvBrowserScoreFix, sv_browser_score_fix, 0, 0, 2, CFGFLAG_SERVER, "Whether server tries to make clients display score correctly in browser (2=red color)", AUTHED_ADMIN)
@@ -238,7 +242,7 @@ MACRO_CONFIG_INT(SvWebhookChatSkinAvatars, sv_webhook_chat_skin_avatars, 1, 0, 1
 MACRO_CONFIG_INT(SvWebhookChatSkinRenderer, sv_webhook_chat_skin_renderer, 0, 0, 1, CFGFLAG_SERVER, "Webhook chat bridge skin renderer (0=skins.tw, 1=KoG)", AUTHED_ADMIN)
 
 MACRO_CONFIG_STR(SvWebhook1vs1URL, sv_webhook_1vs1_url, 128, "", CFGFLAG_SERVER, "Webhook URL for 1vs1", AUTHED_ADMIN)
-MACRO_CONFIG_STR(SvWebhook1vs1Name, sv_webhook_1vs1_name, 128, "F-DDrace 1vs1", CFGFLAG_SERVER, "Webhook name for 1vs1", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvWebhook1vs1Name, sv_webhook_1vs1_name, 128, "S-DDRaceX 1vs1", CFGFLAG_SERVER, "Webhook name for 1vs1", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvWebhook1vs1AvatarURL, sv_webhook_1vs1_avatar_url, 128, "", CFGFLAG_SERVER, "Webhook URL for 1vs1 bridge avatar", AUTHED_ADMIN)
 
 // vpn/proxy detection
@@ -251,9 +255,6 @@ MACRO_CONFIG_STR(SvBotLookupURL, sv_bot_lookup_url, 128, "", CFGFLAG_SERVER, "Bo
 // translate
 MACRO_CONFIG_STR(SvLibreTranslateURL, sv_libretranslate_url, 128, "", CFGFLAG_SERVER, "LibreTranslate URL for chat messages", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvLibreTranslateKey, sv_libretranslate_key, 128, "", CFGFLAG_SERVER, "LibreTranslate API Key", AUTHED_ADMIN)
-
-// sockets
-MACRO_CONFIG_INT(SvPortTwo, sv_port_two, 0, 0, 0, CFGFLAG_SAVE|CFGFLAG_SERVER, "Port to use for the second serverinfo in 0.7 server browser (0=disabled) (may cause delay)", AUTHED_ADMIN)
 
 // redirect server tiles
 MACRO_CONFIG_STR(SvRedirectServerTilePorts, sv_redirect_server_tile_ports, 128, "", CFGFLAG_SERVER|CFGFLAG_GAME, "Comma separated list of switch number to port mapping (e.g. 1:8305,2:8303)", AUTHED_ADMIN)
@@ -369,6 +370,7 @@ MACRO_CONFIG_INT(SvOldJetpackSound, sv_old_jetpack_sound, 0, 0, 1, CFGFLAG_SERVE
 MACRO_CONFIG_INT(SvBlockPointsDelay, sv_block_points_delay, 20, 0, 600, CFGFLAG_SERVER|CFGFLAG_GAME, "Seconds a tee has to be alive in order to give block points to the killer", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvClanProtection, sv_clan_protection, 1, 0, 1, CFGFLAG_SERVER, "Whether players have to use greensward skin for Chilli.* clantag", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvFreezePrediction, sv_freeze_prediction, 1, 0, 1, CFGFLAG_SERVER, "Whether your tee bounces while moving in freeze", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvShowWeaponInFreeze, sv_show_weapon_in_freeze, 1, 0, 1, CFGFLAG_SERVER, "Hide the equipped weapon in hud while in freeze (1 = hidden, 0 = shown)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvHelperVictimMe, sv_helper_victim_me, 0, 0, 1, CFGFLAG_SERVER, "Victim for commands is always yourself when executing as helper", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvWalletKillProtection, sv_wallet_kill_protection, 10000, 0, 100000, CFGFLAG_SERVER, "Minimum wallet amount to trigger the kill protection (0 = disabled)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvTouchedKills, sv_touched_kills, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether touching a tee without hooking or hammering can count as kill", AUTHED_ADMIN)

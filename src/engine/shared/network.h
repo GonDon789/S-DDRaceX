@@ -119,7 +119,7 @@ enum
 	NET_CONNSTATE_ONLINE=4,
 	NET_CONNSTATE_ERROR=5,
 
-	// F-DDrace
+	// S-DDRaceX
 	NET_CONNSTATE_DUMMY = 6,
 
 	NET_CHUNKFLAG_VITAL=1,
@@ -131,10 +131,10 @@ enum
 	NET_CTRLMSG_CLOSE=4,
 	NET_CTRLMSG_TOKEN=5,
 
-	// F-DDrace
+	// S-DDRaceX
 	NET_CONNLIMIT_IPS=16,
 
-	NET_CONN_BUFFERSIZE=1024*128, // F-DDrace changed this, default is 1024*32
+	NET_CONN_BUFFERSIZE=1024*128, // S-DDRaceX changed this, default is 1024*32
 
 	NET_ENUM_TERMINATOR
 };
@@ -423,7 +423,7 @@ public:
 	// The backroom is ack-NET_MAX_SEQUENCE/2. Used for knowing if we acked a packet or not
 	static int IsSeqInBackroom(int Seq, int Ack);
 
-	// F-DDrace
+	// S-DDRaceX
 	void DummyConnect();
 	void DummyDrop();
 
@@ -508,7 +508,7 @@ class CNetServer : public CNetBase
 	NETFUNC_CLIENTREJOIN m_pfnClientRejoin;
 	void *m_UserPtr;
 
-	// F-DDrace
+	// S-DDRaceX
 	NETFUNC_CLIENTCANCLOSE m_pfnClientCanClose;
 
 	struct CSpamConn
@@ -549,7 +549,7 @@ public:
 	void SetMaxClients(int MaxClients);
 	void SetMaxClientsPerIP(int MaxClientsPerIP);
 
-	// F-DDrace
+	// S-DDRaceX
 
 	void DummyInit(int DummyID);
 	void DummyDelete(int DummyID);

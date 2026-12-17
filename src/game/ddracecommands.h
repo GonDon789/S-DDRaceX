@@ -47,7 +47,7 @@ CONSOLE_COMMAND("muteip", "s[ip] i[seconds] ?r[reason]", CFGFLAG_SERVER, ConMute
 CONSOLE_COMMAND("unmute", "v[id]", CFGFLAG_SERVER, ConUnmute, this, "", AUTHED_MOD)
 CONSOLE_COMMAND("mutes", "", CFGFLAG_SERVER, ConMutes, this, "", AUTHED_HELPER)
 
-// F-DDrace
+// S-DDRaceX
 //weapons
 CONSOLE_COMMAND("allweapons", "?v[id] ?i[spread]", CFGFLAG_SERVER|CMDFLAG_TEST, ConAllWeapons, this, "Gives all weapons and extra weapons to player v, or spread weapons", AUTHED_ADMIN)
 CONSOLE_COMMAND("unallweapons", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnAllWeapons, this, "Takes all weapons and extra weapons from player v", AUTHED_ADMIN)
@@ -92,6 +92,8 @@ CONSOLE_COMMAND("scrollninja", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConScrollN
 CONSOLE_COMMAND("connectdummy", "?i[amount] ?i[dummymode]", CFGFLAG_SERVER, ConConnectDummy, this, "Connects i dummies", AUTHED_ADMIN)
 CONSOLE_COMMAND("disconnectdummy", "v[id]", CFGFLAG_SERVER, ConDisconnectDummy, this, "Disconnects dummy v", AUTHED_ADMIN)
 CONSOLE_COMMAND("dummymode", "?v[id] ?i[dummymode]", CFGFLAG_SERVER, ConDummymode, this, "Sets or shows the dummymode of dummy v", AUTHED_ADMIN)
+CONSOLE_COMMAND("shopdummyspawn", "?i[x] ?i[y]", CFGFLAG_SERVER, ConShopDummySpawn, this, "Fixes shop bot spawn to pixel coordinates x y, without arguments resets to map logic", AUTHED_ADMIN)
+CONSOLE_COMMAND("shopdummyweapon", "?r[weapon]", CFGFLAG_SERVER, ConShopDummyWeapon, this, "Sets the shop bot weapon by name or id, without arguments resets to hammer", AUTHED_ADMIN)
 CONSOLE_COMMAND("connectdefaultdummies", "", CFGFLAG_SERVER, ConConnectDefaultDummies, this, "Connects default dummies", AUTHED_ADMIN)
 
 //tune lock player

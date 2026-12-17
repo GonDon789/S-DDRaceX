@@ -49,7 +49,7 @@ enum
 	ENTITY_WEAPON_GRENADE = 200,
 	ENTITY_POWERUP_NINJA = 201, // switch layer: id=0, delay: 1=scrollninja
 	ENTITY_WEAPON_LASER = 202,
-	//F-DDrace - Main Lasers
+	//S-DDRaceX - Main Lasers
 	ENTITY_LASER_FAST_CCW = 203,
 	ENTITY_LASER_NORMAL_CCW = 204,
 	ENTITY_LASER_SLOW_CCW = 205,
@@ -57,7 +57,7 @@ enum
 	ENTITY_LASER_SLOW_CW = 207,
 	ENTITY_LASER_NORMAL_CW = 208,
 	ENTITY_LASER_FAST_CW = 209,
-	//F-DDrace - Laser Modifiers
+	//S-DDRaceX - Laser Modifiers
 	ENTITY_LASER_SHORT = 210,
 	ENTITY_LASER_MEDIUM = 211,
 	ENTITY_LASER_LONG = 212,
@@ -67,21 +67,21 @@ enum
 	ENTITY_LASER_O_SLOW = 216,
 	ENTITY_LASER_O_NORMAL = 217,
 	ENTITY_LASER_O_FAST = 218,
-	//F-DDrace - Plasma
+	//S-DDRaceX - Plasma
 	ENTITY_PLASMAE = 220,
 	ENTITY_PLASMAF = 221,
 	ENTITY_PLASMA = 222,
 	ENTITY_PLASMAU = 223,
-	//F-DDrace - Shotgun
+	//S-DDRaceX - Shotgun
 	ENTITY_CRAZY_SHOTGUN_EX = 224,
 	ENTITY_CRAZY_SHOTGUN = 225,
 
-	// F-DDrace
+	// S-DDRaceX
 	ENTITY_PICKUP_TASER_BATTERY = 226,
 	ENTITY_CLOCK = 227,
 	ENTITY_PICKUP_PORTAL_BATTERY = 228,
 
-	//F-DDrace - Draggers
+	//S-DDRaceX - Draggers
 	ENTITY_DRAGGER_WEAK = 233,
 	ENTITY_DRAGGER_NORMAL = 234,
 	ENTITY_DRAGGER_STRONG = 235,
@@ -206,6 +206,7 @@ enum
 	TILE_ROTATINGBALL = 103,
 
 	TILE_MONEY_XP_BOMB = 114,
+	TILE_PRO = 115, // money tile clone: +2 wallet and +2 xp
 	TILE_BANK = 119,
 	TILE_JAIL = 121,
 	TILE_JAIL_RELEASE = 122,
@@ -312,7 +313,7 @@ enum
 	TILESLAYERFLAG_SWITCH=16,
 	TILESLAYERFLAG_TUNE=32,
 
-	// F-DDrace
+	// S-DDRaceX
 	NUM_INDICES = 256,
 	MAX_PLOTS = 48, // need to take care of doors and teleporters to not go oob
 };
@@ -441,7 +442,7 @@ struct CMapItemLayerTilemap
 
 	int m_aName[3];
 
-	// F-DDrace
+	// S-DDRaceX
 
 	int m_Tele;
 	int m_Speedup;
@@ -513,7 +514,7 @@ struct CMapItemEnvelope : public CMapItemEnvelope_v2
 	enum { CURRENT_VERSION=3 };
 };
 
-// F-DDrace
+// S-DDRaceX
 
 class CTeleTile
 {

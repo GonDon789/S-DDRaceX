@@ -55,7 +55,7 @@ void CPlayer::Reset()
 	m_IsReadyToPlay = false;
 	m_WeakHookSpawn = false;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	m_LastCommandPos = 0;
 	m_LastPlaytime = 0;
@@ -136,7 +136,7 @@ void CPlayer::Reset()
 	m_EligibleForFinishCheck = 0;
 	m_VotedForPractice = false;
 
-	// F-DDrace
+	// S-DDRaceX
 
 	m_DummyMode = DUMMYMODE_IDLE;
 	m_FakePing = 0;
@@ -1097,7 +1097,7 @@ bool CPlayer::JoinChat(bool Local)
 void CPlayer::OnDisconnect()
 {
 	// Make sure to call this before the character dies because on disconnect it should drop the money even when frozen
-	if (GameServer()->Config()->m_SvDropsOnDeath && m_pCharacter)
+	if (GameServer()->Config()->m_SvDropsOnDeath && GameServer()->Config()->m_SvMoneyDrop && m_pCharacter)
 	{
 		m_pCharacter->DropMoney(GetWalletMoney());
 	}
@@ -1183,7 +1183,7 @@ void CPlayer::TranslatePlayerFlags(CNetObj_PlayerInput *NewInput)
 
 void CPlayer::OnPredictedInput(CNetObj_PlayerInput *NewInput, bool TeeControlled)
 {
-	// F-DDrace
+	// S-DDRaceX
 	if (!TeeControlled)
 	{
 		if (m_pControlledTee && !m_Paused && !TeeControlled)
@@ -1209,7 +1209,7 @@ void CPlayer::OnPredictedInput(CNetObj_PlayerInput *NewInput, bool TeeControlled
 
 void CPlayer::OnDirectInput(CNetObj_PlayerInput *NewInput, bool TeeControlled)
 {
-	// F-DDrace
+	// S-DDRaceX
 	if (!TeeControlled)
 	{
 		if (m_pControlledTee && !m_Paused)
@@ -1288,7 +1288,7 @@ void CPlayer::OnDirectInput(CNetObj_PlayerInput *NewInput, bool TeeControlled)
 			m_ActiveSpecSwitch = true;
 			if(m_SpecMode == SPEC_FREEVIEW)
 			{
-				// F-DDrace
+				// S-DDRaceX
 				CCharacter *pNotThis = (m_pCharacter && m_pCharacter->IsAlive()) ? m_pCharacter : 0;
 				if (m_pControlledTee && m_pControlledTee->m_pCharacter)
 					pNotThis = m_pControlledTee->m_pCharacter;
@@ -1866,7 +1866,7 @@ void CPlayer::SpectatePlayerName(const char* pName)
 	}
 }
 
-// F-DDrace
+// S-DDRaceX
 
 void CPlayer::RainbowTick()
 {

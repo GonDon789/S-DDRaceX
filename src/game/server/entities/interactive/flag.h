@@ -27,6 +27,12 @@ private:
 
 	void UpdateSpectators(int SpectatorID);
 
+	// TILE_PASSIVE acts as a solid wall for the flag
+	bool IsPassiveTile(vec2 Pos);
+	bool PassiveTileOverlap(vec2 Pos);
+	bool PassiveWallCrossed(vec2 From, vec2 To);
+	void ResolvePassiveWall(vec2 From, vec2 *pPos, vec2 *pVel);
+
 public:
 
 	CCharacter *GetCarrier();

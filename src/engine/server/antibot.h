@@ -12,7 +12,7 @@ class CAntibot : public IEngineAntibot
 	class IGameServer *m_pGameServer;
 	class CConfig *m_pConfig;
 
-public: // made public for F-DDrace
+public: // made public for S-DDRaceX
 	class IServer *Server() const { return m_pServer; }
 	class IGameServer *GameServer() const { return m_pGameServer; }
 private:
