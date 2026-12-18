@@ -213,6 +213,7 @@ public:
 
 	//account
 	int GetAccIDByUsername(const char *pUsername);
+	bool FindUsernameByTimeoutCode(const char *pCode, char *pOut, int OutSize);
 	int GetAccount(const char *pUsername);
 	void FreeAccount(int ID);
 	bool IsAccLoggedInThisPort(int ID);

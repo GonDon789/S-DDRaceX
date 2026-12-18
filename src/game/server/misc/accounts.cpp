@@ -907,6 +907,73 @@ int CAccounts::GetAccIDByUsername(const char *pUsername)
 	return 0;
 }
 
+struct STimeoutCodeSearch
+{
+	const char *m_pAccFilePath;
+	const char *m_pCode;
+	char m_aUsername[32];
+};
+
+static int FindTimeoutCodeCallback(const char *pName, int IsDir, int StorageType, void *pUser)
+{
+	STimeoutCodeSearch *pSearch = (STimeoutCodeSearch *)pUser;
+	if (IsDir || !str_endswith(pName, ".acc"))
+		return 0;
+	if (pSearch->m_aUsername[0])
+		return 0;
+
+	char aPath[256];
+	str_format(aPath, sizeof(aPath), "%s/%s", pSearch->m_pAccFilePath, pName);
+	std::fstream AccFile(aPath);
+	if (!AccFile.is_open())
+		return 0;
+
+	std::string data;
+	bool LoggedIn = false;
+	bool Disabled = false;
+	char aTimeoutCode[64] = "";
+	for (int i = 0; i < NUM_ACCOUNT_VARIABLES; i++)
+	{
+		if (!getline(AccFile, data))
+			break;
+		if (i == ACC_LOGGED_IN)
+			LoggedIn = atoi(data.c_str()) != 0;
+		else if (i == ACC_DISABLED)
+			Disabled = atoi(data.c_str()) != 0;
+		else if (i == ACC_TIMEOUT_CODE)
+			str_copy(aTimeoutCode, data.c_str(), sizeof(aTimeoutCode));
+	}
+
+	if (LoggedIn || Disabled || !aTimeoutCode[0])
+		return 0;
+	if (str_comp(aTimeoutCode, pSearch->m_pCode))
+		return 0;
+
+	str_copy(pSearch->m_aUsername, pName, str_length(pName) - 3); // remove ".acc"
+	return 0;
+}
+
+bool CAccounts::FindUsernameByTimeoutCode(const char *pCode, char *pOut, int OutSize)
+{
+	if (!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+	if (!pCode || !pCode[0])
+		return false;
+
+	STimeoutCodeSearch Search;
+	Search.m_pAccFilePath = Config()->m_SvAccFilePath;
+	Search.m_pCode = pCode;
+	Search.m_aUsername[0] = '\0';
+
+	GameServer()->Storage()->ListDirectory(IStorage::TYPE_ALL, Config()->m_SvAccFilePath, FindTimeoutCodeCallback, &Search);
+	if (!Search.m_aUsername[0])
+		return false;
+
+	str_copy(pOut, Search.m_aUsername, OutSize);
+	return true;
+}
+
 int CAccounts::GetAccount(const char *pUsername)
 {
 	int ID = 0;

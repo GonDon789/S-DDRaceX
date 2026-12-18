@@ -547,6 +547,13 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 	pSelf->Server()->SetTimeoutProtected(pResult->m_ClientID);
 	str_copy(pPlayer->m_TimeoutCode, pResult->GetString(0), sizeof(pPlayer->m_TimeoutCode));
 	pSelf->m_SavedTees.CheckLoadPlayer(pResult->m_ClientID);
+
+	if (pSelf->Config()->m_SvAccounts && pPlayer->GetAccID() < ACC_START)
+	{
+		char aUsername[32] = "";
+		if (pSelf->m_Accounts.FindUsernameByTimeoutCode(pPlayer->m_TimeoutCode, aUsername, sizeof(aUsername)))
+			pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true);
+	}
 }
 
 void CGameContext::ConSave(IConsole::IResult *pResult, void *pUserData)

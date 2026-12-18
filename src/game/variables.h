@@ -360,6 +360,7 @@ MACRO_CONFIG_STR(SvDuelDefaultArena, sv_duel_default_arena, 16, "", CFGFLAG_SERV
 MACRO_CONFIG_INT(SvDuelScorelimit, sv_duel_scorelimit, 10, 1, 100, CFGFLAG_SERVER, "Default scorelimit for duels", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDuelMoneyMinLevel, sv_duel_money_min_level, 10, 0, 999, CFGFLAG_SERVER, "Minimum account level required to duel for money", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDuelWeapons, sv_duel_weapons, 1, 0, 15, CFGFLAG_SERVER, "Duel weapons bitmask (1=hammer, 2=shotgun, 4=grenade, 8=laser)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDuelAllowDummy, sv_duel_allow_dummy, 0, 0, 1, CFGFLAG_SERVER, "Whether duels with a dummy are allowed (0 = forbidden)", AUTHED_ADMIN)
 
 // tele weapons
 MACRO_CONFIG_INT(SvAlwaysTeleWeapon, sv_always_tele_weapon, 1, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether tele weapons can be used on any block or only on marked ones (1=red/evil, 2=blue/keep velocity)", AUTHED_ADMIN)

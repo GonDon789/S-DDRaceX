@@ -228,6 +228,12 @@ bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 S
 		return false;
 	}
 
+	if (!pConfig->m_SvDuelAllowDummy && (Server()->GetDummy(ClientID) != -1 || Server()->GetDummy(Participant) != -1))
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Duels with a dummy are not allowed"));
+		return false;
+	}
+
 	if (Arena < 0 || Arena >= NUM_DUEL_ARENAS || !m_aDuelArenas[Arena].m_Enabled)
 		return false;
 
@@ -654,6 +660,13 @@ bool CArenas::AcceptFight(int Creator, int ClientID, int64 Stake)
 
 	if (!Found)
 		return false;
+
+	if (pFight->m_Preset && !GameServer()->Config()->m_SvDuelAllowDummy
+		&& (Server()->GetDummy(ClientID) != -1 || Server()->GetDummy(Creator) != -1))
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Duels with a dummy are not allowed"));
+		return true; // handled, do not accept
+	}
 
 	char aBuf[128];
 	if (pFight->m_Stake)
