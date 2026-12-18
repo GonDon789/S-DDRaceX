@@ -2871,27 +2871,88 @@ void CGameContext::Con1VS1(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 
-	if (pPlayer->m_Minigame != MINIGAME_1VS1 || !pResult->NumArguments())
+	if (!pResult->NumArguments())
 	{
-		pSelf->SetMinigame(pResult->m_ClientID, MINIGAME_1VS1);
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Usage: /1vs1 <nickname> [arena_name] [scorelimit]"));
 		return;
 	}
 
 	int OtherID;
-	char aBuf[128];
+	char aBuf[128] = "";
 	str_copy(aBuf, pResult->GetFullString(), sizeof(aBuf));
 	const char *pRest = pSelf->GetWhisper(aBuf, &OtherID);
 
 	int64 Stake = 0;
-	int ScoreLimit = 10;
-	int KillBorder = 0;
-	if (pResult->NumArguments() > 1) // more than just name
-		sscanf(pRest, "%lld %d %d", &Stake, &ScoreLimit, &KillBorder);
+	char aFirst[32] = "";
+	if (pResult->NumArguments() > 1 && pRest && *pRest)
+		sscanf(pRest, "%31s", aFirst);
+	if (aFirst[0] >= '0' && aFirst[0] <= '9')
+		Stake = str_toint(aFirst);
 
 	if (pSelf->Arenas()->AcceptFight(OtherID, pResult->m_ClientID, Stake))
 		return;
 
-	pSelf->Arenas()->StartConfiguration(pResult->m_ClientID, OtherID, Stake, ScoreLimit, KillBorder);
+	char aArena[32] = "";
+	int ScoreLimit = pSelf->Config()->m_SvDuelScorelimit;
+	if (pResult->NumArguments() > 1 && pRest && *pRest)
+		sscanf(pRest, "%31s %d", aArena, &ScoreLimit);
+
+	int Arena = pSelf->Arenas()->PickDuelArena(aArena);
+	if (Arena < 0)
+	{
+		char aMsg[160];
+		str_format(aMsg, sizeof(aMsg), pPlayer->Localize("The specified arena was not found, use one of the available ones: %s"), pSelf->Arenas()->DuelArenaNames());
+		pSelf->SendChatTarget(pResult->m_ClientID, aMsg);
+		return;
+	}
+
+	pSelf->Arenas()->StartPresetFight(pResult->m_ClientID, OtherID, Arena, 0, ScoreLimit);
+}
+
+void CGameContext::Con1VS1Money(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	if (!pResult->NumArguments())
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Usage: /1vs1_money <nickname> <stake> [arena_name] [scorelimit]"));
+		return;
+	}
+
+	int OtherID;
+	char aBuf[128] = "";
+	str_copy(aBuf, pResult->GetFullString(), sizeof(aBuf));
+	const char *pRest = pSelf->GetWhisper(aBuf, &OtherID);
+
+	int64 Stake = 0;
+	char aArena[32] = "";
+	int ScoreLimit = pSelf->Config()->m_SvDuelScorelimit;
+	int Parsed = 0;
+	if (pResult->NumArguments() > 1 && pRest && *pRest)
+		Parsed = sscanf(pRest, "%lld %31s %d", &Stake, aArena, &ScoreLimit);
+
+	if (Parsed < 1 || Stake <= 0)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Usage: /1vs1_money <nickname> <stake> [arena_name] [scorelimit]"));
+		return;
+	}
+
+	if (pSelf->Arenas()->AcceptFight(OtherID, pResult->m_ClientID, Stake))
+		return;
+
+	int Arena = pSelf->Arenas()->PickDuelArena(aArena);
+	if (Arena < 0)
+	{
+		char aMsg[160];
+		str_format(aMsg, sizeof(aMsg), pPlayer->Localize("The specified arena was not found, use one of the available ones: %s"), pSelf->Arenas()->DuelArenaNames());
+		pSelf->SendChatTarget(pResult->m_ClientID, aMsg);
+		return;
+	}
+
+	pSelf->Arenas()->StartPresetFight(pResult->m_ClientID, OtherID, Arena, Stake, ScoreLimit);
 }
 
 void CGameContext::ConTop5Level(IConsole::IResult* pResult, void* pUserData)

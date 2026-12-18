@@ -2011,6 +2011,8 @@ void CGameContext::OnClientEnter(int ClientID)
 	SendChatTarget(ClientID, "for more information, please say '/info'");
 	if (Config()->m_SvWelcome[0] != 0)
 		SendChatTarget(ClientID, Config()->m_SvWelcome);
+	if (Config()->m_SvWelcomeRcon[0] != 0)
+		Server()->SendRconLine(ClientID, Config()->m_SvWelcomeRcon);
 
 	m_apPlayers[ClientID]->CheckClanProtection();
 

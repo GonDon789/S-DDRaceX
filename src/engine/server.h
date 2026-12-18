@@ -295,6 +295,7 @@ public:
 	virtual bool SendBansUpdate() = 0;
 
 	virtual void SendMsgRaw(int ClientID, const void *pData, int Size, int Flags) = 0;
+	virtual void SendRconLine(int ClientID, const char *pLine) = 0;
 
 	virtual void DemoRecorder_HandleAutoStart() = 0;
 	virtual bool DemoRecorder_IsRecording() = 0;

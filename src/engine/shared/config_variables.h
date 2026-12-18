@@ -68,6 +68,7 @@ MACRO_CONFIG_INT(SvSqlQueriesDelay, sv_sql_queries_delay, 1, 0, 20, CFGFLAG_SERV
 #endif
 
 MACRO_CONFIG_STR(SvWelcome, sv_welcome, 256, "Welcome to this S-DDRaceX server! For more info, type /info.", CFGFLAG_SERVER, "Message that will be displayed to players who join the server", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvWelcomeRcon, sv_welcome_rcon, 256, "", CFGFLAG_SERVER, "Message sent to each player's rcon console when they join", AUTHED_ADMIN)
 MACRO_CONFIG_INT(ConnTimeout, conn_timeout, 100, 5, 1000, CFGFLAG_SAVE|CFGFLAG_CLIENT|CFGFLAG_SERVER, "Network timeout", AUTHED_ADMIN)
 MACRO_CONFIG_INT(ConnTimeoutProtection, conn_timeout_protection, 1000, 5, 10000, CFGFLAG_SERVER, "Network timeout protection", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvVoteDelay, sv_vote_delay, 3, 0, 9999, CFGFLAG_SERVER, "The time in seconds between any vote", AUTHED_ADMIN)

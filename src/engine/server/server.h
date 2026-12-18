@@ -459,7 +459,7 @@ public:
 	void SendFakeMap(int ClientID);
 	void SendMapReload(int ClientID);
 	void SendConnectionReady(int ClientID);
-	void SendRconLine(int ClientID, const char *pLine);
+	void SendRconLine(int ClientID, const char *pLine) override;
 	static void SendRconLineAuthed(const char *pLine, void *pUser, bool Highlighted);
 
 	void SendRconCmdAdd(const IConsole::CCommandInfo *pCommandInfo, int ClientID);

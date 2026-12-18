@@ -13,10 +13,14 @@ class CFight
 {
 public:
 	bool m_Active;
+	bool m_Preset;
+	int m_ArenaIndex;
 
 	void Reset()
 	{
 		m_Active = false;
+		m_Preset = false;
+		m_ArenaIndex = -1;
 		m_ScoreLimit = 10;
 		m_KillBorder = false;
 		m_LongFreezeStart = false;
@@ -63,6 +67,7 @@ class CArenas : public CMinigame
 	enum
 	{
 		MAX_ARENAS_STAKE = 10000000,
+		NUM_DUEL_ARENAS = 3,
 
 		MAX_FIGHTS = VANILLA_MAX_CLIENTS-1, // team 1-63
 
@@ -85,9 +90,18 @@ class CArenas : public CMinigame
 		PARTICIPANT_ACCEPTED,
 	};
 
+	struct SDuelArena
+	{
+		char m_aName[16];
+		vec2 m_aSpawns[2];
+		bool m_Enabled;
+	};
+
+	SDuelArena m_aDuelArenas[NUM_DUEL_ARENAS];
 	CFight m_GlobalArena;
 	CFight m_aFights[MAX_FIGHTS];
 	void SetArenaCollision(int Fight, bool Remove);
+	void LoadDuelArenas();
 	void PlaceArena(int ClientID);
 	void PlaceSpawn(int ClientID);
 	void SelectWeapon(int ClientID);
@@ -152,6 +166,11 @@ public:
 	bool ClampViewPos(int ClientID);
 
 	void StartConfiguration(int ClientID, int Participant, int64 Stake, int ScoreLimit, bool KillBorder);
+	bool StartPresetFight(int ClientID, int Participant, int Arena, int64 Stake, int ScoreLimit);
+	int GetDuelArenaByName(const char *pName);
+	int GetRandomDuelArena();
+	int PickDuelArena(const char *pName);
+	const char *DuelArenaNames();
 	bool AcceptFight(int Creator, int ClientID, int64 Stake);
 	void EndFight(int Fight);
 

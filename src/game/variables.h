@@ -352,6 +352,15 @@ MACRO_CONFIG_INT(SvAllowDummy, sv_allow_dummy, 1, 0, 1, CFGFLAG_SERVER, "Whether
 MACRO_CONFIG_INT(SvDummyCtrlCopyUpdateIdle, sv_dummy_ctrl_copy_update_idle, 1, 0, 1, CFGFLAG_SERVER, "Whether dummy control/copy moves will update idle (0=can cause bugs with minigame auto leave)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMinigameAfkAutoLeave, sv_minigame_afk_auto_leave, 120, 0, 600, CFGFLAG_SERVER|CFGFLAG_GAME, "Minigame auto leave when afk for x seconds (0=off)", AUTHED_ADMIN)
 
+// duel arenas (spawn coordinates in tiles: spawn1x spawn1y spawn2x spawn2y)
+MACRO_CONFIG_STR(SvDuelArenaRight, sv_duel_arena_right, 128, "575.5 36.53 582.5 36.53", CFGFLAG_SERVER, "Duel arena 'right' spawns (spawn1x spawn1y spawn2x spawn2y, in tiles)", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDuelArenaLeft, sv_duel_arena_left, 128, "568.5 95.53 576.5 95.53", CFGFLAG_SERVER, "Duel arena 'left' spawns (spawn1x spawn1y spawn2x spawn2y, in tiles)", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDuelArenaMid, sv_duel_arena_mid, 128, "548.5 187.53 586.5 186.53", CFGFLAG_SERVER, "Duel arena 'mid' spawns (spawn1x spawn1y spawn2x spawn2y, in tiles)", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDuelDefaultArena, sv_duel_default_arena, 16, "", CFGFLAG_SERVER, "Default duel arena when none is specified (empty = random)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDuelScorelimit, sv_duel_scorelimit, 10, 1, 100, CFGFLAG_SERVER, "Default scorelimit for duels", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDuelMoneyMinLevel, sv_duel_money_min_level, 10, 0, 999, CFGFLAG_SERVER, "Minimum account level required to duel for money", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvDuelWeapons, sv_duel_weapons, 1, 0, 15, CFGFLAG_SERVER, "Duel weapons bitmask (1=hammer, 2=shotgun, 4=grenade, 8=laser)", AUTHED_ADMIN)
+
 // tele weapons
 MACRO_CONFIG_INT(SvAlwaysTeleWeapon, sv_always_tele_weapon, 1, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether tele weapons can be used on any block or only on marked ones (1=red/evil, 2=blue/keep velocity)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvTeleWeaponThroughRoomVip, sv_tele_weapon_through_room_vip, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether tele weapons can be used through room and vip door if player can pass it", AUTHED_ADMIN)

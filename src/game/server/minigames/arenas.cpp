@@ -5,6 +5,8 @@
 #include <game/server/teams.h>
 #include <engine/shared/config.h>
 #include <game/server/gamemodes/DDRace.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 CArenas::CArenas(CGameContext *pGameServer) : CMinigame(pGameServer, MINIGAME_1VS1)
 {
@@ -13,6 +15,7 @@ CArenas::CArenas(CGameContext *pGameServer) : CMinigame(pGameServer, MINIGAME_1V
 	for (int i = 0; i < MAX_FIGHTS; i++)
 		m_aFights[i].Reset();
 	m_GlobalArena.Reset();
+	LoadDuelArenas();
 
 	for (int i = 0; i < 4; i++)
 	{
@@ -23,6 +26,80 @@ CArenas::CArenas(CGameContext *pGameServer) : CMinigame(pGameServer, MINIGAME_1V
 		m_IDs.m_aSpawn[i] = Server()->SnapNewID();
 	m_IDs.m_SelectedWeapon = Server()->SnapNewID();
 	m_IDs.m_WeaponActivated = Server()->SnapNewID();
+}
+
+void CArenas::LoadDuelArenas()
+{
+	const char *apNames[NUM_DUEL_ARENAS] = { "right", "left", "mid" };
+	const char *apConfigs[NUM_DUEL_ARENAS] = {
+		GameServer()->Config()->m_SvDuelArenaRight,
+		GameServer()->Config()->m_SvDuelArenaLeft,
+		GameServer()->Config()->m_SvDuelArenaMid
+	};
+	for (int i = 0; i < NUM_DUEL_ARENAS; i++)
+	{
+		SDuelArena *pArena = &m_aDuelArenas[i];
+		str_copy(pArena->m_aName, apNames[i], sizeof(pArena->m_aName));
+		pArena->m_Enabled = false;
+		float s1x, s1y, s2x, s2y;
+		if (sscanf(apConfigs[i], "%f %f %f %f", &s1x, &s1y, &s2x, &s2y) == 4)
+		{
+			pArena->m_aSpawns[0] = vec2(s1x * 32.0f, s1y * 32.0f);
+			pArena->m_aSpawns[1] = vec2(s2x * 32.0f, s2y * 32.0f);
+			pArena->m_Enabled = true;
+		}
+	}
+}
+
+int CArenas::GetDuelArenaByName(const char *pName)
+{
+	if (!pName || !pName[0])
+		return -1;
+	for (int i = 0; i < NUM_DUEL_ARENAS; i++)
+		if (m_aDuelArenas[i].m_Enabled && str_comp_nocase(m_aDuelArenas[i].m_aName, pName) == 0)
+			return i;
+	return -1;
+}
+
+int CArenas::GetRandomDuelArena()
+{
+	int aEnabled[NUM_DUEL_ARENAS];
+	int Num = 0;
+	for (int i = 0; i < NUM_DUEL_ARENAS; i++)
+		if (m_aDuelArenas[i].m_Enabled)
+			aEnabled[Num++] = i;
+	if (!Num)
+		return -1;
+	return aEnabled[rand() % Num];
+}
+
+int CArenas::PickDuelArena(const char *pName)
+{
+	if (pName && pName[0])
+		return GetDuelArenaByName(pName);
+	const char *pDefault = GameServer()->Config()->m_SvDuelDefaultArena;
+	if (pDefault[0])
+	{
+		int Arena = GetDuelArenaByName(pDefault);
+		if (Arena >= 0)
+			return Arena;
+	}
+	return GetRandomDuelArena();
+}
+
+const char *CArenas::DuelArenaNames()
+{
+	static char aBuf[64];
+	aBuf[0] = 0;
+	for (int i = 0; i < NUM_DUEL_ARENAS; i++)
+	{
+		if (!m_aDuelArenas[i].m_Enabled)
+			continue;
+		if (aBuf[0])
+			str_append(aBuf, ", ", sizeof(aBuf));
+		str_append(aBuf, m_aDuelArenas[i].m_aName, sizeof(aBuf));
+	}
+	return aBuf;
 }
 
 CArenas::~CArenas()
@@ -133,6 +210,116 @@ bool CArenas::CanPayStake(int ClientID, int64 Stake)
 	int AccID = GameServer()->m_apPlayers[ClientID]->GetAccID();
 	int64 Money = AccID >= ACC_START ? GameServer()->m_Accounts.Get(AccID).m_Money : GameServer()->m_apPlayers[ClientID]->GetWalletMoney();
 	return Money >= Stake;
+}
+
+bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 Stake, int ScoreLimit)
+{
+	CConfig *pConfig = GameServer()->Config();
+
+	if (ClientID == Participant)
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("You can't duel against yourself"));
+		return false;
+	}
+
+	if (Participant < 0 || Participant >= MAX_CLIENTS || !GameServer()->m_apPlayers[Participant])
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Player not found"));
+		return false;
+	}
+
+	if (Arena < 0 || Arena >= NUM_DUEL_ARENAS || !m_aDuelArenas[Arena].m_Enabled)
+		return false;
+
+	if (GetClientFight(ClientID) != -1)
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Leave the current fight in order to join another one"));
+		return false;
+	}
+
+	if (GetClientFight(Participant) != -1)
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("This player is already in a fight"));
+		return false;
+	}
+
+	if (Stake < 0 || Stake > MAX_ARENAS_STAKE)
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Invalid stake, please enter a value between 0 and 10.000.000"));
+		return false;
+	}
+
+	if (Stake > 0)
+	{
+		int MinLevel = pConfig->m_SvDuelMoneyMinLevel;
+		for (int i = 0; i < 2; i++)
+		{
+			int ID = i == 0 ? ClientID : Participant;
+			CPlayer *pPlayer = GameServer()->m_apPlayers[ID];
+			int AccID = pPlayer->GetAccID();
+			if (AccID < ACC_START || GameServer()->m_Accounts.Get(AccID).m_Level < MinLevel)
+			{
+				char aBuf[128];
+				str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[ClientID]->Localize("'%s' must be logged in and at least level %d to duel for money"), Server()->ClientName(ID), MinLevel);
+				GameServer()->SendChatTarget(ClientID, aBuf);
+				return false;
+			}
+		}
+
+		if (!CanPayStake(ClientID, Stake))
+		{
+			GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("You don't have enough money"));
+			return false;
+		}
+	}
+
+	int FreeArena = GetFreeArena();
+	if (FreeArena == -1)
+	{
+		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Too many 1vs1 arenas, try again later"));
+		return false;
+	}
+
+	CFight *pFight = &m_aFights[FreeArena];
+	pFight->Reset();
+	mem_zero(pFight->m_aCorners, sizeof(pFight->m_aCorners));
+	pFight->m_MiddlePos = vec2(0, 0);
+	pFight->m_Active = true;
+	pFight->m_Preset = true;
+	pFight->m_ArenaIndex = Arena;
+	pFight->m_Stake = Stake;
+	pFight->m_ScoreLimit = clamp(ScoreLimit, 1, 100);
+	pFight->m_KillBorder = false;
+	pFight->m_aSpawns[0] = m_aDuelArenas[Arena].m_aSpawns[0];
+	pFight->m_aSpawns[1] = m_aDuelArenas[Arena].m_aSpawns[1];
+	pFight->m_Weapons.m_Hammer = (pConfig->m_SvDuelWeapons & 1) != 0;
+	pFight->m_Weapons.m_Shotgun = (pConfig->m_SvDuelWeapons & 2) != 0;
+	pFight->m_Weapons.m_Grenade = (pConfig->m_SvDuelWeapons & 4) != 0;
+	pFight->m_Weapons.m_Laser = (pConfig->m_SvDuelWeapons & 8) != 0;
+
+	for (int i = 0; i < 2; i++)
+	{
+		pFight->m_aParticipants[i].m_ClientID = i == 0 ? ClientID : Participant;
+		pFight->m_aParticipants[i].m_Status = i == 0 ? PARTICIPANT_OWNER : PARTICIPANT_INVITED;
+		pFight->m_aParticipants[i].m_Score = 0;
+	}
+
+	m_aState[ClientID] = STATE_1VS1_DONE;
+
+	char aBuf[128];
+	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[ClientID]->Localize("You invited '%s' to a duel"), Server()->ClientName(Participant));
+	GameServer()->SendChatTarget(ClientID, aBuf);
+
+	char aParameters[128];
+	if (Stake > 0)
+		str_format(aParameters, sizeof(aParameters), "%s %lld", Server()->ClientName(ClientID), Stake);
+	else
+		str_copy(aParameters, Server()->ClientName(ClientID), sizeof(aParameters));
+
+	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[Participant]->Localize("You have been invited to a duel by '%s', type '/1vs1 %s' to accept"), Server()->ClientName(ClientID), aParameters);
+	GameServer()->SendChatTarget(Participant, aBuf);
+
+	return true;
 }
 
 void CArenas::StartConfiguration(int ClientID, int Participant, int64 Stake, int ScoreLimit, bool KillBorder)
@@ -509,7 +696,8 @@ void CArenas::EndFight(int Fight)
 
 	if (m_aFights[Fight].m_aParticipants[1].m_ClientID != PARTICIPANT_GLOBAL)
 		KillParticipants(Fight);
-	SetArenaCollision(Fight, true);
+	if (!m_aFights[Fight].m_Preset)
+		SetArenaCollision(Fight, true);
 	for (int i = 0; i < 2; i++)
 	{
 		int ClientID = m_aFights[Fight].m_aParticipants[i].m_ClientID;
@@ -525,6 +713,8 @@ void CArenas::EndFight(int Fight)
 		((CGameControllerDDRace *)GameServer()->m_pController)->m_Teams.SetForceCharacterTeam(ClientID, 0);
 		GameServer()->m_pController->UpdateGameInfo(ClientID);
 		Reset(ClientID);
+		if (m_aFights[Fight].m_Preset && GameServer()->m_apPlayers[ClientID] && GameServer()->m_apPlayers[ClientID]->m_Minigame == MINIGAME_1VS1)
+			GameServer()->m_apPlayers[ClientID]->m_Minigame = MINIGAME_NONE;
 	}
 	m_aFights[Fight].Reset();
 }
@@ -560,7 +750,10 @@ void CArenas::StartFight(int Fight)
 		GameServer()->m_pController->UpdateGameInfo(aID[i]);
 
 		if (GameServer()->m_apPlayers[aID[i]])
+		{
 			GameServer()->m_apPlayers[aID[i]]->SetPlaying();
+			GameServer()->m_apPlayers[aID[i]]->m_Minigame = MINIGAME_1VS1;
+		}
 	}
 	((CGameControllerDDRace *)GameServer()->m_pController)->m_Teams.SetTeamLock(FirstFreeTeam, true);
 }
@@ -817,7 +1010,7 @@ void CArenas::Tick()
 			if (HasJoined(f, i) && FightStarted(ClientID))
 			{
 				int Other = i == 0 ? 1 : 0;
-				if (!pChr->m_Super && !IsInArena(f, pChr->GetPos()))
+				if (pFight->m_KillBorder && !pChr->m_Super && !IsInArena(f, pChr->GetPos()))
 				{
 					IncreaseScore(f, Other);
 					KillParticipants(f, Other);
@@ -883,10 +1076,13 @@ void CArenas::Snap(int SnappingClient)
 	int SnappingClientVersion = GameServer()->GetClientDDNetVersion(SnappingClient);
 	CSnapContext Context(SnappingClientVersion, Server()->IsSevendown(SnappingClient), SnappingClient);
 
-	for (int i = 0; i < 4; i++)
+	if (!pFight->m_Preset)
 	{
-		int To = i == POINT_BOTTOM_LEFT ? POINT_TOP_LEFT : i+1;
-		GameServer()->SnapLaserObject(Context, m_IDs.m_aBorder[i], pFight->m_aCorners[i], pFight->m_aCorners[To], Server()->Tick(), -1, LASERTYPE_RIFLE, -1, -1, LASERFLAG_NO_PREDICT);
+		for (int i = 0; i < 4; i++)
+		{
+			int To = i == POINT_BOTTOM_LEFT ? POINT_TOP_LEFT : i+1;
+			GameServer()->SnapLaserObject(Context, m_IDs.m_aBorder[i], pFight->m_aCorners[i], pFight->m_aCorners[To], Server()->Tick(), -1, LASERTYPE_RIFLE, -1, -1, LASERFLAG_NO_PREDICT);
+		}
 	}
 
 	if (!IsConfiguring(SnappingClient))
