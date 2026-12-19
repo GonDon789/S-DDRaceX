@@ -410,6 +410,7 @@ void CServer::CClient::Reset()
 	m_LastAckedSnapshot = -1;
 	m_LastInputTick = -1;
 	m_SnapRate = CClient::SNAPRATE_INIT;
+	m_SentFirstSnapshot = false;
 	m_Score = 0;
 	m_MapChunk = 0;
 
@@ -1038,7 +1039,7 @@ void CServer::DoSnapshot()
 			continue;
 
 		// this client is trying to recover, don't spam snapshots
-		if(m_aClients[i].m_SnapRate == CClient::SNAPRATE_INIT && (Tick()%10) != 0)
+		if(m_aClients[i].m_SnapRate == CClient::SNAPRATE_INIT && m_aClients[i].m_SentFirstSnapshot && (Tick()%10) != 0)
 			continue;
 
 		{
@@ -1133,6 +1134,8 @@ void CServer::DoSnapshot()
 				Msg.AddInt(m_CurrentGameTick-DeltaTick);
 				SendMsg(&Msg, MSGFLAG_FLUSH, i);
 			}
+			if(m_aClients[i].m_SnapRate == CClient::SNAPRATE_INIT)
+				m_aClients[i].m_SentFirstSnapshot = true;
 		}
 	}
 

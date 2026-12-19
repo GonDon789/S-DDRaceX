@@ -545,14 +545,26 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 	}
 
 	pSelf->Server()->SetTimeoutProtected(pResult->m_ClientID);
-	str_copy(pPlayer->m_TimeoutCode, pResult->GetString(0), sizeof(pPlayer->m_TimeoutCode));
+	str_copy(pPlayer->m_TimeoutCode, pTimeout, sizeof(pPlayer->m_TimeoutCode));
 	pSelf->m_SavedTees.CheckLoadPlayer(pResult->m_ClientID);
 
-	if (pSelf->Config()->m_SvAccounts && pPlayer->GetAccID() < ACC_START)
+	if (pSelf->Config()->m_SvAccounts)
 	{
-		char aUsername[32] = "";
-		if (pSelf->m_Accounts.FindUsernameByTimeoutCode(pPlayer->m_TimeoutCode, aUsername, sizeof(aUsername)))
-			pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true);
+		if (pPlayer->GetAccID() >= ACC_START)
+		{
+			// player is logged in (loaded save or manually), refresh the stored code as used now
+			CAccounts::AccountInfo &Acc = pSelf->m_Accounts.Get(pPlayer->GetAccID());
+			str_copy(Acc.m_aTimeoutCode, pPlayer->m_TimeoutCode, sizeof(Acc.m_aTimeoutCode));
+			time_t Now;
+			time(&Now);
+			Acc.m_aTimeoutCodeDate = Now;
+		}
+		else
+		{
+			char aUsername[32] = "";
+			if (pSelf->m_Accounts.FindUsernameByTimeoutCode(pPlayer->m_TimeoutCode, aUsername, sizeof(aUsername)))
+				pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true, true);
+		}
 	}
 }
 

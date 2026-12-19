@@ -169,6 +169,7 @@ public:
 		int m_State;
 		int m_Latency;
 		int m_SnapRate;
+		bool m_SentFirstSnapshot;
 
 		int m_LastAckedSnapshot;
 		int m_LastInputTick;

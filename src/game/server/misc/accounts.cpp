@@ -8,6 +8,7 @@
 #include <game/server/gamemodes/DDRace.h>
 #include <fstream>
 #include <unordered_map>
+#include <cstdio>
 
 CGameContext *CAccounts::GameServer() const { return m_pGameServer; }
 IServer *CAccounts::Server() const { return GameServer()->Server(); }
@@ -17,6 +18,14 @@ IConsole *CAccounts::Console() const { return GameServer()->Console(); }
 void CAccounts::Init(CGameContext *pGameServer)
 {
 	m_pGameServer = pGameServer;
+
+	// rebuild the timeout code index/cache from disk on every map load
+	m_TimeoutCodeIndex.clear();
+	m_TimeoutCodeByUser.clear();
+	m_CachedAccounts.clear();
+	m_TimeoutCodeIndex.reserve(256);
+	m_TimeoutCodeByUser.reserve(256);
+	m_CachedAccounts.reserve(256);
 
 	AddAccount(); // account id 0 means not logged in, so we add an unused account with id 0
 	LogoutAllAccountsPort(Config()->m_SvPort);
@@ -460,6 +469,9 @@ int CAccounts::InitAccounts(const char *pName, int IsDir, int StorageType, void 
 		if (ID < ACC_START)
 			return 0;
 
+		// build the timeout code index from the data we just read
+		pSelf->IndexTimeoutCode(ID);
+
 		// load all accounts into the top account list too
 		pSelf->SetTopAccStats(ID);
 
@@ -519,6 +531,7 @@ int CAccounts::AddAccount()
 	Account.m_TaserBattery = 0;
 	Account.m_aContact[0] = '\0';
 	Account.m_aTimeoutCode[0] = '\0';
+	Account.m_aTimeoutCodeDate = 0;
 	Account.m_aSecurityPin[0] = '\0';
 	Account.m_RegisterDate = 0;
 	Account.m_LastLoginDate = 0;
@@ -538,35 +551,63 @@ int CAccounts::AddAccount()
 
 void CAccounts::ReadAccountStats(int ID, const char *pName)
 {
-	std::string data;
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "%s/%s.acc", Config()->m_SvAccFilePath, pName);
-	std::fstream AccFile(aBuf);
+	char aPath[256];
+	str_format(aPath, sizeof(aPath), "%s/%s.acc", Config()->m_SvAccFilePath, pName);
+	FILE *pFile = fopen(aPath, "rb");
+	if (!pFile)
+		return;
 
-	for (int i = 0; i < NUM_ACCOUNT_VARIABLES; i++)
+	char aData[8192];
+	size_t Total = fread(aData, 1, sizeof(aData) - 1, pFile);
+	fclose(pFile);
+	aData[Total] = '\0';
+
+	const char *pStart = aData;
+	const char *pEnd = aData + Total;
+	int Var = 0;
+	while (Var < NUM_ACCOUNT_VARIABLES && pStart < pEnd)
 	{
-		getline(AccFile, data);
-		const char *pData = data.c_str();
-		SetAccVar(ID, i, pData);
+		const char *pNewLine = (const char *)memchr(pStart, '\n', pEnd - pStart);
+		const char *pLineEnd = pNewLine ? pNewLine : pEnd;
+		size_t Len = pLineEnd - pStart;
+		if (Len > 0 && pStart[Len - 1] == '\r')
+			Len--;
+
+		char aLine[512];
+		if (Len >= sizeof(aLine))
+			Len = sizeof(aLine) - 1;
+		mem_copy(aLine, pStart, Len);
+		aLine[Len] = '\0';
+
+		SetAccVar(ID, Var, aLine);
+		Var++;
+
+		pStart = pNewLine ? pNewLine + 1 : pEnd;
 	}
 }
 
 void CAccounts::WriteAccountStats(int ID)
 {
-	std::string data;
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "%s/%s.acc", Config()->m_SvAccFilePath, m_Accounts[ID].m_Username);
-	std::ofstream AccFile(aBuf);
+	char aPath[256];
+	str_format(aPath, sizeof(aPath), "%s/%s.acc", Config()->m_SvAccFilePath, m_Accounts[ID].m_Username);
 
-	if (AccFile.is_open())
+	std::string Data;
+	Data.reserve(4096);
+	for (int i = 0; i < NUM_ACCOUNT_VARIABLES; i++)
 	{
-		for (int i = 0; i < NUM_ACCOUNT_VARIABLES; i++)
-		{
-			AccFile << GetAccVarValue(ID, i) << "\n";
-		}
+		Data += GetAccVarValue(ID, i);
+		Data += '\n';
+	}
+
+	FILE *pFile = fopen(aPath, "w");
+	if (pFile)
+	{
+		fwrite(Data.data(), 1, Data.size(), pFile);
+		fclose(pFile);
 		dbg_msg("acc", "saved acc '%s'", m_Accounts[ID].m_Username);
 	}
-	AccFile.close();
+
+	IndexTimeoutCode(ID);
 }
 
 void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
@@ -628,6 +669,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_DURAK_WINS:				m_Accounts[ID].m_DurakWins = atoi(pData); break;
 	case ACC_DURAK_PROFIT:				m_Accounts[ID].m_DurakProfit = atoll(pData); break;
 	case ACC_LANGUAGE:					str_copy(m_Accounts[ID].m_aLanguage, pData, sizeof(m_Accounts[ID].m_aLanguage)); break;
+	case ACC_TIMEOUT_CODE_DATE:			m_Accounts[ID].m_aTimeoutCodeDate = (time_t)atoll(pData); break;
 	}
 }
 
@@ -690,6 +732,7 @@ const char *CAccounts::GetAccVarName(int VariableID)
 	case ACC_DURAK_WINS:				return "durak_wins";
 	case ACC_DURAK_PROFIT:				return "durak_profit";
 	case ACC_LANGUAGE:					return "language";
+	case ACC_TIMEOUT_CODE_DATE:			return "timeout_code_date";
 	}
 	return "Unknown";
 }
@@ -756,6 +799,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_DURAK_WINS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_DurakWins); break;
 	case ACC_DURAK_PROFIT:				str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_DurakProfit); break;
 	case ACC_LANGUAGE:					str_copy(aBuf, m_Accounts[ID].m_aLanguage, sizeof(aBuf)); break;
+	case ACC_TIMEOUT_CODE_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_aTimeoutCodeDate); break;
 	}
 	return aBuf;
 }
@@ -791,7 +835,7 @@ void CAccounts::LogoutAllAccountsPort(int Port)
 	GameServer()->Storage()->ListDirectory(IStorage::TYPE_ALL, Config()->m_SvAccFilePath, InitAccounts, this);
 }
 
-bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired, bool ForceDesignLoad)
+bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired, bool ForceDesignLoad, bool CachedAccount)
 {
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	if (!pPlayer)
@@ -807,7 +851,19 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 	}
 
 	int ID = AddAccount();
-	ReadAccountStats(ID, pUsername);
+	bool UsedCache = false;
+	if (CachedAccount)
+	{
+		auto CacheIt = m_CachedAccounts.find(pUsername);
+		if (CacheIt != m_CachedAccounts.end())
+		{
+			m_Accounts[ID] = CacheIt->second;
+			m_CachedAccounts.erase(CacheIt);
+			UsedCache = true;
+		}
+	}
+	if (!UsedCache)
+		ReadAccountStats(ID, pUsername);
 
 	if (m_Accounts[ID].m_Username[0] == '\0')
 	{
@@ -849,10 +905,13 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 		m_Accounts[ID].m_ClientID = ClientID;
 		m_Accounts[ID].m_Version = ACC_CURRENT_VERSION;
 		str_copy(m_Accounts[ID].m_aLastPlayerName, Server()->ClientName(ClientID), sizeof(m_Accounts[ID].m_aLastPlayerName));
-		if (pPlayer->m_TimeoutCode[0] != '\0')
-			str_copy(m_Accounts[ID].m_aTimeoutCode, pPlayer->m_TimeoutCode, sizeof(m_Accounts[ID].m_aTimeoutCode));
 		time_t Now;
 		time(&Now);
+		if (pPlayer->m_TimeoutCode[0] != '\0')
+		{
+			str_copy(m_Accounts[ID].m_aTimeoutCode, pPlayer->m_TimeoutCode, sizeof(m_Accounts[ID].m_aTimeoutCode));
+			m_Accounts[ID].m_aTimeoutCodeDate = Now;
+		}
 		m_Accounts[ID].m_LastLoginDate = Now;
 
 		NETADDR Addr;
@@ -907,50 +966,63 @@ int CAccounts::GetAccIDByUsername(const char *pUsername)
 	return 0;
 }
 
-struct STimeoutCodeSearch
+void CAccounts::UnindexTimeoutCode(const char *pUsername)
 {
-	const char *m_pAccFilePath;
-	const char *m_pCode;
-	char m_aUsername[32];
-};
+	if (!pUsername || !pUsername[0])
+		return;
 
-static int FindTimeoutCodeCallback(const char *pName, int IsDir, int StorageType, void *pUser)
+	m_CachedAccounts.erase(pUsername);
+	auto UserIt = m_TimeoutCodeByUser.find(pUsername);
+	if (UserIt == m_TimeoutCodeByUser.end())
+		return;
+
+	auto CodeIt = m_TimeoutCodeIndex.find(UserIt->second);
+	if (CodeIt != m_TimeoutCodeIndex.end() && str_comp(CodeIt->second.m_aUsername, pUsername) == 0)
+		m_TimeoutCodeIndex.erase(CodeIt);
+	m_TimeoutCodeByUser.erase(UserIt);
+}
+
+void CAccounts::IndexTimeoutCode(int ID)
 {
-	STimeoutCodeSearch *pSearch = (STimeoutCodeSearch *)pUser;
-	if (IsDir || !str_endswith(pName, ".acc"))
-		return 0;
-	if (pSearch->m_aUsername[0])
-		return 0;
+	if (ID < ACC_START || ID >= (int)m_Accounts.size())
+		return;
 
-	char aPath[256];
-	str_format(aPath, sizeof(aPath), "%s/%s", pSearch->m_pAccFilePath, pName);
-	std::fstream AccFile(aPath);
-	if (!AccFile.is_open())
-		return 0;
+	AccountInfo &Acc = m_Accounts[ID];
+	UnindexTimeoutCode(Acc.m_Username);
 
-	std::string data;
-	bool LoggedIn = false;
-	bool Disabled = false;
-	char aTimeoutCode[64] = "";
-	for (int i = 0; i < NUM_ACCOUNT_VARIABLES; i++)
+	if (Acc.m_LoggedIn || Acc.m_Disabled || Acc.m_Username[0] == '\0' || Acc.m_aTimeoutCode[0] == '\0')
+		return;
+
+	// Migrate old accounts that never had a timeout code date stored
+	if (Acc.m_aTimeoutCodeDate == 0)
 	{
-		if (!getline(AccFile, data))
-			break;
-		if (i == ACC_LOGGED_IN)
-			LoggedIn = atoi(data.c_str()) != 0;
-		else if (i == ACC_DISABLED)
-			Disabled = atoi(data.c_str()) != 0;
-		else if (i == ACC_TIMEOUT_CODE)
-			str_copy(aTimeoutCode, data.c_str(), sizeof(aTimeoutCode));
+		if (Acc.m_LastLoginDate != 0)
+			Acc.m_aTimeoutCodeDate = Acc.m_LastLoginDate;
+		else
+		{
+			time_t Now;
+			time(&Now);
+			Acc.m_aTimeoutCodeDate = Now;
+		}
 	}
 
-	if (LoggedIn || Disabled || !aTimeoutCode[0])
-		return 0;
-	if (str_comp(aTimeoutCode, pSearch->m_pCode))
-		return 0;
+	STimeoutCodeIndexEntry Entry;
+	str_copy(Entry.m_aUsername, Acc.m_Username, sizeof(Entry.m_aUsername));
+	Entry.m_LastUsed = (int64)Acc.m_aTimeoutCodeDate;
 
-	str_copy(pSearch->m_aUsername, pName, str_length(pName) - 3); // remove ".acc"
-	return 0;
+	m_TimeoutCodeIndex[Acc.m_aTimeoutCode] = Entry;
+	m_TimeoutCodeByUser[Acc.m_Username] = Acc.m_aTimeoutCode;
+	m_CachedAccounts[Acc.m_Username] = Acc;
+}
+
+bool CAccounts::IsTimeoutCodeExpired(int64 LastUsed) const
+{
+	int Days = Config()->m_SvTimeoutCodeExpireDays;
+	if (Days <= 0 || LastUsed <= 0)
+		return false;
+
+	int64 Now = (int64)time(nullptr);
+	return Now - LastUsed > (int64)Days * 24 * 60 * 60;
 }
 
 bool CAccounts::FindUsernameByTimeoutCode(const char *pCode, char *pOut, int OutSize)
@@ -961,16 +1033,19 @@ bool CAccounts::FindUsernameByTimeoutCode(const char *pCode, char *pOut, int Out
 	if (!pCode || !pCode[0])
 		return false;
 
-	STimeoutCodeSearch Search;
-	Search.m_pAccFilePath = Config()->m_SvAccFilePath;
-	Search.m_pCode = pCode;
-	Search.m_aUsername[0] = '\0';
-
-	GameServer()->Storage()->ListDirectory(IStorage::TYPE_ALL, Config()->m_SvAccFilePath, FindTimeoutCodeCallback, &Search);
-	if (!Search.m_aUsername[0])
+	auto CodeIt = m_TimeoutCodeIndex.find(std::string_view(pCode));
+	if (CodeIt == m_TimeoutCodeIndex.end())
 		return false;
 
-	str_copy(pOut, Search.m_aUsername, OutSize);
+	if (IsTimeoutCodeExpired(CodeIt->second.m_LastUsed))
+	{
+		char aUsername[32];
+		str_copy(aUsername, CodeIt->second.m_aUsername, sizeof(aUsername));
+		UnindexTimeoutCode(aUsername);
+		return false;
+	}
+
+	str_copy(pOut, CodeIt->second.m_aUsername, OutSize);
 	return true;
 }
 
@@ -1056,6 +1131,8 @@ const char *CAccounts::GetCurrentDesignFromList(int ID)
 {
 	static char aBuf[128];
 	str_copy(aBuf, "default", sizeof(aBuf));
+	if (ID < ACC_START || m_Accounts[ID].m_aDesign[0] == '\0')
+		return aBuf;
 
 	std::vector<SSavedDesignEntry> vDesigns = GetDesignList(ID);
 	for (unsigned int i = 0; i < vDesigns.size(); i++)

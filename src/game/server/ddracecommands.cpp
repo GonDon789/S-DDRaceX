@@ -2041,7 +2041,7 @@ void CGameContext::ConAccInfo(IConsole::IResult *pResult, void *pUserData)
 		const char *pValue = pSelf->m_Accounts.GetAccVarValue(ID, i);
 		char aDate[64] = "";
 
-		if (i == ACC_EXPIRE_DATE_VIP || i == ACC_EXPIRE_DATE_PORTAL_RIFLE || i == ACC_REGISTER_DATE || i == ACC_LAST_LOGIN_DATE)
+		if (i == ACC_EXPIRE_DATE_VIP || i == ACC_EXPIRE_DATE_PORTAL_RIFLE || i == ACC_REGISTER_DATE || i == ACC_LAST_LOGIN_DATE || i == ACC_TIMEOUT_CODE_DATE)
 		{
 			if (str_comp_nocase(pValue, "0") != 0)
 				str_format(aDate, sizeof(aDate), " (%s)", pSelf->GetDate(str_toint(pValue)));
@@ -2142,7 +2142,7 @@ void CGameContext::ConAccEdit(IConsole::IResult* pResult, void* pUserData)
 	{
 		const char *pValue = pResult->GetString(2);
 
-		if (VariableID == ACC_EXPIRE_DATE_VIP || VariableID == ACC_EXPIRE_DATE_PORTAL_RIFLE || VariableID == ACC_REGISTER_DATE || VariableID == ACC_LAST_LOGIN_DATE)
+		if (VariableID == ACC_EXPIRE_DATE_VIP || VariableID == ACC_EXPIRE_DATE_PORTAL_RIFLE || VariableID == ACC_REGISTER_DATE || VariableID == ACC_LAST_LOGIN_DATE || VariableID == ACC_TIMEOUT_CODE_DATE)
 		{
 			time_t ExpireDate = 0;
 			time(&ExpireDate);
@@ -2173,6 +2173,12 @@ void CGameContext::ConAccEdit(IConsole::IResult* pResult, void* pUserData)
 		str_format(aBuf, sizeof(aBuf), "Changed %s for %s from %s%s%s to %s", pSelf->m_Accounts.GetAccVarName(VariableID), pSelf->m_Accounts.Get(ID).m_Username, IsIp ? "<{" : "", pSelf->m_Accounts.GetAccVarValue(ID, VariableID), IsIp ? "}>" : "", pValue);
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
 		pSelf->m_Accounts.SetAccVar(ID, VariableID, pValue);
+		if (VariableID == ACC_TIMEOUT_CODE)
+		{
+			time_t Now;
+			time(&Now);
+			pSelf->m_Accounts.Get(ID).m_aTimeoutCodeDate = Now;
+		}
 	}
 
 	pSelf->m_Accounts.WriteAccountStats(ID);

@@ -2254,7 +2254,12 @@ void CPlayer::OnLogout()
 	CancelPlotSwap();
 
 	if (m_TimeoutCode[0] != '\0')
+	{
 		str_copy(pAccount->m_aTimeoutCode, m_TimeoutCode, sizeof(pAccount->m_aTimeoutCode));
+		time_t Now;
+		time(&Now);
+		pAccount->m_aTimeoutCodeDate = Now;
+	}
 	m_aSecurityPin[0] = '\0';
 
 	pAccount->m_Flags = 0;

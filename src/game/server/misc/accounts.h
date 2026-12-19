@@ -7,6 +7,9 @@
 #include <engine/shared/protocol.h>
 #include <engine/console.h>
 #include <vector>
+#include <unordered_map>
+#include <string>
+#include <string_view>
 
 enum
 {
@@ -27,7 +30,7 @@ enum
 	MAX_USERNAME_LENGTH = 20,
 
 	// update this one with every acc change you do
-	ACC_CURRENT_VERSION = 20,
+	ACC_CURRENT_VERSION = 21,
 
 	// vip
 	VIP_CLASSIC = 1,
@@ -93,12 +96,22 @@ enum AccountVariables
 	ACC_DURAK_WINS,
 	ACC_DURAK_PROFIT,
 	ACC_LANGUAGE,
+	ACC_TIMEOUT_CODE_DATE,
 	NUM_ACCOUNT_VARIABLES
 };
 
 class CGameContext;
 class IServer;
 class CConfig;
+
+struct STimeoutCodeStringHash
+{
+	using is_transparent = void;
+	size_t operator()(std::string_view String) const noexcept
+	{
+		return std::hash<std::string_view>{}(String);
+	}
+};
 
 class CAccounts
 {
@@ -160,6 +173,7 @@ public:
 		int m_DurakWins;
 		int64 m_DurakProfit;
 		char m_aLanguage[32];
+		time_t m_aTimeoutCodeDate;
 	};
 
 private:
@@ -194,6 +208,19 @@ private:
 	int64 m_aNeededXP[DIFFERENCE_XP_END];
 	int m_LastDataSaveTick;
 	std::vector<AccountInfo> m_Accounts;
+
+	// timeout code index (code -> username, username -> code) for O(1) auto-login
+	struct STimeoutCodeIndexEntry
+	{
+		char m_aUsername[32];
+		int64 m_LastUsed;
+	};
+	std::unordered_map<std::string, STimeoutCodeIndexEntry, STimeoutCodeStringHash, std::equal_to<>> m_TimeoutCodeIndex;
+	std::unordered_map<std::string, std::string, STimeoutCodeStringHash, std::equal_to<>> m_TimeoutCodeByUser;
+	std::unordered_map<std::string, AccountInfo, STimeoutCodeStringHash, std::equal_to<>> m_CachedAccounts;
+	void IndexTimeoutCode(int ID);
+	void UnindexTimeoutCode(const char *pUsername);
+	bool IsTimeoutCodeExpired(int64 LastUsed) const;
 
 	std::vector<SSavedDesignEntry> GetDesignList(int ID);
 	bool TryAccountSystemBan(const NETADDR *pAddr, int Type, int Secs);
@@ -245,7 +272,7 @@ public:
 	void Logout(int ID, bool Silent = false);
 	void LogoutAllAccounts();
 	void LogoutAllAccountsPort(int Port);
-	bool Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired = true, bool ForceDesignLoad = false);
+	bool Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired = true, bool ForceDesignLoad = false, bool CachedAccount = false);
 	void SetPassword(int ID, const char *pPassword);
 	bool CheckPassword(int ID, const char *pPassword);
 
