@@ -4202,6 +4202,12 @@ void CServer::ConchainDefaultLanguage(IConsole::IResult *pResult, void *pUserDat
 	}
 	char aBuf[128];
 	const char *pNewLang = pResult->GetString(0);
+	if (g_Localization.Languages().empty())
+	{
+		// Localization index is not loaded yet during startup config execution, validate in CServer::Run
+		pfnCallback(pResult, pCallbackUserData);
+		return;
+	}
 	if (g_Localization.Load(pNewLang, true))
 	{
 		pfnCallback(pResult, pCallbackUserData);

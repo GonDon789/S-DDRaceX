@@ -126,6 +126,12 @@ void CLocalizationDatabase::SelectDefaultLanguage(char *pFilename, size_t Length
 {
 	if(Languages().empty())
 		return;
+	if(pFilename[0])
+	{
+		int Configured = GetLanguage(pFilename);
+		if(Configured != -1 && m_vLanguages[Configured].m_Available)
+			return;
+	}
 	if(Languages().size() == 1)
 	{
 		str_copy(pFilename, m_vLanguages[0].m_FileName.c_str(), Length);
