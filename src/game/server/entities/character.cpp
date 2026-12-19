@@ -2570,7 +2570,7 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 
 		if (GameServer()->GetClientDDNetVersion(SnappingClient) < VERSION_DDNET_NEW_HUD)
 			pCharacter->m_Weapon = WEAPON_NINJA;
-		else if (Config()->m_SvShowWeaponInFreeze && !m_pPlayer->m_NoWeaponFix)
+		else if (!Config()->m_SvShowWeaponInFreeze && !m_pPlayer->m_NoWeaponFix)
 			pCharacter->m_Weapon = -1; // hide equipped weapon in freeze
 	}
 
