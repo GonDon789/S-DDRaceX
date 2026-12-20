@@ -76,7 +76,7 @@ void CHouse::Tick(int ClientID)
 			time_t Now = time(nullptr);
 			if (Now % 5 == 0 && m_aClients[ClientID].m_LastBroadcast != Now)
 			{
-				GameServer()->SendBroadcast(Localizable("F4 = Browse items."), ClientID, false);
+				GameServer()->SendBroadcast(Localizable("F4 = View the goods."), ClientID, false);
 				m_aClients[ClientID].m_LastBroadcast = Now;
 			}
 		}
@@ -95,7 +95,7 @@ void CHouse::OnEnter(int ClientID)
 	if (GameServer()->IsHouseDummy(ClientID, m_Type))
 		return;
 
-	if (m_aClients[ClientID].m_NextMsg < Server()->Tick())
+	if (!IsType(HOUSE_SHOP) && m_aClients[ClientID].m_NextMsg < Server()->Tick())
 	{
 		CCharacter *pChr = GameServer()->GetPlayerChar(ClientID);
 		int From = GameServer()->m_World.GetClosestHouseDummy(pChr->GetPos(), pChr, m_Type, ClientID);
@@ -113,7 +113,7 @@ void CHouse::OnLeave(int ClientID)
 	if (GameServer()->IsHouseDummy(ClientID, m_Type))
 		return;
 
-	if (m_aClients[ClientID].m_NextMsg < Server()->Tick())
+	if (!IsType(HOUSE_SHOP) && m_aClients[ClientID].m_NextMsg < Server()->Tick())
 	{
 		CCharacter *pChr = GameServer()->GetPlayerChar(ClientID);
 		int From = GameServer()->m_World.GetClosestHouseDummy(pChr->GetPos(), pChr, m_Type, ClientID);
