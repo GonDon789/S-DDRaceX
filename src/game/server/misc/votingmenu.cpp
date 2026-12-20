@@ -699,14 +699,34 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
 
+	static const char *s_apDesignOrder[] = { "default", "winter", "dark", "black" };
 	std::vector<const char *> vpDesigns;
+	auto AddDesign = [&](const char *pDesign) {
+		if (!pDesign[0])
+			return;
+		for (unsigned int i = 0; i < vpDesigns.size(); i++)
+		{
+			if (str_comp_nocase(vpDesigns[i], pDesign) == 0)
+				return;
+		}
+		vpDesigns.push_back(pDesign);
+	};
+
+	for (unsigned int i = 0; i < sizeof(s_apDesignOrder) / sizeof(s_apDesignOrder[0]); i++)
+	{
+		for (int j = -1; j < CServer::NUM_MAP_DESIGNS; j++)
+		{
+			const char *pDesign = Server()->GetMapDesignName(j);
+			if (pDesign[0] && str_comp_nocase(pDesign, s_apDesignOrder[i]) == 0)
+			{
+				AddDesign(pDesign);
+				break;
+			}
+		}
+	}
 	for (int i = -1; i < CServer::NUM_MAP_DESIGNS; i++)
 	{
-		const char *pDesign = Server()->GetMapDesignName(i);
-		if (pDesign[0])
-		{
-			vpDesigns.push_back(pDesign);
-		}
+		AddDesign(Server()->GetMapDesignName(i));
 	}
 
 	// Default is always there, thats why 1
