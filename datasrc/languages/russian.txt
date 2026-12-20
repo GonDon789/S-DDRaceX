@@ -1755,7 +1755,7 @@ You're not logged in.
 == Вы не авторизованы.
 
 If you have an account, please use '/login'.
-== Если у вас есть аккаунт, используйте
+== Если у вас есть аккаунт, используйте '/login'.
 
 Otherwise, create one using '/register'.
 == Или создайте его с помощью '/register'.
