@@ -16,7 +16,6 @@ class CVotingMenu
 {
 	enum AccFlags
 	{
-		VOTEFLAG_PAGE_VOTES = 1 << 0,
 		VOTEFLAG_PAGE_ACCOUNT = 1 << 1,
 		VOTEFLAG_PAGE_SETTINGS = 1 << 2,
 		VOTEFLAG_SHOW_ACC_INFO = 1 << 3,
@@ -27,8 +26,7 @@ class CVotingMenu
 
 	enum EVotingPage
 	{
-		PAGE_VOTES = 0,
-		PAGE_ACCOUNT,
+		PAGE_ACCOUNT = 0,
 		PAGE_SETTINGS,
 		NUM_PAGES,
 
@@ -42,17 +40,6 @@ class CVotingMenu
 
 	enum
 	{
-		// Misc
-		PREVFLAG_MISC_HIDEDRAWINGS = 1 << 0,
-		PREVFLAG_MISC_WEAPONINDICATOR = 1 << 1,
-		PREVFLAG_MISC_ZOOMCURSOR = 1 << 2,
-		PREVFLAG_MISC_RESUMEMOVED = 1 << 3,
-		PREVFLAG_MISC_HIDEBROADCASTS = 1 << 4,
-		PREVFLAG_MISC_LOCALCHAT = 1 << 5,
-		PREVFLAG_MISC_ANTIPING = 1 << 6,
-		PREVFLAG_MISC_HIGHBANDWIDTH = 1 << 7,
-		PREVFLAG_MISC_SAVEPLAYERSESSION = 1 << 8,
-		PREVFLAG_MISC_NOWEAPONFIX = 1 << 9,
 		// VIP
 		PREVFLAG_ACC_VIP_RAINBOW = 1 << 10,
 		PREVFLAG_ACC_VIP_BLOODY = 1 << 11,
@@ -96,7 +83,6 @@ class CVotingMenu
 		struct SPrevStats
 		{
 			int m_Flags = 0;
-			int m_Minigame = 0;
 			int m_ScoreMode = 0;
 			int64 m_JailTime = 0;
 			int64 m_EscapeTime = 0;

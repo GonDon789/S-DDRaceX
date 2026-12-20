@@ -43,17 +43,6 @@ static const char *ACC_VIP_PLUS_LOVELY = Localizable("Lovely");
 static const char *ACC_VIP_PLUS_RAINBOWNAME = Localizable("Rainbow Name");
 static const char *ACC_VIP_PLUS_RAINBOWSPEED = Localizable("Rainbow Speed");
 static const char *ACC_VIP_PLUS_SPARKLE = Localizable("Sparkle");
-// Misc
-static const char *MISC_HIDEDRAWINGS = Localizable("Hide Drawings");
-static const char *MISC_WEAPONINDICATOR = Localizable("Weapon Indicator");
-static const char *MISC_ZOOMCURSOR = Localizable("Zoom Cursor");
-static const char *MISC_RESUMEMOVED = Localizable("Resume Moved");
-static const char *MISC_HIDEBROADCASTS = Localizable("Hide Broadcasts");
-static const char *MISC_LOCALCHAT = Localizable("Local Chat");
-static const char *MISC_ANTIPING = Localizable("AntiPing weapons (only for 'cl_antiping 1')");
-static const char *MISC_HIGHBANDWIDTH = Localizable("High Bandwidth mode");
-static const char *MISC_SAVEPLAYERSESSION = Localizable("Save player session");
-static const char *MISC_NOWEAPONFIX = Localizable("No weapon fix (only for clients without patch)");
 
 void CVotingMenu::Init(CGameContext *pGameServer)
 {
@@ -67,7 +56,6 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 		Reset(i);
 	}
 
-	str_copy(m_aPages[PAGE_VOTES].m_aName, Localizable("Votes", "vote-header"), sizeof(m_aPages[PAGE_VOTES].m_aName));
 	str_copy(m_aPages[PAGE_ACCOUNT].m_aName, Localizable("Account", "vote-header"), sizeof(m_aPages[PAGE_ACCOUNT].m_aName));
 	str_copy(m_aPages[PAGE_SETTINGS].m_aName, Localizable("Settings", "vote-header"), sizeof(m_aPages[PAGE_SETTINGS].m_aName));
 
@@ -133,17 +121,13 @@ bool CVotingMenu::SetPage(int ClientID, int Page)
 	if (DummyID != -1)
 		m_aClients[DummyID].m_Page = Page;
 
-	// Don't process normal votes, e.g. when another vote get's added
-	if (Page != PAGE_VOTES)
+	if (GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex != -1)
 	{
-		if (GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex != -1)
-		{
-			CNetMsg_Sv_VoteOptionGroupEnd EndMsg;
-			Server()->SendPackMsg(&EndMsg, MSGFLAG_VITAL, ClientID);
-			GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex = -1;
-			if (DummyID != -1)
-				GameServer()->m_apPlayers[DummyID]->m_SendVoteIndex = -1;
-		}
+		CNetMsg_Sv_VoteOptionGroupEnd EndMsg;
+		Server()->SendPackMsg(&EndMsg, MSGFLAG_VITAL, ClientID);
+		GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex = -1;
+		if (DummyID != -1)
+			GameServer()->m_apPlayers[DummyID]->m_SendVoteIndex = -1;
 	}
 	SendPageVotes(ClientID);
 	return true;
@@ -151,14 +135,8 @@ bool CVotingMenu::SetPage(int ClientID, int Page)
 
 void CVotingMenu::OnProgressVoteOptions(int ClientID, CMsgPacker *pPacker, int *pCurIndex, CVoteOptionServer **ppCurrent)
 {
-	// Just started sending votes, add the pages
-	bool IsPageVotes = GetPage(ClientID) == PAGE_VOTES;
-	int Index = IsPageVotes ? GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex : 0;
-	if (IsPageVotes && (Index < 0 || Index >= NUM_OPTION_START_OFFSET))
-		return;
-
-	// Depending on votesPerTick... That's why we start with an offset maybe
-	for (int i = Index; i < NUM_OPTION_START_OFFSET; i++)
+	// Add the pages first
+	for (int i = 0; i < NUM_OPTION_START_OFFSET; i++)
 	{
 		if (i < NUM_PAGES)
 		{
@@ -209,14 +187,6 @@ bool CVotingMenu::OnMessage(int ClientID, CNetMsg_Cl_CallVote *pMsg)
 	{
 		SetPage(ClientID, WantedPage);
 		return true;
-	}
-	if (GetPage(ClientID) == PAGE_VOTES)
-	{
-		// placeholder
-		if (!pMsg->m_Value[0])
-			return true;
-		// Process normal voting
-		return false;
 	}
 
 	PrepareTempDescriptions(ClientID);
@@ -402,72 +372,12 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 	}
 	else if (GetPage(ClientID) == PAGE_SETTINGS)
 	{
-		if (IsOption(pDesc, MISC_HIDEDRAWINGS))
-		{
-			pPlayer->SetHideDrawings(!pPlayer->m_HideDrawings);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_WEAPONINDICATOR))
-		{
-			pPlayer->SetWeaponIndicator(!pPlayer->m_WeaponIndicator);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_ZOOMCURSOR))
-		{
-			pPlayer->SetZoomCursor(!pPlayer->m_ZoomCursor);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_RESUMEMOVED))
-		{
-			pPlayer->SetResumeMoved(!pPlayer->m_ResumeMoved);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_HIDEBROADCASTS))
-		{
-			pPlayer->SetHideBroadcasts(!pPlayer->m_HideBroadcasts);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_LOCALCHAT))
-		{
-			pPlayer->JoinChat(!pPlayer->m_LocalChat);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_ANTIPING))
-		{
-			pPlayer->SetAntiPing(!pPlayer->AntiPing());
-			return true;
-		}
-		if (IsOption(pDesc, MISC_HIGHBANDWIDTH))
-		{
-			pPlayer->SetHighBandwidth(!Server()->GetHighBandwidth(ClientID));
-			return true;
-		}
-		if (IsOption(pDesc, MISC_SAVEPLAYERSESSION))
-		{
-			pPlayer->SetSavePlayerDisconnect(!pPlayer->m_SavePlayerDisconnect);
-			return true;
-		}
-		if (IsOption(pDesc, MISC_NOWEAPONFIX))
-		{
-			pPlayer->SetNoWeaponFix(!pPlayer->m_NoWeaponFix);
-			return true;
-		}
-
 		for (int i = -1; i < CServer::NUM_MAP_DESIGNS; i++)
 		{
 			const char *pDesign = Server()->GetMapDesignName(i);
 			if (!pDesign[0] || !IsOption(pDesc, pDesign))
 				continue;
 			Server()->ChangeMapDesign(ClientID, pDesign);
-			return true;
-		}
-
-		for (int i = -1; i < NUM_MINIGAMES; i++)
-		{
-			const char *pMinigame = i == -1 ? Localizable("No minigame") : GameServer()->GetMinigameName(i);
-			if (!IsOption(pDesc, pMinigame))
-				continue;
-			GameServer()->SetMinigame(ClientID, i);
 			return true;
 		}
 
@@ -789,17 +699,6 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
 
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Options", "vote-header"));
-	DoLineToggleOption(Page, pNumOptions, MISC_HIDEDRAWINGS, pPlayer->m_HideDrawings);
-	DoLineToggleOption(Page, pNumOptions, MISC_WEAPONINDICATOR, pPlayer->m_WeaponIndicator);
-	DoLineToggleOption(Page, pNumOptions, MISC_ZOOMCURSOR, pPlayer->m_ZoomCursor);
-	DoLineToggleOption(Page, pNumOptions, MISC_RESUMEMOVED, pPlayer->m_ResumeMoved);
-	DoLineToggleOption(Page, pNumOptions, MISC_HIDEBROADCASTS, pPlayer->m_HideBroadcasts);
-	if (GameServer()->Config()->m_SvLocalChat)
-	{
-		DoLineToggleOption(Page, pNumOptions, MISC_LOCALCHAT, pPlayer->m_LocalChat);
-	}
-
 	std::vector<const char *> vpDesigns;
 	for (int i = -1; i < CServer::NUM_MAP_DESIGNS; i++)
 	{
@@ -811,9 +710,9 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 	}
 
 	// Default is always there, thats why 1
-	if (vpDesigns.size() > 1)
+	bool HasDesigns = vpDesigns.size() > 1;
+	if (HasDesigns)
 	{
-		DoLineSeperator(Page, pNumOptions);
 		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Designs", "vote-header"));
 		// I have no idea what happens when a design has the same name as another vote, but it'll probably take the first and it'll be bugged out. try to avoid that xd
 		const char *pOwnDesign = Server()->GetMapDesign(ClientID);
@@ -824,18 +723,8 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 		}
 	}
 
-	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Minigames", "vote-header"));
-	for (int i = -1; i < NUM_MINIGAMES; i++)
-	{
-		if (i != -1 && GameServer()->m_aMinigameDisabled[i])
-			continue;
-		bool CurMinigame = i == pPlayer->m_Minigame;
-		const char *pMinigame = i == -1 ? Localizable("No minigame") : GameServer()->GetMinigameName(i);
-		DoLineToggleOption(Page, pNumOptions, pMinigame, CurMinigame);
-	}
-
-	DoLineSeperator(Page, pNumOptions);
+	if (HasDesigns)
+		DoLineSeperator(Page, pNumOptions);
 	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Score Mode", "vote-header"));
 	for (int i = 0; i < NUM_SCORE_MODES; i++)
 	{
@@ -844,16 +733,6 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 		bool CurScoreMode = i == pPlayer->m_ScoreMode;
 		DoLineToggleOption(Page, pNumOptions, GameServer()->GetScoreModeName(i), CurScoreMode);
 	}
-
-	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Technical", "vote-header"));
-	DoLineToggleOption(Page, pNumOptions, MISC_ANTIPING, pPlayer->AntiPing());
-	DoLineToggleOption(Page, pNumOptions, MISC_HIGHBANDWIDTH, Server()->GetHighBandwidth(ClientID));
-	if (GameServer()->Config()->m_SvDisconnectSaveTees)
-	{
-		DoLineToggleOption(Page, pNumOptions, MISC_SAVEPLAYERSESSION, pPlayer->m_SavePlayerDisconnect);
-	}
-	DoLineToggleOption(Page, pNumOptions, MISC_NOWEAPONFIX, pPlayer->m_NoWeaponFix);
 
 	DoLineSeperator(Page, pNumOptions);
 	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Available Languages", "vote-header"));
@@ -885,7 +764,7 @@ void CVotingMenu::Tick()
 			CVotingMenu::SClientVoteInfo::SPrevStats Stats;
 			// 0.7 doesnt have playerflag_in_menu anymore, so we update them automatically every 3s if something changed, even when not in menu /shrug
 			bool Update = (pPlayer->m_PlayerFlags&PLAYERFLAG_IN_MENU) || !Server()->IsSevendown(i);
-			if (!Update || m_aClients[i].m_Page == PAGE_VOTES || !FillStats(i, &Stats))
+			if (!Update || !FillStats(i, &Stats))
 				continue;
 
 			// Design doesn't have to be checked, because on design loading finish it will resend the votes anyways so it will be up to date
@@ -912,28 +791,8 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(AccID);
 	int Flags = 0;
 
-	// Misc
 	if (Page == PAGE_SETTINGS)
 	{
-		if (pPlayer->m_HideDrawings)
-			Flags |= PREVFLAG_MISC_HIDEDRAWINGS;
-		if (pPlayer->m_WeaponIndicator)
-			Flags |= PREVFLAG_MISC_WEAPONINDICATOR;
-		if (pPlayer->m_ZoomCursor)
-			Flags |= PREVFLAG_MISC_ZOOMCURSOR;
-		if (pPlayer->m_ResumeMoved)
-			Flags |= PREVFLAG_MISC_RESUMEMOVED;
-		if (pPlayer->m_HideBroadcasts)
-			Flags |= PREVFLAG_MISC_HIDEBROADCASTS;
-		if (pPlayer->AntiPing())
-			Flags |= PREVFLAG_MISC_ANTIPING;
-		if (Server()->GetHighBandwidth(ClientID))
-			Flags |= PREVFLAG_MISC_HIGHBANDWIDTH;
-		if (pPlayer->m_SavePlayerDisconnect)
-			Flags |= PREVFLAG_MISC_SAVEPLAYERSESSION;
-		if (pPlayer->m_NoWeaponFix)
-			Flags |= PREVFLAG_MISC_NOWEAPONFIX;
-		pStats->m_Minigame = pPlayer->m_Minigame;
 		pStats->m_ScoreMode = pPlayer->m_ScoreMode;
 	}
 	else if (Page == PAGE_ACCOUNT)
@@ -1009,13 +868,10 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		}
 	}
 
-	if (Page != PAGE_VOTES)
-	{
-		pStats->m_JailTime = pPlayer->m_JailTime;
-		pStats->m_EscapeTime = pPlayer->m_EscapeTime;
-		pStats->m_Permille = pChr ? pPlayer->m_Permille : 0; // Got moved to player, but still check for character due to other dependencies
-		pStats->m_Language = pPlayer->m_Language;
-	}
+	pStats->m_JailTime = pPlayer->m_JailTime;
+	pStats->m_EscapeTime = pPlayer->m_EscapeTime;
+	pStats->m_Permille = pChr ? pPlayer->m_Permille : 0; // Got moved to player, but still check for character due to other dependencies
+	pStats->m_Language = pPlayer->m_Language;
 
 	pStats->m_Flags = Flags;
 	return true;
@@ -1028,20 +884,7 @@ void CVotingMenu::SendPageVotes(int ClientID, bool ResendVotesPage)
 
 	int Seconds = Server()->IsSevendown(ClientID) ? 1 : 3;
 	m_aClients[ClientID].m_NextVoteSendTick = Server()->Tick() + Server()->TickSpeed() * Seconds;
-	const int Page = GetPage(ClientID);
-	if (Page == PAGE_VOTES)
-	{
-		// No need to resend votes when we login, we only want to update the other pages with new values
-		if (ResendVotesPage)
-		{
-			CNetMsg_Sv_VoteClearOptions VoteClearOptionsMsg;
-			Server()->SendPackMsg(&VoteClearOptionsMsg, MSGFLAG_VITAL, ClientID);
-
-			// begin sending vote options
-			GameServer()->m_apPlayers[ClientID]->m_SendVoteIndex = 0;
-		}
-		return;
-	}
+	(void)ResendVotesPage;
 
 	CVotingMenu::SClientVoteInfo::SPrevStats Stats;
 	if (FillStats(ClientID, &Stats))
@@ -1091,8 +934,6 @@ void CVotingMenu::SendPageVotes(int ClientID, bool ResendVotesPage)
 
 void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 {
-	if (Flags & VOTEFLAG_PAGE_VOTES)
-		m_aClients[ClientID].m_Page = PAGE_VOTES;
 	if (Flags & VOTEFLAG_PAGE_ACCOUNT)
 		m_aClients[ClientID].m_Page = PAGE_ACCOUNT;
 	if (Flags & VOTEFLAG_PAGE_SETTINGS)
@@ -1111,9 +952,7 @@ int CVotingMenu::GetFlags(int ClientID)
 {
 	int Flags = 0;
 	int Page = GetPage(ClientID);
-	if (Page == PAGE_VOTES)
-		Flags |= VOTEFLAG_PAGE_VOTES;
-	else if (Page == PAGE_ACCOUNT)
+	if (Page == PAGE_ACCOUNT)
 		Flags |= VOTEFLAG_PAGE_ACCOUNT;
 	else if (Page == PAGE_SETTINGS)
 		Flags |= VOTEFLAG_PAGE_SETTINGS;
