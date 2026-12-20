@@ -3674,12 +3674,10 @@ void CCharacter::HandleTiles(int Index)
 	// solo part
 	if (((m_TileIndex == TILE_SOLO_START) || (m_TileFIndex == TILE_SOLO_START)) && !Teams()->m_Core.GetSolo(m_pPlayer->GetCID()))
 	{
-		GameServer()->SendChatTarget(GetPlayer()->GetCID(), m_pPlayer->Localize("You are now in a solo part"));
 		SetSolo(true);
 	}
 	else if (((m_TileIndex == TILE_SOLO_END) || (m_TileFIndex == TILE_SOLO_END)) && Teams()->m_Core.GetSolo(m_pPlayer->GetCID()))
 	{
-		GameServer()->SendChatTarget(GetPlayer()->GetCID(), m_pPlayer->Localize("You are now out of the solo part"));
 		SetSolo(false);
 	}
 
