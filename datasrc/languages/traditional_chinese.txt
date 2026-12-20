@@ -2114,12 +2114,8 @@ Account
 == 
 
 {vote-header}
-Miscellaneous
-== 
-
-{vote-header}
-Languages
-== 
+Settings
+== 設定
 
 Please specify the page using the reason field
 == 

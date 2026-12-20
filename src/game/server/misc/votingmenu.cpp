@@ -69,8 +69,7 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 
 	str_copy(m_aPages[PAGE_VOTES].m_aName, Localizable("Votes", "vote-header"), sizeof(m_aPages[PAGE_VOTES].m_aName));
 	str_copy(m_aPages[PAGE_ACCOUNT].m_aName, Localizable("Account", "vote-header"), sizeof(m_aPages[PAGE_ACCOUNT].m_aName));
-	str_copy(m_aPages[PAGE_MISCELLANEOUS].m_aName, Localizable("Miscellaneous", "vote-header"), sizeof(m_aPages[PAGE_MISCELLANEOUS].m_aName));
-	str_copy(m_aPages[PAGE_LANGUAGES].m_aName, Localizable("Languages", "vote-header"), sizeof(m_aPages[PAGE_LANGUAGES].m_aName));
+	str_copy(m_aPages[PAGE_SETTINGS].m_aName, Localizable("Settings", "vote-header"), sizeof(m_aPages[PAGE_SETTINGS].m_aName));
 
 	for (int i = 0; i < NUM_PAGE_MAX_VOTES; i++)
 		m_aaTempDesc[i][0] = 0;
@@ -86,7 +85,7 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 
 void CVotingMenu::Reset(int ClientID)
 {
-	m_aClients[ClientID].m_Page = PAGE_MISCELLANEOUS;
+	m_aClients[ClientID].m_Page = PAGE_SETTINGS;
 	m_aClients[ClientID].m_LastVoteMsg = 0;
 	m_aClients[ClientID].m_NextVoteSendTick = 0;
 	m_aClients[ClientID].m_ShowAccountInfo = true;
@@ -401,7 +400,7 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 			}
 		}
 	}
-	else if (GetPage(ClientID) == PAGE_MISCELLANEOUS)
+	else if (GetPage(ClientID) == PAGE_SETTINGS)
 	{
 		if (IsOption(pDesc, MISC_HIDEDRAWINGS))
 		{
@@ -481,11 +480,11 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 			pPlayer->ChangeScoreMode(i);
 			return true;
 		}
-	}
-	else if (GetPage(ClientID) == PAGE_LANGUAGES)
-	{
+
 		for (unsigned int i = 0; i < g_Localization.Languages().size(); i++)
 		{
+			if (!g_Localization.Languages()[i].m_Available)
+				continue;
 			const char *pLanguage = g_Localization.GetLanguageString(i);
 			if (!IsOption(pDesc, pLanguage))
 				continue;
@@ -544,13 +543,9 @@ int CVotingMenu::PrepareTempDescriptions(int ClientID)
 	{
 		DoPageAccount(ClientID, &NumOptions);
 	}
-	else if (GetPage(ClientID) == PAGE_MISCELLANEOUS)
+	else if (GetPage(ClientID) == PAGE_SETTINGS)
 	{
-		DoPageMiscellaneous(ClientID, &NumOptions);
-	}
-	else if (GetPage(ClientID) == PAGE_LANGUAGES)
-	{
-		DoPageLanguages(ClientID, &NumOptions);
+		DoPageSettings(ClientID, &NumOptions);
 	}
 
 	return NumOptions;
@@ -789,7 +784,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	}
 }
 
-void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
+void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 {
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
@@ -859,13 +854,8 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 		DoLineToggleOption(Page, pNumOptions, MISC_SAVEPLAYERSESSION, pPlayer->m_SavePlayerDisconnect);
 	}
 	DoLineToggleOption(Page, pNumOptions, MISC_NOWEAPONFIX, pPlayer->m_NoWeaponFix);
-}
 
-void CVotingMenu::DoPageLanguages(int ClientID, int *pNumOptions)
-{
-	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
-	int Page = GetPage(ClientID);
-
+	DoLineSeperator(Page, pNumOptions);
 	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Available Languages", "vote-header"));
 	const char *pOwnLanguage = g_Localization.GetLanguageString(pPlayer->m_Language);
 	for (unsigned int i = 0; i < g_Localization.Languages().size(); i++)
@@ -923,7 +913,7 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 	int Flags = 0;
 
 	// Misc
-	if (Page == PAGE_MISCELLANEOUS)
+	if (Page == PAGE_SETTINGS)
 	{
 		if (pPlayer->m_HideDrawings)
 			Flags |= PREVFLAG_MISC_HIDEDRAWINGS;
@@ -1105,10 +1095,8 @@ void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 		m_aClients[ClientID].m_Page = PAGE_VOTES;
 	if (Flags & VOTEFLAG_PAGE_ACCOUNT)
 		m_aClients[ClientID].m_Page = PAGE_ACCOUNT;
-	if (Flags & VOTEFLAG_PAGE_MISCELLANEOUS)
-		m_aClients[ClientID].m_Page = PAGE_MISCELLANEOUS;
-	if (Flags & VOTEFLAG_PAGE_LANGUAGES)
-		m_aClients[ClientID].m_Page = PAGE_LANGUAGES;
+	if (Flags & VOTEFLAG_PAGE_SETTINGS)
+		m_aClients[ClientID].m_Page = PAGE_SETTINGS;
 	if (Flags & VOTEFLAG_SHOW_ACC_INFO)
 		m_aClients[ClientID].m_ShowAccountInfo = true;
 	if (Flags & VOTEFLAG_SHOW_ACC_STATS)
@@ -1127,10 +1115,8 @@ int CVotingMenu::GetFlags(int ClientID)
 		Flags |= VOTEFLAG_PAGE_VOTES;
 	else if (Page == PAGE_ACCOUNT)
 		Flags |= VOTEFLAG_PAGE_ACCOUNT;
-	else if (Page == PAGE_MISCELLANEOUS)
-		Flags |= VOTEFLAG_PAGE_MISCELLANEOUS;
-	else if (Page == PAGE_LANGUAGES)
-		Flags |= VOTEFLAG_PAGE_LANGUAGES;
+	else if (Page == PAGE_SETTINGS)
+		Flags |= VOTEFLAG_PAGE_SETTINGS;
 	if (m_aClients[ClientID].m_ShowAccountInfo)
 		Flags |= VOTEFLAG_SHOW_ACC_INFO;
 	if (m_aClients[ClientID].m_ShowAccountStats)

@@ -1894,8 +1894,8 @@ Account
 == Hᴇsᴀᴘ
 
 {vote-header}
-Miscellaneous
-== Dɪğᴇʀ
+Settings
+== Ayarlar
 
 {vote-header}
 Collectables
@@ -1912,10 +1912,6 @@ Minigames
 {vote-header}
 Score Mode
 == Sᴋᴏʀ Mᴏᴅᴜ
-
-{vote-header}
-Languages
-== Dɪʟʟᴇʀ
 
 {vote-header}
 Available Languages

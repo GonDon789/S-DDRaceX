@@ -1897,8 +1897,8 @@ Account
 == Аккаунт
 
 {vote-header}
-Miscellaneous
-== Прочее
+Settings
+== Настройки
 
 {vote-header}
 Collectables
@@ -1915,10 +1915,6 @@ Minigames
 {vote-header}
 Score Mode
 == Режим очков
-
-{vote-header}
-Languages
-== Языки
 
 {vote-header}
 Available Languages

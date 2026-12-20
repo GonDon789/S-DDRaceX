@@ -1889,8 +1889,8 @@ Account
 == Kᴏɴᴛᴏ
 
 {vote-header}
-Miscellaneous
-== Iɴɴᴇ
+Settings
+== Ustawienia
 
 {vote-header}
 Collectables
@@ -1941,8 +1941,8 @@ Account
 == Kᴏɴᴛᴏ
 
 {vote-header}
-Miscellaneous
-== Iɴɴᴇ
+Settings
+== Ustawienia
 
 {vote-header}
 Collectables
@@ -1959,10 +1959,6 @@ Minigames
 {vote-header}
 Score Mode
 == Tʀʏʙ Pᴜɴᴋᴛᴏᴡʏ
-
-{vote-header}
-Languages
-== Jęᴢʏᴋɪ
 
 {vote-header}
 Available Languages

@@ -2114,12 +2114,8 @@ Account
 == 
 
 {vote-header}
-Miscellaneous
-== 
-
-{vote-header}
-Languages
-== 
+Settings
+== Seaded
 
 Please specify the page using the reason field
 == 

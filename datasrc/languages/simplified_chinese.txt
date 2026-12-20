@@ -1422,12 +1422,8 @@ Account
 == 账户
 
 {vote-header}
-Miscellaneous
-== 杂项
-
-{vote-header}
-Languages
-== 语言
+Settings
+== 设置
 
 Please specify the page using the reason field
 == 请在理由栏中指定页面
