@@ -1914,6 +1914,10 @@ Score Modes
 == Sᴋᴏʀ Mᴏᴅʟᴀʀɪ
 
 {vote-header}
+Rules
+== Kurallar
+
+{vote-header}
 Available Languages
 == Mᴇᴠᴄᴜᴛ ᴅɪʟʟᴇʀ
 

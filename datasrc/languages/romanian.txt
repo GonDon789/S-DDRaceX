@@ -2165,6 +2165,10 @@ Score Modes
 == Moduri de punctaj
 
 {vote-header}
+Rules
+== Reguli
+
+{vote-header}
 Technical
 == 
 

@@ -2165,6 +2165,10 @@ Score Modes
 == Pisteytystilat
 
 {vote-header}
+Rules
+== Säännöt
+
+{vote-header}
 Technical
 == 
 

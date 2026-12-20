@@ -2165,6 +2165,10 @@ Score Modes
 == Τρόποι βαθμολογίας
 
 {vote-header}
+Rules
+== Κανόνες
+
+{vote-header}
 Technical
 == 
 

@@ -2165,6 +2165,10 @@ Score Modes
 == Poengmoduser
 
 {vote-header}
+Rules
+== Regler
+
+{vote-header}
 Technical
 == 
 

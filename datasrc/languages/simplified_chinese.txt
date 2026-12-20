@@ -1476,6 +1476,10 @@ Score Modes
 == 计分模式
 
 {vote-header}
+Rules
+== 规则
+
+{vote-header}
 Available Languages
 == 可用语言
 

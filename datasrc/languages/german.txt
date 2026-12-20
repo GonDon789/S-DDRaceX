@@ -1914,6 +1914,10 @@ Score Modes
 == Pᴜɴᴋᴛᴇᴍᴏᴅɪ
 
 {vote-header}
+Rules
+== Regeln
+
+{vote-header}
 Available Languages
 == Vᴇʀғᴜ̈ɢʙᴀʀᴇ Sᴘʀᴀᴄʜᴇɴ
 

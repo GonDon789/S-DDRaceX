@@ -2165,6 +2165,10 @@ Score Modes
 == أنماط النقاط
 
 {vote-header}
+Rules
+== القواعد
+
+{vote-header}
 Technical
 == 
 

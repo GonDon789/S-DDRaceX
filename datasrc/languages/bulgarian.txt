@@ -2165,6 +2165,10 @@ Score Modes
 == Режими на точкуване
 
 {vote-header}
+Rules
+== Правила
+
+{vote-header}
 Technical
 == 
 

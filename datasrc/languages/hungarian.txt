@@ -2165,6 +2165,10 @@ Score Modes
 == Pontszámítási módok
 
 {vote-header}
+Rules
+== Szabályok
+
+{vote-header}
 Technical
 == 
 

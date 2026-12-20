@@ -2165,6 +2165,10 @@ Score Modes
 == Xal rejimləri
 
 {vote-header}
+Rules
+== Qaydalar
+
+{vote-header}
 Technical
 == 
 

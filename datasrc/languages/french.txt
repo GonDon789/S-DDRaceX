@@ -1914,6 +1914,10 @@ Score Modes
 == Mᴏᴅᴇs Dᴇ Sᴄᴏʀᴇ
 
 {vote-header}
+Rules
+== Règles
+
+{vote-header}
 Available Languages
 == Lᴀɴɢᴜᴇs ᴅɪsᴘᴏɴɪʙʟᴇs
 

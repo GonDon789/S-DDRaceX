@@ -2165,6 +2165,10 @@ Score Modes
 == Шутлав режимĕсем
 
 {vote-header}
+Rules
+== Правилăсем
+
+{vote-header}
 Technical
 == 
 

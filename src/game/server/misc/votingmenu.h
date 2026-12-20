@@ -22,12 +22,14 @@ class CVotingMenu
 		VOTEFLAG_SHOW_ACC_STATS = 1 << 4,
 		VOTEFLAG_SHOW_PLOT_INFO = 1 << 5,
 		VOTEFLAG_SHOW_WANTED_PLAYERS = 1 << 6,
+		VOTEFLAG_PAGE_RULES = 1 << 8,
 	};
 
 	enum EVotingPage
 	{
 		PAGE_ACCOUNT = 0,
 		PAGE_SETTINGS,
+		PAGE_RULES,
 		NUM_PAGES,
 
 		NUM_PAGE_SEPERATORS = 2,
@@ -130,6 +132,7 @@ class CVotingMenu
 	int PrepareTempDescriptions(int ClientID);
 	void DoPageAccount(int ClientID, int *pNumOptions);
 	void DoPageSettings(int ClientID, int *pNumOptions);
+	void DoPageRules(int ClientID, int *pNumOptions);
 	void DoLineToggleOption(int Page, int *pNumOptions, const char *pDescription, bool Value);
 	void DoLineValueOption(int Page, int *pNumOptions, const char *pDescription, int Value, int Max = -1, int BulletPoint = BULLET_NONE);
 	void DoLineSeperator(int Page, int* pNumOptions);

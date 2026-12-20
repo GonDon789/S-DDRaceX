@@ -1913,6 +1913,10 @@ Score Modes
 == Tʀʏʙʏ Pᴜɴᴋᴛᴏᴡᴇ
 
 {vote-header}
+Rules
+== Zasady
+
+{vote-header}
 Options
 == Oᴘᴄᴊᴇ
 

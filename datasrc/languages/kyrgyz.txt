@@ -2165,6 +2165,10 @@ Score Modes
 == Эсептөө режимдери
 
 {vote-header}
+Rules
+== Эрежелер
+
+{vote-header}
 Technical
 == 
 

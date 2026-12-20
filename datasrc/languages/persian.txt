@@ -2165,6 +2165,10 @@ Score Modes
 == حالت‌های امتیاز
 
 {vote-header}
+Rules
+== قوانین
+
+{vote-header}
 Technical
 == 
 

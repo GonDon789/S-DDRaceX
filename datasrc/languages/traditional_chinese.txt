@@ -2165,6 +2165,10 @@ Score Modes
 == 計分模式
 
 {vote-header}
+Rules
+== 規則
+
+{vote-header}
 Technical
 == 
 

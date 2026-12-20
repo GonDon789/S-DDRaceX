@@ -2165,6 +2165,10 @@ Score Modes
 == 점수 모드
 
 {vote-header}
+Rules
+== 규칙
+
+{vote-header}
 Technical
 == 
 

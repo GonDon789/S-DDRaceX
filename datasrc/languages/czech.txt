@@ -2165,6 +2165,10 @@ Score Modes
 == Režimy bodování
 
 {vote-header}
+Rules
+== Pravidla
+
+{vote-header}
 Technical
 == 
 

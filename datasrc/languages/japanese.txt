@@ -2165,6 +2165,10 @@ Score Modes
 == スコアモード
 
 {vote-header}
+Rules
+== ルール
+
+{vote-header}
 Technical
 == 
 

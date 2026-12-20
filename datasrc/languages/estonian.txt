@@ -2165,6 +2165,10 @@ Score Modes
 == Punktirežiimid
 
 {vote-header}
+Rules
+== Reeglid
+
+{vote-header}
 Technical
 == 
 

@@ -2165,6 +2165,10 @@ Score Modes
 == Scoremodi
 
 {vote-header}
+Rules
+== Regels
+
+{vote-header}
 Technical
 == 
 

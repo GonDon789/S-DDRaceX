@@ -58,6 +58,7 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 
 	str_copy(m_aPages[PAGE_ACCOUNT].m_aName, Localizable("Account", "vote-header"), sizeof(m_aPages[PAGE_ACCOUNT].m_aName));
 	str_copy(m_aPages[PAGE_SETTINGS].m_aName, Localizable("Settings", "vote-header"), sizeof(m_aPages[PAGE_SETTINGS].m_aName));
+	str_copy(m_aPages[PAGE_RULES].m_aName, Localizable("Rules", "vote-header"), sizeof(m_aPages[PAGE_RULES].m_aName));
 
 	for (int i = 0; i < NUM_PAGE_MAX_VOTES; i++)
 		m_aaTempDesc[i][0] = 0;
@@ -457,6 +458,10 @@ int CVotingMenu::PrepareTempDescriptions(int ClientID)
 	{
 		DoPageSettings(ClientID, &NumOptions);
 	}
+	else if (GetPage(ClientID) == PAGE_RULES)
+	{
+		DoPageRules(ClientID, &NumOptions);
+	}
 
 	return NumOptions;
 }
@@ -768,6 +773,12 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 	}
 }
 
+void CVotingMenu::DoPageRules(int ClientID, int *pNumOptions)
+{
+	(void)ClientID;
+	(void)pNumOptions;
+}
+
 void CVotingMenu::Tick()
 {
 	// Check once per second if we have to auto update
@@ -958,6 +969,8 @@ void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 		m_aClients[ClientID].m_Page = PAGE_ACCOUNT;
 	if (Flags & VOTEFLAG_PAGE_SETTINGS)
 		m_aClients[ClientID].m_Page = PAGE_SETTINGS;
+	if (Flags & VOTEFLAG_PAGE_RULES)
+		m_aClients[ClientID].m_Page = PAGE_RULES;
 	if (Flags & VOTEFLAG_SHOW_ACC_INFO)
 		m_aClients[ClientID].m_ShowAccountInfo = true;
 	if (Flags & VOTEFLAG_SHOW_ACC_STATS)
@@ -976,6 +989,8 @@ int CVotingMenu::GetFlags(int ClientID)
 		Flags |= VOTEFLAG_PAGE_ACCOUNT;
 	else if (Page == PAGE_SETTINGS)
 		Flags |= VOTEFLAG_PAGE_SETTINGS;
+	else if (Page == PAGE_RULES)
+		Flags |= VOTEFLAG_PAGE_RULES;
 	if (m_aClients[ClientID].m_ShowAccountInfo)
 		Flags |= VOTEFLAG_SHOW_ACC_INFO;
 	if (m_aClients[ClientID].m_ShowAccountStats)

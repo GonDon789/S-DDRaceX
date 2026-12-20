@@ -2165,6 +2165,10 @@ Score Modes
 == Рэжымы ліку
 
 {vote-header}
+Rules
+== Правілы
+
+{vote-header}
 Technical
 == 
 

@@ -2165,6 +2165,10 @@ Score Modes
 == Modalità di punteggio
 
 {vote-header}
+Rules
+== Regole
+
+{vote-header}
 Technical
 == 
 

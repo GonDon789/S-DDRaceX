@@ -1917,6 +1917,10 @@ Score Modes
 == Режимы счета
 
 {vote-header}
+Rules
+== Правила
+
+{vote-header}
 Available Languages
 == Доступные языки
 
