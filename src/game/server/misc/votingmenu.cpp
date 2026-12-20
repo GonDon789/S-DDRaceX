@@ -745,7 +745,7 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 
 	if (HasDesigns)
 		DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Score Mode", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Score Modes", "vote-header"));
 	for (int i = 0; i < NUM_SCORE_MODES; i++)
 	{
 		if (i == SCORE_BONUS && !GameServer()->Config()->m_SvAllowBonusScoreMode)

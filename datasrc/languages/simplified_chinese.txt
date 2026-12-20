@@ -1472,7 +1472,7 @@ Minigames
 == 小游戏
 
 {vote-header}
-Score Mode
+Score Modes
 == 计分模式
 
 {vote-header}

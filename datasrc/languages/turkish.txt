@@ -1910,8 +1910,8 @@ Minigames
 == Mɪɴɪ Oʏᴜɴʟᴀʀ
 
 {vote-header}
-Score Mode
-== Sᴋᴏʀ Mᴏᴅᴜ
+Score Modes
+== Sᴋᴏʀ Mᴏᴅʟᴀʀɪ
 
 {vote-header}
 Available Languages

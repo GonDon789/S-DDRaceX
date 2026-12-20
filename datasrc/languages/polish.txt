@@ -1909,8 +1909,8 @@ Minigames
 == Mɪɴɪɢʀʏ
 
 {vote-header}
-Score Mode
-== Tʀʏʙ Pᴜɴᴋᴛᴏᴡʏ
+Score Modes
+== Tʀʏʙʏ Pᴜɴᴋᴛᴏᴡᴇ
 
 {vote-header}
 Options
@@ -1957,8 +1957,8 @@ Minigames
 == Mɪɴɪɢʀʏ
 
 {vote-header}
-Score Mode
-== Tʀʏʙ Pᴜɴᴋᴛᴏᴡʏ
+Score Modes
+== Tʀʏʙʏ Pᴜɴᴋᴛᴏᴡᴇ
 
 {vote-header}
 Available Languages

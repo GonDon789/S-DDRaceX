@@ -1913,8 +1913,8 @@ Minigames
 == Миниигры
 
 {vote-header}
-Score Mode
-== Режим очков
+Score Modes
+== Режимы счета
 
 {vote-header}
 Available Languages

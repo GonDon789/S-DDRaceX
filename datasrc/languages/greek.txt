@@ -2161,8 +2161,8 @@ Minigames
 == 
 
 {vote-header}
-Score Mode
-== 
+Score Modes
+== Τρόποι βαθμολογίας
 
 {vote-header}
 Technical
