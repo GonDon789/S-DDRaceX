@@ -89,9 +89,9 @@ void CVotingMenu::Reset(int ClientID)
 	m_aClients[ClientID].m_Page = PAGE_MISCELLANEOUS;
 	m_aClients[ClientID].m_LastVoteMsg = 0;
 	m_aClients[ClientID].m_NextVoteSendTick = 0;
-	m_aClients[ClientID].m_ShowAccountInfo = false;
+	m_aClients[ClientID].m_ShowAccountInfo = true;
 	m_aClients[ClientID].m_ShowPlotInfo = false;
-	m_aClients[ClientID].m_ShowAccountStats = false;
+	m_aClients[ClientID].m_ShowAccountStats = true;
 	m_aClients[ClientID].m_ShowWantedPlayers = false;
 	m_aClients[ClientID].m_WantedPlayersPage = 0;
 }
@@ -282,15 +282,13 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 				GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Please specify the page using the reason field"));
 			return true;
 		}
-		// Acc info
-		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_ACC_INFO))
+		// Acc info and stats are always shown and cannot be collapsed
+		if (IsOptionWithSuffix(pDesc, ACC_WANTED_PLAYERS_PAGE))
 		{
-			m_aClients[ClientID].m_ShowAccountInfo = !m_aClients[ClientID].m_ShowAccountInfo;
-			return true;
-		}
-		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_ACC_STATS))
-		{
-			m_aClients[ClientID].m_ShowAccountStats = !m_aClients[ClientID].m_ShowAccountStats;
+			if (Reason > 0 && Reason <= GetNumWantedPages())
+				m_aClients[ClientID].m_WantedPlayersPage = Reason - 1;
+			else
+				GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Please specify the page using the reason field"));
 			return true;
 		}
 		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_PLOT_INFO))
@@ -623,7 +621,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 
 	bool ShowEuros = GameServer()->Config()->m_SvEuroMode || pAccount->m_Euros > 0;
 	bool ShowPortalDate = GameServer()->Config()->m_SvPortalRifleShop || pAccount->m_PortalRifle;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), m_aClients[ClientID].m_ShowAccountInfo, 5 + (int)ShowEuros + (int)ShowPortalDate))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros + (int)ShowPortalDate))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Account Name"), pAccount->m_Username);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -681,7 +679,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 
 	int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
 	bool BankEnabled = GameServer()->Config()->m_SvMoneyBankMode != 0;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), m_aClients[ClientID].m_ShowAccountStats, 11 + (int)BankEnabled))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)BankEnabled))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -1119,6 +1117,8 @@ void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 		m_aClients[ClientID].m_Page = PAGE_MISCELLANEOUS;
 	if (Flags & VOTEFLAG_PAGE_LANGUAGES)
 		m_aClients[ClientID].m_Page = PAGE_LANGUAGES;
+	if (Flags & VOTEFLAG_SHOW_ACC_INFO)
+		m_aClients[ClientID].m_ShowAccountInfo = true;
 	if (Flags & VOTEFLAG_SHOW_ACC_STATS)
 		m_aClients[ClientID].m_ShowAccountStats = true;
 	if (Flags & VOTEFLAG_SHOW_PLOT_INFO)
