@@ -324,7 +324,7 @@ public:
 	void GiveBlockPoints(int Amount, int Victim);
 	bool GiveTaserBattery(int Amount);
 	bool GivePortalBattery(int Amount);
-	void OnLogin(bool ForceDesignLoad = false, bool AutoLogin = false);
+	void OnLogin(bool AutoLogin = false);
 	void OnLogout();
 	void SetExpireDate(int Item);
 	bool IsExpiredItem(int Item);
@@ -516,7 +516,6 @@ public:
 	enum VoteQuestionType
 	{
 		VOTE_QUESTION_NONE = -1,
-		VOTE_QUESTION_DESIGN,
 		VOTE_QUESTION_LANGUAGE_SUGGESTION,
 	};
 

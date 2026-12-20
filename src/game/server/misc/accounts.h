@@ -89,7 +89,7 @@ enum AccountVariables
 	ACC_LAST_LOGIN_DATE,
 	ACC_FLAGS,
 	ACC_EMAIL,
-	ACC_DESIGN,
+	ACC_DESIGN, // legacy, kept to preserve account file layout
 	ACC_PORTAL_BATTERY,
 	ACC_PORTAL_BLOCKER,
 	ACC_VOTE_MENU_FLAGS,
@@ -116,12 +116,6 @@ struct STimeoutCodeStringHash
 class CAccounts
 {
 public:
-	struct SSavedDesignEntry
-	{
-		char m_aMapName[128];
-		char m_aDesign[64];
-	};
-
 	struct AccountInfo
 	{
 		int m_Port;
@@ -166,7 +160,6 @@ public:
 		time_t m_LastLoginDate;
 		int m_Flags;
 		char m_aEmail[128];
-		char m_aDesign[256];
 		int m_PortalBattery;
 		int m_PortalBlocker;
 		int m_VoteMenuFlags;
@@ -222,7 +215,6 @@ private:
 	void UnindexTimeoutCode(const char *pUsername);
 	bool IsTimeoutCodeExpired(int64 LastUsed) const;
 
-	std::vector<SSavedDesignEntry> GetDesignList(int ID);
 	bool TryAccountSystemBan(const NETADDR *pAddr, int Type, int Secs);
 
 	// money drops
@@ -244,10 +236,6 @@ public:
 	int GetAccount(const char *pUsername);
 	void FreeAccount(int ID);
 	bool IsAccLoggedInThisPort(int ID);
-
-	// acc saved design
-	void UpdateDesignList(int ID, const char *pMapDesign);
-	const char *GetCurrentDesignFromList(int ID);
 
 	const char *GetAccVarName(int VariableID);
 	const char *GetAccVarValue(int ID, int VariableID);
@@ -272,7 +260,7 @@ public:
 	void Logout(int ID, bool Silent = false);
 	void LogoutAllAccounts();
 	void LogoutAllAccountsPort(int Port);
-	bool Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired = true, bool ForceDesignLoad = false, bool CachedAccount = false);
+	bool Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired = true, bool CachedAccount = false);
 	void SetPassword(int ID, const char *pPassword);
 	bool CheckPassword(int ID, const char *pPassword);
 

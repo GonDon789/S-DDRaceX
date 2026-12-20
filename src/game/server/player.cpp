@@ -2145,9 +2145,8 @@ bool CPlayer::GivePortalBattery(int Amount)
 	return true;
 }
 
-void CPlayer::OnLogin(bool ForceDesignLoad, bool AutoLogin)
+void CPlayer::OnLogin(bool AutoLogin)
 {
-	int AccID = GetAccID();
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
 	// Load language at start, so that login messages get translated aswell
 	if (pAccount->m_aLanguage[0] != '\0')
@@ -2208,11 +2207,6 @@ void CPlayer::OnLogin(bool ForceDesignLoad, bool AutoLogin)
 		m_NoWeaponFix = true;
 
 	GameServer()->m_VotingMenu.ApplyFlags(m_ClientID, pAccount->m_VoteMenuFlags);
-
-	if (ForceDesignLoad)
-		Server()->ChangeMapDesign(m_ClientID, GameServer()->m_Accounts.GetCurrentDesignFromList(AccID));
-	else
-		StartVoteQuestion(CPlayer::VOTE_QUESTION_DESIGN);
 
 	GameServer()->StartResendingVotes(m_ClientID, false);
 
@@ -2280,13 +2274,8 @@ void CPlayer::OnLogout()
 		pAccount->m_Flags |= CAccounts::ACCFLAG_NOWEAPONFIX;
 	pAccount->m_VoteMenuFlags = GameServer()->m_VotingMenu.GetFlags(m_ClientID);
 
-	GameServer()->m_Accounts.UpdateDesignList(AccID, Server()->GetMapDesign(m_ClientID));
 	str_copy(pAccount->m_aLanguage, g_Localization.GetLanguageFileName(m_Language), sizeof(pAccount->m_aLanguage));
 
-	if (m_VoteQuestionType == CPlayer::VOTE_QUESTION_DESIGN)
-	{
-		OnEndVoteQuestion();
-	}
 	GameServer()->StartResendingVotes(m_ClientID, false);
 }
 
@@ -2296,16 +2285,6 @@ void CPlayer::StartVoteQuestion(VoteQuestionType Type)
 	char aReason[VOTE_REASON_LENGTH] = { 0 };
 	switch ((int)Type)
 	{
-	case CPlayer::VOTE_QUESTION_DESIGN:
-	{
-		const char *pDesign = GameServer()->m_Accounts.GetCurrentDesignFromList(GetAccID());
-		if (!pDesign[0] || !str_comp(pDesign, Server()->GetMapDesign(m_ClientID)))
-			return;
-
-		str_copy(aText, Localize("Load recent design?"), sizeof(aText));
-		str_copy(aReason, pDesign, sizeof(aReason));
-		break;
-	}
 	case CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION:
 	{
 		int LanguageFromCode = g_Localization.GetLanguageByCode(Server()->GetCountryCode(m_ClientID));
@@ -2353,7 +2332,6 @@ int CPlayer::GetDefaultResult(VoteQuestionType Type)
 {
 	switch (Type)
 	{
-	case VOTE_QUESTION_DESIGN: return -1;
 	case VOTE_QUESTION_LANGUAGE_SUGGESTION: return 1;
 	default: return -1;
 	}
@@ -2363,14 +2341,6 @@ void CPlayer::OnEndVoteQuestion(int Result)
 {
 	switch ((int)m_VoteQuestionType)
 	{
-	case CPlayer::VOTE_QUESTION_DESIGN:
-	{
-		if (Result == 1)
-		{
-			Server()->ChangeMapDesign(m_ClientID, GameServer()->m_Accounts.GetCurrentDesignFromList(GetAccID()));
-		}
-		break;
-	}
 	case CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION:
 	{
 		int Language = g_Localization.GetLanguageByCode(Server()->GetCountryCode(m_ClientID));

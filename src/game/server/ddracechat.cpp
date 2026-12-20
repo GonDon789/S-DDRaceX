@@ -563,7 +563,7 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 		{
 			char aUsername[32] = "";
 			if (pSelf->m_Accounts.FindUsernameByTimeoutCode(pPlayer->m_TimeoutCode, aUsername, sizeof(aUsername)))
-				pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true, true);
+				pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true);
 		}
 	}
 }

@@ -537,7 +537,6 @@ int CAccounts::AddAccount()
 	Account.m_LastLoginDate = 0;
 	Account.m_Flags = 0;
 	Account.m_aEmail[0] = '\0';
-	Account.m_aDesign[0] = '\0';
 	Account.m_PortalBattery = 0;
 	Account.m_PortalBlocker = 0;
 	Account.m_VoteMenuFlags = 0;
@@ -662,7 +661,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_LAST_LOGIN_DATE:			m_Accounts[ID].m_LastLoginDate = atoll(pData); break;
 	case ACC_FLAGS:						m_Accounts[ID].m_Flags = atoi(pData); break;
 	case ACC_EMAIL:						str_copy(m_Accounts[ID].m_aEmail, pData, sizeof(m_Accounts[ID].m_aEmail)); break;
-	case ACC_DESIGN:					str_copy(m_Accounts[ID].m_aDesign, pData, sizeof(m_Accounts[ID].m_aDesign)); break;
+	case ACC_DESIGN:					break; // legacy account design field, intentionally ignored
 	case ACC_PORTAL_BATTERY:			m_Accounts[ID].m_PortalBattery = atoi(pData); break;
 	case ACC_PORTAL_BLOCKER:			m_Accounts[ID].m_PortalBlocker = atoi(pData); break;
 	case ACC_VOTE_MENU_FLAGS:			m_Accounts[ID].m_VoteMenuFlags = atoi(pData); break;
@@ -792,7 +791,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_LAST_LOGIN_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_LastLoginDate); break;
 	case ACC_FLAGS:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Flags); break;
 	case ACC_EMAIL:						str_copy(aBuf, m_Accounts[ID].m_aEmail, sizeof(aBuf)); break;
-	case ACC_DESIGN:					str_copy(aBuf, m_Accounts[ID].m_aDesign, sizeof(aBuf)); break;
+	case ACC_DESIGN:					aBuf[0] = '\0'; break; // legacy account design field, not saved anymore
 	case ACC_PORTAL_BATTERY:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PortalBattery); break;
 	case ACC_PORTAL_BLOCKER:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PortalBlocker); break;
 	case ACC_VOTE_MENU_FLAGS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_VoteMenuFlags); break;
@@ -835,7 +834,7 @@ void CAccounts::LogoutAllAccountsPort(int Port)
 	GameServer()->Storage()->ListDirectory(IStorage::TYPE_ALL, Config()->m_SvAccFilePath, InitAccounts, this);
 }
 
-bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired, bool ForceDesignLoad, bool CachedAccount)
+bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword, bool PasswordRequired, bool CachedAccount)
 {
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	if (!pPlayer)
@@ -931,7 +930,7 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 		WriteAccountStats(ID);
 	}
 
-	pPlayer->OnLogin(ForceDesignLoad, !PasswordRequired);
+	pPlayer->OnLogin(!PasswordRequired);
 	return true;
 }
 
@@ -1085,94 +1084,6 @@ void CAccounts::FreeAccount(int ID)
 bool CAccounts::IsAccLoggedInThisPort(int ID)
 {
 	return m_Accounts[ID].m_LoggedIn && m_Accounts[ID].m_Port == Config()->m_SvPort;
-}
-
-void CAccounts::UpdateDesignList(int ID, const char *pMapDesign)
-{
-	std::vector<SSavedDesignEntry> vDesigns = GetDesignList(ID);
-
-	// Update the list
-	bool Found = false;
-	for (unsigned int i = 0; i < vDesigns.size(); i++)
-	{
-		if (str_comp(vDesigns[i].m_aMapName, Server()->GetCurrentMapName()) == 0)
-		{
-			// Update
-			str_copy(vDesigns[i].m_aDesign, pMapDesign, sizeof(vDesigns[i].m_aDesign));
-			Found = true;
-			break;
-		}
-	}
-
-	// Add if not found
-	if (!Found)
-	{
-		SSavedDesignEntry Entry;
-		str_copy(Entry.m_aDesign, pMapDesign, sizeof(Entry.m_aDesign));
-		str_copy(Entry.m_aMapName, Server()->GetCurrentMapName(), sizeof(Entry.m_aDesign));
-		vDesigns.push_back(Entry);
-	}
-
-	// Write list
-	m_Accounts[ID].m_aDesign[0] = '\0';
-	for (unsigned int i = 0; i < vDesigns.size(); i++)
-	{
-		// don't add default's to the list, waste
-		if (str_comp(vDesigns[i].m_aDesign, "default") == 0)
-			continue;
-
-		char aEntry[196];
-		str_format(aEntry, sizeof(aEntry), "%s:%s,", vDesigns[i].m_aMapName, vDesigns[i].m_aDesign);
-		str_append(m_Accounts[ID].m_aDesign, aEntry, sizeof(m_Accounts[ID].m_aDesign));
-	}
-}
-
-const char *CAccounts::GetCurrentDesignFromList(int ID)
-{
-	static char aBuf[128];
-	str_copy(aBuf, "default", sizeof(aBuf));
-	if (ID < ACC_START || m_Accounts[ID].m_aDesign[0] == '\0')
-		return aBuf;
-
-	std::vector<SSavedDesignEntry> vDesigns = GetDesignList(ID);
-	for (unsigned int i = 0; i < vDesigns.size(); i++)
-	{
-		if (str_comp(vDesigns[i].m_aMapName, Server()->GetCurrentMapName()) == 0)
-		{
-			str_copy(aBuf, vDesigns[i].m_aDesign, sizeof(aBuf));
-			break;
-		}
-	}
-	return aBuf;
-}
-
-std::vector<CAccounts::SSavedDesignEntry> CAccounts::GetDesignList(int ID)
-{
-	std::vector<SSavedDesignEntry> vDesigns;
-	if (ID < ACC_START)
-		return vDesigns;
-
-	const char *pList = m_Accounts[ID].m_aDesign;
-	while (1)
-	{
-		if (!pList || !pList[0])
-			break;
-
-		SSavedDesignEntry Entry;
-		Entry.m_aMapName[0] = '\0';
-		Entry.m_aDesign[0] = '\0';
-		sscanf(pList, "%[^:]:%[^,]", Entry.m_aMapName, Entry.m_aDesign);
-		if (Entry.m_aMapName[0] && Entry.m_aDesign[0])
-		{
-			vDesigns.push_back(Entry);
-		}
-
-		// jump to next comma, if it exists skip it so we can start the next loop run with the next data
-		if ((pList = str_find(pList, ",")))
-			pList++;
-	}
-
-	return vDesigns;
 }
 
 bool CAccounts::SameIP(int ClientID1, int ClientID2)

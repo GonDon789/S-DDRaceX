@@ -1864,9 +1864,6 @@ You can jump %d times
 ~ T A V E R N ~
 == ~ K A R C Z M A ~
 
-Load recent design?
-== Załadować poprzedni styl?
-
 {vote-header}
 Wanted Players
 == Pᴏszᴜᴋɪᴡᴀɴɪ Gʀᴀᴄᴢᴇ

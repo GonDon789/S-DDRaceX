@@ -1505,9 +1505,6 @@ You got +%lld money from others leaving the game.
 Change language to %s?
 == Dili %s olarak değiştir?
 
-Load recent design?
-== Önceki tasarım yüklensin mi?
-
 S-DDRaceX is a mod based on F-DDrace by fokkonaut
 == F-DDrace, fokkonaut tarafından yapılmış bir moddur
 

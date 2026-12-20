@@ -1505,9 +1505,6 @@ You got +%lld money from others leaving the game.
 Change language to %s?
 == Sprache auf %s ändern?
 
-Load recent design?
-== Lade vorheriges Design?
-
 S-DDRaceX is a mod based on F-DDrace by fokkonaut
 == S-DDRaceX ist eine Mod, die auf F-DDrace von fokkonaut basiert
 

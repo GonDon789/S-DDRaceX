@@ -1505,9 +1505,6 @@ You got +%lld money from others leaving the game.
 Account Info
 == Informations sur le compte
 
-Load recent design?
-== Charger le design récent?
-
 S-DDRaceX is a mod based on F-DDrace by fokkonaut
 == S-DDRaceX est un mod basé sur F-DDrace par fokkonaut
 

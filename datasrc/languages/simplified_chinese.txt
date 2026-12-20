@@ -1151,9 +1151,6 @@ Your previously collected money got added to your account due to login
 Successfully logged out
 == 成功登出
 
-Load recent design?
-== 加载最近的设计？
-
 Change language to %s?
 == 更改为 %s 语言？
 
