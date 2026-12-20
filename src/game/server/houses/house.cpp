@@ -3,6 +3,7 @@
 #include "house.h"
 #include <game/server/gamecontext.h>
 #include <engine/shared/config.h>
+#include <time.h>
 
 IServer *CHouse::Server() { return GameServer()->Server(); }
 
@@ -29,6 +30,7 @@ void CHouse::Reset(int ClientID)
 	m_aClients[ClientID].m_Inside = false;
 	m_aClients[ClientID].m_LastMotd = 0;
 	m_aClients[ClientID].m_NextMsg = Server()->Tick();
+	m_aClients[ClientID].m_LastBroadcast = 0;
 	m_aClients[ClientID].m_Page = PAGE_NONE;
 	m_aClients[ClientID].m_State = STATE_NONE;
 }
@@ -68,7 +70,17 @@ void CHouse::Tick(int ClientID)
 
 	if (m_aClients[ClientID].m_Inside)
 	{
-		if (Server()->Tick() % 50 == 0)
+		if (IsType(HOUSE_SHOP))
+		{
+			// Send the shop hint every 5 seconds, aligned to wall clock seconds (0, 5, 10, ...)
+			time_t Now = time(nullptr);
+			if (Now % 5 == 0 && m_aClients[ClientID].m_LastBroadcast != Now)
+			{
+				GameServer()->SendBroadcast(Localizable("F4 = Browse items."), ClientID, false);
+				m_aClients[ClientID].m_LastBroadcast = Now;
+			}
+		}
+		else if (Server()->Tick() % 50 == 0)
 			GameServer()->SendBroadcast(m_pHeadline, ClientID, false);
 	}
 }

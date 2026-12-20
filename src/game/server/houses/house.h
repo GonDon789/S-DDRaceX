@@ -48,6 +48,7 @@ protected:
 		int m_State;
 		int64 m_NextMsg;
 		int64 m_LastMotd;
+		int64 m_LastBroadcast;
 	} m_aClients[MAX_CLIENTS];
 
 	void SetPage(int ClientID, int Page);
