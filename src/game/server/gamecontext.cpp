@@ -1970,10 +1970,7 @@ void CGameContext::OnClientEnter(int ClientID)
 	if ((!Config()->m_SvSilentSpectatorMode || m_apPlayers[ClientID]->GetTeam() != TEAM_SPECTATORS))
 	{
 		char aBuf[128];
-		if (m_apPlayers[ClientID]->GetTeam() == TEAM_RED)
-			str_copy(aBuf, Localizable("'%s' entered and joined the game"), sizeof(aBuf));
-		else
-			str_copy(aBuf, Localizable("'%s' entered and joined the spectators"), sizeof(aBuf));
+		str_copy(aBuf, Localizable("[+] '%s'"), sizeof(aBuf));
 		int Flags = CHATFLAG_ALL;
 		if (m_apPlayers[ClientID]->m_IsDummy)
 			Flags |= CHAT_NO_WEBHOOK;
@@ -2057,7 +2054,7 @@ void CGameContext::SendStartMessages(int ClientID)
 
 void CGameContext::OnClientRejoin(int ClientID)
 {
-	SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("'%s' rejoined current session"), Server()->ClientName(ClientID));
+	SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("[+] '%s'"), Server()->ClientName(ClientID));
 
 	if (!m_apPlayers[ClientID])
 		return;
@@ -2168,9 +2165,9 @@ void CGameContext::OnClientDrop(int ClientID, const char *pReason)
 				if (m_apPlayers[ClientID]->m_IsDummy)
 					Flags |= CHAT_NO_WEBHOOK;
 				if (HasReason)
-					SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("'%s' has left the game (%s)"), Server()->ClientName(ClientID), pReason);
+					SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("[-] '%s' (%s)"), Server()->ClientName(ClientID), pReason);
 				else
-					SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("'%s' has left the game"), Server()->ClientName(ClientID));
+					SendChatFormat(-1, CHAT_ALL, -1, CHATFLAG_ALL, Localizable("[-] '%s'"), Server()->ClientName(ClientID));
 			}
 		}
 	}

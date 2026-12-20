@@ -2207,3 +2207,12 @@ No weapon fix disabled
 
 No weapon fix (only for clients without patch)
 == Фикс вылета без оружия (для клиентов без патча)
+
+[+] '%s'
+== [+] '%s'
+
+[-] '%s'
+== [-] '%s'
+
+[-] '%s' (%s)
+== [-] '%s' (%s)
