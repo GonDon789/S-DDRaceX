@@ -498,6 +498,7 @@ public:
 	void CalcScreenParams(float Aspect, float Zoom, float *w, float *h);
 
 	void MapDesignChangeDone(int ClientID) override;
+	const char *GetPreferredMapDesign(int ClientID) override;
 	void SendStartMessages(int ClientID);
 
 	const char *FormatURL(const char *pURL);

@@ -327,6 +327,7 @@ public:
 	virtual void OnClientConnected(int ClientID, bool AsSpec) = 0;
 	virtual void OnClientEnter(int ClientID) = 0;
 	virtual void MapDesignChangeDone(int ClientID) = 0;
+	virtual const char *GetPreferredMapDesign(int ClientID) = 0;
 	virtual void OnClientDrop(int ClientID, const char *pReason) = 0;
 	virtual void OnClientAuth(int ClientID, int Level) = 0;
 	virtual void OnClientDirectInput(int ClientID, void *pInput) = 0;

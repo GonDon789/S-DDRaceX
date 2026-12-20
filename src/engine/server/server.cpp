@@ -1702,7 +1702,31 @@ void CServer::ProcessClientPacket(CNetChunk *pPacket)
 					else
 					{
 						m_aClients[ClientID].m_State = CClient::STATE_CONNECTING;
-						if (GetDummy(ClientID) != -1 || !ChangeMapDesign(ClientID, Config()->m_SvDefaultMapDesign))
+
+						const char *pDesign = GameServer()->GetPreferredMapDesign(ClientID);
+						bool ValidDesign = false;
+						if (pDesign && pDesign[0])
+						{
+							if (str_comp_nocase(pDesign, "default") == 0)
+							{
+								ValidDesign = true;
+							}
+							else
+							{
+								for (int i = 0; i < NUM_MAP_DESIGNS; i++)
+								{
+									if (m_aMapDesign[i].m_aName[0] && str_comp_nocase(pDesign, m_aMapDesign[i].m_aName) == 0)
+									{
+										ValidDesign = true;
+										break;
+									}
+								}
+							}
+						}
+						if (!ValidDesign)
+							pDesign = Config()->m_SvDefaultMapDesign;
+
+						if (GetDummy(ClientID) != -1 || !ChangeMapDesign(ClientID, pDesign))
 						{
 							SendMap(ClientID);
 						}
@@ -4457,10 +4481,26 @@ int main(int argc, const char **argv) // ignore_convention
 
 void CServer::GetClientAddr(int ClientID, NETADDR* pAddr)
 {
-	if (ClientID >= 0 && ClientID < MAX_CLIENTS && (m_aClients[ClientID].m_State == CClient::STATE_INGAME || m_aClients[ClientID].m_State == CClient::STATE_DUMMY))
+	if (ClientID < 0 || ClientID >= MAX_CLIENTS)
+		return;
+
+	int State = m_aClients[ClientID].m_State;
+	if (State == CClient::STATE_EMPTY || State == CClient::STATE_REDIRECTED)
+		return;
+
+	const NETADDR *pPeer = m_NetServer.ClientAddr(ClientID);
+	if (!pPeer)
+		return;
+
+	// ingame/dummy callers expect the address unconditionally (previous behavior)
+	if (State == CClient::STATE_INGAME || State == CClient::STATE_DUMMY)
 	{
-		*pAddr = *m_NetServer.ClientAddr(ClientID);
+		*pAddr = *pPeer;
+		return;
 	}
+
+	if (pPeer->type == NETTYPE_IPV4 || pPeer->type == NETTYPE_IPV6)
+		*pAddr = *pPeer;
 }
 
 const char* CServer::GetAnnouncementLine(char const* pFileName)
@@ -4510,6 +4550,9 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 		return false;
 	}
 
+	int PrevDesign = m_aClients[ClientID].m_CurrentMapDesign;
+	int NewDesign = m_aClients[OrigID].m_CurrentMapDesign;
+
 	m_aClients[ClientID].m_Sevendown = m_aClients[OrigID].m_Sevendown;
 	m_aClients[ClientID].m_Socket = m_aClients[OrigID].m_Socket;
 
@@ -4518,7 +4561,7 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 		LogoutClient(ClientID, "Timeout Protection");
 	}
 
-	m_aClients[ClientID].m_CurrentMapDesign = m_aClients[OrigID].m_CurrentMapDesign;
+	m_aClients[ClientID].m_CurrentMapDesign = NewDesign;
 	m_aClients[ClientID].m_Authed = AUTHED_NO;
 	m_aClients[ClientID].m_DDNetVersion = m_aClients[OrigID].m_DDNetVersion;
 	m_aClients[ClientID].m_GotDDNetVersionPacket = m_aClients[OrigID].m_GotDDNetVersionPacket;
@@ -4533,6 +4576,13 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 	// Never forget: 0.7 really implemented netmsgs for join/leave, means client ids have to be stable across using timeout protection.
 	// When InitPlayer runs it has to assign the same client id as before since local id cant be changed in 0.7
 	GameServer()->OnSetTimedOut(ClientID, OrigID);
+
+	// The client loaded the map of the temporary connection. If that differs from the
+	// design of the timed out slot, send the original design so it is restored.
+	if (PrevDesign != NewDesign && m_aClients[ClientID].m_State == CClient::STATE_INGAME)
+	{
+		SendMapDesign(ClientID, PrevDesign);
+	}
 	return true;
 }
 

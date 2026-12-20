@@ -2075,6 +2075,17 @@ void CGameContext::MapDesignChangeDone(int ClientID)
 	if (!m_apPlayers[ClientID])
 		return;
 
+	// remember the actual design per address so rejoining gets it before login
+	if (!m_apPlayers[ClientID]->m_IsDummy && m_apPlayers[ClientID]->GetAccID() >= ACC_START)
+	{
+		NETADDR Addr;
+		memset(&Addr, 0, sizeof(Addr));
+		Server()->GetClientAddr(ClientID, &Addr);
+		time_t Now;
+		time(&Now);
+		m_Accounts.CacheDesign(&Addr, Server()->GetMapDesign(ClientID), Now);
+	}
+
 	// send clear vote options
 	CNetMsg_Sv_VoteClearOptions ClearMsg;
 	Server()->SendPackMsg(&ClearMsg, MSGFLAG_VITAL, ClientID);
@@ -2089,6 +2100,17 @@ void CGameContext::MapDesignChangeDone(int ClientID)
 
 	if (Server()->GetDummy(ClientID) != -1)
 		SendChatTarget(ClientID, m_apPlayers[ClientID]->Localize("[WARNING] You need to reconnect your dummy after the design change is done, so it can get back it's old state."));
+}
+
+const char *CGameContext::GetPreferredMapDesign(int ClientID)
+{
+	static char aBuf[64];
+	NETADDR Addr;
+	memset(&Addr, 0, sizeof(Addr));
+	Server()->GetClientAddr(ClientID, &Addr);
+	if (m_Accounts.GetCachedDesign(&Addr, aBuf, sizeof(aBuf)))
+		return aBuf;
+	return 0;
 }
 
 void CGameContext::OnClientConnected(int ClientID, bool Dummy, bool AsSpec)
