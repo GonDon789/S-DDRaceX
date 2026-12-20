@@ -704,6 +704,8 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
 
+	DoLineSeperator(Page, pNumOptions);
+
 	static const char *s_apDesignOrder[] = { "default", "winter", "dark", "black" };
 	std::vector<const char *> vpDesigns;
 	auto AddDesign = [&](const char *pDesign) {
