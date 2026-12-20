@@ -26,8 +26,6 @@ void CAccounts::Init(CGameContext *pGameServer)
 	m_TimeoutCodeIndex.reserve(256);
 	m_TimeoutCodeByUser.reserve(256);
 	m_CachedAccounts.reserve(256);
-	m_DesignCacheAddr.clear();
-	m_DesignCacheIP.clear();
 
 	AddAccount(); // account id 0 means not logged in, so we add an unused account with id 0
 	LogoutAllAccountsPort(Config()->m_SvPort);
@@ -474,11 +472,6 @@ int CAccounts::InitAccounts(const char *pName, int IsDir, int StorageType, void 
 		// build the timeout code index from the data we just read
 		pSelf->IndexTimeoutCode(ID);
 
-		// remember the last design per address, so rejoining players get it before login
-		const char *pDesign = pSelf->GetCurrentDesignFromList(ID);
-		pSelf->CacheDesign(&pSelf->m_Accounts[ID].m_Addr, pDesign, pSelf->m_Accounts[ID].m_LastLoginDate);
-		pSelf->CacheDesign(&pSelf->m_Accounts[ID].m_LastAddr, pDesign, pSelf->m_Accounts[ID].m_LastLoginDate);
-
 		// load all accounts into the top account list too
 		pSelf->SetTopAccStats(ID);
 
@@ -823,12 +816,6 @@ void CAccounts::Logout(int ID, bool Silent)
 	m_Accounts[ID].m_ClientID = -1;
 	WriteAccountStats(ID);
 
-	const char *pDesign = GetCurrentDesignFromList(ID);
-	time_t Now;
-	time(&Now);
-	CacheDesign(&m_Accounts[ID].m_Addr, pDesign, Now);
-	CacheDesign(&m_Accounts[ID].m_LastAddr, pDesign, Now);
-
 	if (!Silent)
 		dbg_msg("acc", "logged out account '%s'", m_Accounts[ID].m_Username);
 	FreeAccount(ID);
@@ -942,8 +929,6 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 		}
 
 		WriteAccountStats(ID);
-
-		CacheDesign(&m_Accounts[ID].m_Addr, GetCurrentDesignFromList(ID), Now);
 	}
 
 	pPlayer->OnLogin(ForceDesignLoad, !PasswordRequired);
@@ -1159,75 +1144,6 @@ const char *CAccounts::GetCurrentDesignFromList(int ID)
 		}
 	}
 	return aBuf;
-}
-
-void CAccounts::CacheDesign(const NETADDR *pAddr, const char *pMapDesign, time_t Timestamp)
-{
-	if (!pAddr || (pAddr->type != NETTYPE_IPV4 && pAddr->type != NETTYPE_IPV6))
-		return;
-	if (!pMapDesign || !pMapDesign[0])
-		return;
-
-	char aAddrStr[NETADDR_MAXSTRSIZE];
-	char aIpStr[NETADDR_MAXSTRSIZE];
-	net_addr_str(pAddr, aAddrStr, sizeof(aAddrStr), true);
-	net_addr_str(pAddr, aIpStr, sizeof(aIpStr), false);
-
-	auto Update = [&](std::unordered_map<std::string, SDesignCacheEntry, STimeoutCodeStringHash, std::equal_to<>> &Cache, const char *pKey) {
-		auto It = Cache.find(std::string(pKey));
-		if (It != Cache.end())
-		{
-			if (It->second.m_Timestamp > Timestamp)
-				return;
-		}
-		else if (Cache.size() >= MAX_DESIGN_CACHE)
-		{
-			// evict the oldest entry
-			auto Oldest = Cache.begin();
-			for (auto Candidate = Cache.begin(); Candidate != Cache.end(); ++Candidate)
-			{
-				if (Candidate->second.m_Timestamp < Oldest->second.m_Timestamp)
-					Oldest = Candidate;
-			}
-			Cache.erase(Oldest);
-		}
-
-		SDesignCacheEntry &Entry = Cache[std::string(pKey)];
-		str_copy(Entry.m_aDesign, pMapDesign, sizeof(Entry.m_aDesign));
-		Entry.m_Timestamp = Timestamp;
-	};
-
-	Update(m_DesignCacheAddr, aAddrStr);
-	Update(m_DesignCacheIP, aIpStr);
-}
-
-bool CAccounts::GetCachedDesign(const NETADDR *pAddr, char *pOut, int OutSize) const
-{
-	if (!pOut || OutSize <= 0)
-		return false;
-	pOut[0] = '\0';
-	if (!pAddr || (pAddr->type != NETTYPE_IPV4 && pAddr->type != NETTYPE_IPV6))
-		return false;
-
-	char aAddrStr[NETADDR_MAXSTRSIZE];
-	char aIpStr[NETADDR_MAXSTRSIZE];
-	net_addr_str(pAddr, aAddrStr, sizeof(aAddrStr), true);
-	net_addr_str(pAddr, aIpStr, sizeof(aIpStr), false);
-
-	auto It = m_DesignCacheAddr.find(std::string(aAddrStr));
-	if (It != m_DesignCacheAddr.end() && It->second.m_aDesign[0] != '\0')
-	{
-		str_copy(pOut, It->second.m_aDesign, OutSize);
-		return true;
-	}
-
-	It = m_DesignCacheIP.find(std::string(aIpStr));
-	if (It != m_DesignCacheIP.end() && It->second.m_aDesign[0] != '\0')
-	{
-		str_copy(pOut, It->second.m_aDesign, OutSize);
-		return true;
-	}
-	return false;
 }
 
 std::vector<CAccounts::SSavedDesignEntry> CAccounts::GetDesignList(int ID)

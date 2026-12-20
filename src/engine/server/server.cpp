@@ -4550,9 +4550,6 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 		return false;
 	}
 
-	int PrevDesign = m_aClients[ClientID].m_CurrentMapDesign;
-	int NewDesign = m_aClients[OrigID].m_CurrentMapDesign;
-
 	m_aClients[ClientID].m_Sevendown = m_aClients[OrigID].m_Sevendown;
 	m_aClients[ClientID].m_Socket = m_aClients[OrigID].m_Socket;
 
@@ -4561,7 +4558,7 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 		LogoutClient(ClientID, "Timeout Protection");
 	}
 
-	m_aClients[ClientID].m_CurrentMapDesign = NewDesign;
+	m_aClients[ClientID].m_CurrentMapDesign = m_aClients[OrigID].m_CurrentMapDesign;
 	m_aClients[ClientID].m_Authed = AUTHED_NO;
 	m_aClients[ClientID].m_DDNetVersion = m_aClients[OrigID].m_DDNetVersion;
 	m_aClients[ClientID].m_GotDDNetVersionPacket = m_aClients[OrigID].m_GotDDNetVersionPacket;
@@ -4576,13 +4573,6 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 	// Never forget: 0.7 really implemented netmsgs for join/leave, means client ids have to be stable across using timeout protection.
 	// When InitPlayer runs it has to assign the same client id as before since local id cant be changed in 0.7
 	GameServer()->OnSetTimedOut(ClientID, OrigID);
-
-	// The client loaded the map of the temporary connection. If that differs from the
-	// design of the timed out slot, send the original design so it is restored.
-	if (PrevDesign != NewDesign && m_aClients[ClientID].m_State == CClient::STATE_INGAME)
-	{
-		SendMapDesign(ClientID, PrevDesign);
-	}
 	return true;
 }
 

@@ -2070,20 +2070,105 @@ void CGameContext::OnClientRejoin(int ClientID)
 	SendTuningParams(ClientID, Zone);
 }
 
+static bool GetClientIPString(const NETADDR *pAddr, char *pOut, int OutSize)
+{
+	if (!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+	if (!pAddr || (pAddr->type != NETTYPE_IPV4 && pAddr->type != NETTYPE_IPV6))
+		return false;
+
+	NETADDR Addr = *pAddr;
+	if (Addr.type == NETTYPE_IPV6)
+	{
+		static const unsigned char s_aV4MappedPrefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+		if (mem_comp(Addr.ip, s_aV4MappedPrefix, sizeof(s_aV4MappedPrefix)) == 0)
+		{
+			NETADDR V4;
+			mem_zero(&V4, sizeof(V4));
+			V4.type = NETTYPE_IPV4;
+			mem_copy(V4.ip, &Addr.ip[12], NETADDR_SIZE_IPV4);
+			Addr = V4;
+		}
+	}
+	net_addr_str(&Addr, pOut, OutSize, false);
+	return true;
+}
+
+bool CGameContext::GetMapDesignCacheKey(const NETADDR *pAddr, char *pOut, int OutSize) const
+{
+	if (!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+
+	char aIp[NETADDR_MAXSTRSIZE];
+	if (!GetClientIPString(pAddr, aIp, sizeof(aIp)))
+		return false;
+
+	str_format(pOut, OutSize, "%s\n%s", Server()->GetCurrentMapName(), aIp);
+	return true;
+}
+
+void CGameContext::CacheMapDesign(const NETADDR *pAddr, const char *pMapDesign)
+{
+	if (!pMapDesign || !pMapDesign[0])
+		return;
+
+	char aKey[512];
+	if (!GetMapDesignCacheKey(pAddr, aKey, sizeof(aKey)))
+		return;
+
+	time_t Now;
+	time(&Now);
+
+	auto It = m_MapDesignCache.find(aKey);
+	if (It == m_MapDesignCache.end() && m_MapDesignCache.size() >= MAX_MAP_DESIGN_CACHE)
+	{
+		auto Oldest = m_MapDesignCache.begin();
+		for (auto Candidate = m_MapDesignCache.begin(); Candidate != m_MapDesignCache.end(); ++Candidate)
+		{
+			if (Candidate->second.m_Timestamp < Oldest->second.m_Timestamp)
+				Oldest = Candidate;
+		}
+		m_MapDesignCache.erase(Oldest);
+		It = m_MapDesignCache.end();
+	}
+
+	SMapDesignCacheEntry &Entry = It == m_MapDesignCache.end() ? m_MapDesignCache[aKey] : It->second;
+	str_copy(Entry.m_aDesign, pMapDesign, sizeof(Entry.m_aDesign));
+	Entry.m_Timestamp = Now;
+}
+
+bool CGameContext::GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize) const
+{
+	if (!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+
+	char aKey[512];
+	if (!GetMapDesignCacheKey(pAddr, aKey, sizeof(aKey)))
+		return false;
+
+	auto It = m_MapDesignCache.find(aKey);
+	if (It == m_MapDesignCache.end() || It->second.m_aDesign[0] == '\0')
+		return false;
+
+	str_copy(pOut, It->second.m_aDesign, OutSize);
+	return true;
+}
+
 void CGameContext::MapDesignChangeDone(int ClientID)
 {
 	if (!m_apPlayers[ClientID])
 		return;
 
-	// remember the actual design per address so rejoining gets it before login
-	if (!m_apPlayers[ClientID]->m_IsDummy && m_apPlayers[ClientID]->GetAccID() >= ACC_START)
+	// remember the actual design per IP so rejoining players get it right away
+	if (!m_apPlayers[ClientID]->m_IsDummy)
 	{
 		NETADDR Addr;
-		memset(&Addr, 0, sizeof(Addr));
+		mem_zero(&Addr, sizeof(Addr));
 		Server()->GetClientAddr(ClientID, &Addr);
-		time_t Now;
-		time(&Now);
-		m_Accounts.CacheDesign(&Addr, Server()->GetMapDesign(ClientID), Now);
+		CacheMapDesign(&Addr, Server()->GetMapDesign(ClientID));
 	}
 
 	// send clear vote options
@@ -2106,9 +2191,9 @@ const char *CGameContext::GetPreferredMapDesign(int ClientID)
 {
 	static char aBuf[64];
 	NETADDR Addr;
-	memset(&Addr, 0, sizeof(Addr));
+	mem_zero(&Addr, sizeof(Addr));
 	Server()->GetClientAddr(ClientID, &Addr);
-	if (m_Accounts.GetCachedDesign(&Addr, aBuf, sizeof(aBuf)))
+	if (GetCachedMapDesign(&Addr, aBuf, sizeof(aBuf)))
 		return aBuf;
 	return 0;
 }

@@ -13,6 +13,7 @@
 
 #include <vector>
 #include <string>
+#include <unordered_map>
 #include "entities/interactive/pickup_drop.h"
 #include "entities/interactive/money.h"
 #include "entities/map/draweditor/drawtile.h"
@@ -562,6 +563,19 @@ private:
 
 	bool m_VoteWillPass;
 	class IScore* m_pScore;
+
+	// last known map design per map and IP, used to apply it immediately on reconnect
+	struct SMapDesignCacheEntry
+	{
+		char m_aDesign[64];
+		time_t m_Timestamp;
+	};
+	std::unordered_map<std::string, SMapDesignCacheEntry> m_MapDesignCache;
+	static constexpr unsigned int MAX_MAP_DESIGN_CACHE = 4096;
+
+	void CacheMapDesign(const NETADDR *pAddr, const char *pMapDesign);
+	bool GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize) const;
+	bool GetMapDesignCacheKey(const NETADDR *pAddr, char *pOut, int OutSize) const;
 
 	//DDRace Console Commands
 

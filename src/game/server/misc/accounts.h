@@ -225,16 +225,6 @@ private:
 	std::vector<SSavedDesignEntry> GetDesignList(int ID);
 	bool TryAccountSystemBan(const NETADDR *pAddr, int Type, int Secs);
 
-	// last known map design per client address, used to pick the design before login
-	struct SDesignCacheEntry
-	{
-		char m_aDesign[64];
-		time_t m_Timestamp;
-	};
-	std::unordered_map<std::string, SDesignCacheEntry, STimeoutCodeStringHash, std::equal_to<>> m_DesignCacheAddr;
-	std::unordered_map<std::string, SDesignCacheEntry, STimeoutCodeStringHash, std::equal_to<>> m_DesignCacheIP;
-	static constexpr unsigned int MAX_DESIGN_CACHE = 1024;
-
 	// money drops
 	void WriteMoneyListFile();
 	void ReadMoneyListFile();
@@ -258,8 +248,6 @@ public:
 	// acc saved design
 	void UpdateDesignList(int ID, const char *pMapDesign);
 	const char *GetCurrentDesignFromList(int ID);
-	void CacheDesign(const NETADDR *pAddr, const char *pMapDesign, time_t Timestamp);
-	bool GetCachedDesign(const NETADDR *pAddr, char *pOut, int OutSize) const;
 
 	const char *GetAccVarName(int VariableID);
 	const char *GetAccVarValue(int ID, int VariableID);
