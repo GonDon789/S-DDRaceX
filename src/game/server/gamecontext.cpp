@@ -2004,8 +2004,6 @@ void CGameContext::OnClientEnter(int ClientID)
 	mem_zero(&m_aLastPlayerInput[ClientID], sizeof(m_aLastPlayerInput[ClientID]));
 	m_aPlayerHasInput[ClientID] = false;
 
-	SendChatTarget(ClientID, "S-DDRaceX Mod. Version: " GAME_VERSION ", based on F-DDrace by fokkonaut");
-	SendChatTarget(ClientID, "for more information, please say '/info'");
 	if (Config()->m_SvWelcome[0] != 0)
 		SendChatTarget(ClientID, Config()->m_SvWelcome);
 	if (Config()->m_SvWelcomeRcon[0] != 0)
