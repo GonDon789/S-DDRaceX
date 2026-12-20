@@ -1112,7 +1112,6 @@ void CCharacter::FireWeapon()
 
 				int Flags = CGameWorld::EFindEntFlag::WALL | CGameWorld::EFindEntFlag::IN_HELICOPTER;
 				if (!Found
-					|| (pAccount->m_PortalRifle && !m_pPlayer->m_aSecurityPin[0])
 					|| (BatteryRequired && !pAccount->m_PortalBattery)
 					|| distance(PortalPos, m_Pos) > Config()->m_SvPortalMaxDistance
 					|| (m_pPlayer->m_pPortal[PORTAL_FIRST] && m_pPlayer->m_pPortal[PORTAL_SECOND])
@@ -5676,8 +5675,6 @@ void CCharacter::UpdateWeaponIndicator()
 	{
 		if (!pAccount->m_PortalRifle && Config()->m_SvPortalRifleAmmo)
 			str_format(aAmmo, sizeof(aAmmo), " [%d]", pAccount->m_PortalBattery);
-		else if (pAccount->m_PortalRifle && !m_pPlayer->m_aSecurityPin[0])
-			str_copy(aAmmo, " [NOT VERIFIED → '/pin']", sizeof(aAmmo));
 	}
 	else if (m_IsPortalBlocker)
 	{

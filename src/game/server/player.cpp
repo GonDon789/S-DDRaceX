@@ -2186,11 +2186,6 @@ void CPlayer::OnLogin(bool ForceDesignLoad, bool AutoLogin)
 		GameServer()->SendChatTarget(m_ClientID, Localize("Set a contact with '/contact' to hide this message and for a free reward."));
 	}
 
-	if (pAccount->m_aSecurityPin[0] == '\0')
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("[WARNING] You did not set security pin yet. Check '/pin' for more information."));
-	}
-
 	if (pAccount->m_Flags&CAccounts::ACCFLAG_ZOOMCURSOR)
 		m_ZoomCursor = true;
 	if (pAccount->m_Flags&CAccounts::ACCFLAG_PLOTSPAWN)

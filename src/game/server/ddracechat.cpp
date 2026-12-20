@@ -1635,8 +1635,6 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 
 	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Successfully registered an account, you can login now"));
 	dbg_msg("acc", "account created, file '%s/%s.acc'", pSelf->Config()->m_SvAccFilePath, aUsername);
-
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Set a security pin to avoid account stealing. For more info, say '/pin'"));
 }
 
 void CGameContext::ConLogin(IConsole::IResult * pResult, void * pUserData)
@@ -1726,12 +1724,6 @@ void CGameContext::ConChangePassword(IConsole::IResult* pResult, void* pUserData
 		return;
 	}
 
-	if (pSelf->m_Accounts.Get(ID).m_aSecurityPin[0] && !pPlayer->m_aSecurityPin[0])
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not verified, please enter your security pin using '/pin'"));
-		return;
-	}
-
 	if (pSelf->m_Accounts.CheckPassword(ID, pResult->GetString(0)))
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Wrong password"));
@@ -1774,12 +1766,6 @@ void CGameContext::ConContact(IConsole::IResult* pResult, void* pUserData)
 		return;
 	}
 
-	if (pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_aSecurityPin[0] && !pPlayer->m_aSecurityPin[0])
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not verified, please enter your security pin using '/pin'"));
-		return;
-	}
-
 	const char *pContact = pResult->GetString(0);
 	if (!pContact || !pContact[0])
 	{
@@ -1804,66 +1790,7 @@ void CGameContext::ConPin(IConsole::IResult* pResult, void* pUserData)
 	if (!pPlayer)
 		return;
 
-	if (pSelf->m_Accounts.IsAccountSystemBanned(pResult->m_ClientID, true))
-		return;
-
-	if (!pSelf->Config()->m_SvAccounts)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Accounts are not supported on this server"));
-		return;
-	}
-
-	if (pPlayer->GetAccID() < ACC_START)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
-		return;
-	}
-
-	if (!pResult->NumArguments())
-	{
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), "~~~ %s ~~~", pPlayer->Localize("SECURITY PIN"));
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You should set a security pin to avoid account stealing. The pin itself has to be a 4-digit long number code."));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("This pin will be required to change your contact information or your password."));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("If your account is not secured yet, you can set a pin with '/pin <new-pin>'."));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("If you want to change your pin, you first need to verify using '/pin <account-pin>'."));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("After verifying, you can set a new pin with '/pin <new-pin>'."));
-		return;
-	}
-
-	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
-
-	const char *pNewPin = pResult->GetString(0);
-	if (str_length(pNewPin) != 4 || str_is_number(pNewPin) != 0)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You have to enter a 4-digit number"));
-		return;
-	}
-
-	if (pAccount->m_aSecurityPin[0] == 0)
-	{
-		str_copy(pAccount->m_aSecurityPin, pNewPin, sizeof(pAccount->m_aSecurityPin));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Successfully set the security pin"));
-	}
-	else if (pPlayer->m_aSecurityPin[0] == 0)
-	{
-		if (pAccount->m_aSecurityPin[0] && str_comp(pAccount->m_aSecurityPin, pNewPin) != 0)
-		{
-			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Verification failed"));
-			pSelf->m_Accounts.ProcessAccountSystemBan(pResult->m_ClientID, CAccounts::ACC_SYS_PIN);
-			return;
-		}
-
-		str_copy(pPlayer->m_aSecurityPin, pNewPin, sizeof(pPlayer->m_aSecurityPin));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Verification successful"));
-	}
-	else
-	{
-		str_copy(pAccount->m_aSecurityPin, pNewPin, sizeof(pAccount->m_aSecurityPin));
-		str_copy(pPlayer->m_aSecurityPin, pNewPin, sizeof(pPlayer->m_aSecurityPin));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Successfully changed the security pin"));
-	}
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Security pins are disabled on this server"));
 }
 
 void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)

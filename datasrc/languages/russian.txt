@@ -2219,3 +2219,6 @@ No weapon fix (only for clients without patch)
 
 [-] '%s' (%s)
 == [-] '%s' (%s)
+
+Security pins are disabled on this server
+== Пин-коды безопасности отключены на этом сервере
