@@ -158,7 +158,7 @@ class CVotingMenu
 	};
 	void DoLineText(int Page, int *pNumOptions, const char *pDescription, int BulletPoint = BULLET_NONE);
 	void DoLineTextSubheader(int Page, int *pNumOptions, const char *pDescription);
-	bool DoLineCollapse(int Page, int *pNumOptions, const char *pDescription, bool ShowContent, int NumEntries);
+	bool DoLineCollapse(int Page, int *pNumOptions, const char *pDescription, bool ShowContent, int NumEntries, bool CanCollapse = true);
 	int m_NumCollapseEntries;
 
 public:

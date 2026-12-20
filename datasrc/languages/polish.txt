@@ -1865,107 +1865,107 @@ Load recent design?
 == Załadować poprzedni styl?
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == Pᴏszᴜᴋɪᴡᴀɴɪ Gʀᴀᴄᴢᴇ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == Iɴғᴏʀᴍᴀᴄᴊᴇ ᴏ Kᴏɴᴄɪᴇ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == Sᴛᴀᴛʏsᴛʏᴋɪ Kᴏɴᴛᴀ
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == Dzɪᴀłᴋᴀ
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == Gʟᴏsʏ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == Kᴏɴᴛᴏ
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == Iɴɴᴇ
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == Pʀᴢᴇᴅᴍɪᴏᴛʏ Kᴏʟᴇᴋᴄᴊᴏɴᴇʀsᴋɪᴇ
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == Oᴘᴄᴊᴇ
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == Pʀᴏᴊᴇᴋᴛʏ
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == Mɪɴɪɢʀʏ
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == Tʀʏʙ Pᴜɴᴋᴛᴏᴡʏ
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == Oᴘᴄᴊᴇ
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == Pᴏszᴜкɪᴡᴀɴɪ Gʀᴀᴄzᴇ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == Iɴғᴏʀᴍᴀᴄᴊᴇ ᴏ Kᴏɴᴄɪᴇ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == Sᴛᴀᴛʏsᴛʏᴋɪ Kᴏɴᴛᴀ
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == Dzɪᴀłᴋᴀ
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == Gʟᴏsʏ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == Kᴏɴᴛᴏ
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == Iɴɴᴇ
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == Pʀᴢᴇᴅᴍɪᴏᴛʏ Kᴏʟᴇᴋᴄᴊᴏɴᴇʀsᴋɪᴇ
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == Pʀᴏᴊᴇᴋᴛʏ
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == Mɪɴɪɢʀʏ
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == Tʀʏʙ Pᴜɴᴋᴛᴏᴡʏ
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == Jęᴢʏᴋɪ
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == Dᴏsᴛęᴘɴᴇ Jęᴢʏᴋɪ
 
 Rainbow will make your tee change the color very fast.
@@ -2243,7 +2243,7 @@ No weapon fix (only for clients without patch)
 == 
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == 
 
 Please enter the tile index into the chat (0-255)

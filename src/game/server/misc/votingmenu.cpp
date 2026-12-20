@@ -16,10 +16,10 @@ IServer *CVotingMenu::Server() const { return GameServer()->Server(); }
 // Not a normal space: https://www.cogsci.ed.ac.uk/~richard/utf-8.cgi?input=%E2%80%8A&mode=char
 static const char *PLACEHOLDER_DESC = " ";
 // Acc
-static const char *COLLAPSE_HEADER_WANTED_PLAYERS = Localizable("Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs", "vote-header");
-static const char *COLLAPSE_HEADER_ACC_INFO = Localizable("Aᴄᴄᴏᴜɴᴛ Iɴғᴏ", "vote-header");
-static const char *COLLAPSE_HEADER_ACC_STATS = Localizable("Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs", "vote-header");
-static const char *COLLAPSE_HEADER_PLOT_INFO = Localizable("Pʟᴏᴛ", "vote-header");
+static const char *COLLAPSE_HEADER_WANTED_PLAYERS = Localizable("Wanted Players", "vote-header");
+static const char *COLLAPSE_HEADER_ACC_INFO = Localizable("Account Info", "vote-header");
+static const char *COLLAPSE_HEADER_ACC_STATS = Localizable("Account Stats", "vote-header");
+static const char *COLLAPSE_HEADER_PLOT_INFO = Localizable("Plot", "vote-header");
 // Wanted // careful when adding another "Page", it has to differ somehow
 static const char *ACC_WANTED_PLAYERS_PAGE = Localizable("Page");
 // Acc Misc
@@ -67,10 +67,10 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 		Reset(i);
 	}
 
-	str_copy(m_aPages[PAGE_VOTES].m_aName, Localizable("Vᴏᴛᴇs", "vote-header"), sizeof(m_aPages[PAGE_VOTES].m_aName));
-	str_copy(m_aPages[PAGE_ACCOUNT].m_aName, Localizable("Aᴄᴄᴏᴜɴᴛ", "vote-header"), sizeof(m_aPages[PAGE_ACCOUNT].m_aName));
-	str_copy(m_aPages[PAGE_MISCELLANEOUS].m_aName, Localizable("Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs", "vote-header"), sizeof(m_aPages[PAGE_MISCELLANEOUS].m_aName));
-	str_copy(m_aPages[PAGE_LANGUAGES].m_aName, Localizable("Lᴀɴɢᴜᴀɢᴇs", "vote-header"), sizeof(m_aPages[PAGE_LANGUAGES].m_aName));
+	str_copy(m_aPages[PAGE_VOTES].m_aName, Localizable("Votes", "vote-header"), sizeof(m_aPages[PAGE_VOTES].m_aName));
+	str_copy(m_aPages[PAGE_ACCOUNT].m_aName, Localizable("Account", "vote-header"), sizeof(m_aPages[PAGE_ACCOUNT].m_aName));
+	str_copy(m_aPages[PAGE_MISCELLANEOUS].m_aName, Localizable("Miscellaneous", "vote-header"), sizeof(m_aPages[PAGE_MISCELLANEOUS].m_aName));
+	str_copy(m_aPages[PAGE_LANGUAGES].m_aName, Localizable("Languages", "vote-header"), sizeof(m_aPages[PAGE_LANGUAGES].m_aName));
 
 	for (int i = 0; i < NUM_PAGE_MAX_VOTES; i++)
 		m_aaTempDesc[i][0] = 0;
@@ -283,14 +283,6 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 			return true;
 		}
 		// Acc info and stats are always shown and cannot be collapsed
-		if (IsOptionWithSuffix(pDesc, ACC_WANTED_PLAYERS_PAGE))
-		{
-			if (Reason > 0 && Reason <= GetNumWantedPages())
-				m_aClients[ClientID].m_WantedPlayersPage = Reason - 1;
-			else
-				GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Please specify the page using the reason field"));
-			return true;
-		}
 		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_PLOT_INFO))
 		{
 			m_aClients[ClientID].m_ShowPlotInfo = !m_aClients[ClientID].m_ShowPlotInfo;
@@ -621,7 +613,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 
 	bool ShowEuros = GameServer()->Config()->m_SvEuroMode || pAccount->m_Euros > 0;
 	bool ShowPortalDate = GameServer()->Config()->m_SvPortalRifleShop || pAccount->m_PortalRifle;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros + (int)ShowPortalDate))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros + (int)ShowPortalDate, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Account Name"), pAccount->m_Username);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -679,7 +671,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 
 	int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
 	bool BankEnabled = GameServer()->Config()->m_SvMoneyBankMode != 0;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)BankEnabled))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)BankEnabled, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -716,13 +708,13 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Police"), pAccount->m_PoliceLevel);
 		DoLineText(Page, pNumOptions, aBuf);
 
-		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Cᴏʟʟᴇᴄᴛᴀʙʟᴇs", "vote-header"));
+		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Collectables", "vote-header"));
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Taser battery"), pAccount->m_TaserBattery);
 		DoLineText(Page, pNumOptions, aBuf);
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Portal Battery"), pAccount->m_PortalBattery);
 		DoLineText(Page, pNumOptions, aBuf);
 
-		DoLineTextSubheader(Page, pNumOptions, "Bʟᴏᴄᴋ");
+		DoLineTextSubheader(Page, pNumOptions, "Block");
 		str_format(aBuf, sizeof(aBuf), "%s: %d", pPlayer->Localize("Points"), pAccount->m_BlockPoints);
 		DoLineText(Page, pNumOptions, aBuf);
 		str_format(aBuf, sizeof(aBuf), "%s: %d", pPlayer->Localize("Kills"), pAccount->m_Kills);
@@ -763,7 +755,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	}
 
 	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Oᴘᴛɪᴏɴs", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Options", "vote-header"));
 	DoLineToggleOption(Page, pNumOptions, ACC_MISC_SILENTFARM, pPlayer->m_SilentFarm);
 	if (pAccount->m_Ninjajetpack)
 	{
@@ -773,7 +765,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	if (pAccount->m_VIP)
 	{
 		DoLineSeperator(Page, pNumOptions);
-		DoLineTextSubheader(Page, pNumOptions, pAccount->m_VIP == VIP_PLUS ? "ᴠɪᴘ+" : "ᴠɪᴘ");
+		DoLineTextSubheader(Page, pNumOptions, pAccount->m_VIP == VIP_PLUS ? "VIP+" : "VIP");
 		DoLineToggleOption(Page, pNumOptions, ACC_VIP_RAINBOW, (pChr && pChr->m_Rainbow) || pPlayer->m_InfRainbow);
 		if (pAccount->m_VIP == VIP_PLUS)
 		{
@@ -802,7 +794,7 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
 
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Oᴘᴛɪᴏɴs", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Options", "vote-header"));
 	DoLineToggleOption(Page, pNumOptions, MISC_HIDEDRAWINGS, pPlayer->m_HideDrawings);
 	DoLineToggleOption(Page, pNumOptions, MISC_WEAPONINDICATOR, pPlayer->m_WeaponIndicator);
 	DoLineToggleOption(Page, pNumOptions, MISC_ZOOMCURSOR, pPlayer->m_ZoomCursor);
@@ -827,7 +819,7 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 	if (vpDesigns.size() > 1)
 	{
 		DoLineSeperator(Page, pNumOptions);
-		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Dᴇsɪɢɴs", "vote-header"));
+		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Designs", "vote-header"));
 		// I have no idea what happens when a design has the same name as another vote, but it'll probably take the first and it'll be bugged out. try to avoid that xd
 		const char *pOwnDesign = Server()->GetMapDesign(ClientID);
 		for (unsigned int i = 0; i < vpDesigns.size(); i++)
@@ -838,7 +830,7 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 	}
 
 	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Mɪɴɪɢᴀᴍᴇs", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Minigames", "vote-header"));
 	for (int i = -1; i < NUM_MINIGAMES; i++)
 	{
 		if (i != -1 && GameServer()->m_aMinigameDisabled[i])
@@ -849,7 +841,7 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 	}
 
 	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Sᴄᴏʀᴇ Mᴏᴅᴇ", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Score Mode", "vote-header"));
 	for (int i = 0; i < NUM_SCORE_MODES; i++)
 	{
 		if (i == SCORE_BONUS && !GameServer()->Config()->m_SvAllowBonusScoreMode)
@@ -859,7 +851,7 @@ void CVotingMenu::DoPageMiscellaneous(int ClientID, int *pNumOptions)
 	}
 
 	DoLineSeperator(Page, pNumOptions);
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Tᴇᴄʜɴɪᴄᴀʟ", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Technical", "vote-header"));
 	DoLineToggleOption(Page, pNumOptions, MISC_ANTIPING, pPlayer->AntiPing());
 	DoLineToggleOption(Page, pNumOptions, MISC_HIGHBANDWIDTH, Server()->GetHighBandwidth(ClientID));
 	if (GameServer()->Config()->m_SvDisconnectSaveTees)
@@ -874,7 +866,7 @@ void CVotingMenu::DoPageLanguages(int ClientID, int *pNumOptions)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	int Page = GetPage(ClientID);
 
-	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs", "vote-header"));
+	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Available Languages", "vote-header"));
 	const char *pOwnLanguage = g_Localization.GetLanguageString(pPlayer->m_Language);
 	for (unsigned int i = 0; i < g_Localization.Languages().size(); i++)
 	{
@@ -1227,11 +1219,11 @@ void CVotingMenu::DoLineText(int Page, int *pNumOptions, const char *pDescriptio
 	ADDLINE_PREFIX(Localize(pDescription, m_TempLanguage), pPrefix);
 }
 
-bool CVotingMenu::DoLineCollapse(int Page, int *pNumOptions, const char *pDescription, bool ShowContent, int NumEntries)
+bool CVotingMenu::DoLineCollapse(int Page, int *pNumOptions, const char *pDescription, bool ShowContent, int NumEntries, bool CanCollapse)
 {
 	char aBuf[VOTE_DESC_LENGTH];
 	const char *pPrefix = ShowContent ? "╭─" : ">";
-	const char *pSuffix = ShowContent ? "[‒]" : "[+]";
+	const char *pSuffix = CanCollapse ? (ShowContent ? "[‒]" : "[+]") : "";
 	int PrefixLength = str_length(pPrefix);
 	int DescLength = str_length(pDescription);
 	int SuffixLength = str_length(pSuffix);

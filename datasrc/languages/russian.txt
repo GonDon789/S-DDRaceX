@@ -1869,59 +1869,59 @@ You can jump %d times
 == ~ Т А В Е Р Н А ~
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == Опции
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == Разыскиваемые
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == Инфо об аккаунте
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == Статистика аккаунта
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == Участок
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == Голоса
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == Аккаунт
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == Прочее
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == Коллекции
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == Дизайны
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == Миниигры
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == Режим очков
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == Языки
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == Доступные языки
 
 Rainbow will make your tee change the color very fast.
@@ -2148,7 +2148,7 @@ Save player session
 == Сохранять сессию игрока
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == Техническое
 
 [WARNING] Place this tile from switch layer

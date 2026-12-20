@@ -1329,19 +1329,19 @@ Everyone in your locked team was killed because '%s' died.
 == 由于 '%s' 死亡，你锁定队伍的所有人都被杀死了。
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == 通缉玩家
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == 账户信息
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == 账户统计
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == 地块
 
 Silent Farm
@@ -1414,19 +1414,19 @@ Local Chat
 == 本地聊天
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == 投票
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == 账户
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == 杂项
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == 语言
 
 Please specify the page using the reason field
@@ -1451,7 +1451,7 @@ Use '/login' to see more information about your account.
 == 使用 '/login' 查看账户更多信息。
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == 收藏
 
 Rented until
@@ -1464,23 +1464,23 @@ Destroy Seconds
 == 摧毁秒数
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == 选项
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == 设计
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == 小游戏
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == 计分模式
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == 可用语言
 
 You can't close your door because the police destroyed it
@@ -2196,7 +2196,7 @@ No weapon fix (only for clients without patch)
 == 
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == 
 
 Please enter the tile index into the chat (0-255)

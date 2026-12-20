@@ -1866,59 +1866,59 @@ You can jump %d times
 == ~ M E Y H A N E ~
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == Sᴇçᴇɴᴇᴋʟᴇʀ
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == Aʀᴀɴᴀɴ Oʏᴜɴᴄᴜʟᴀʀ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == Hᴇsᴀᴘ Bɪʟɢɪsɪ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == Hᴇsᴀᴘ İsᴛᴀᴛɪsᴛɪᴋʟᴇʀɪ
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == Pʟᴏᴛ
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == Oʏʟᴀʀ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == Hᴇsᴀᴘ
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == Dɪğᴇʀ
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == Tᴏᴘʟᴀɴᴀʙɪʟɪʀʟᴇʀ
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == Tᴀsᴀʀıᴍʟᴀʀ
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == Mɪɴɪ Oʏᴜɴʟᴀʀ
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == Sᴋᴏʀ Mᴏᴅᴜ
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == Dɪʟʟᴇʀ
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == Mᴇᴠᴄᴜᴛ ᴅɪʟʟᴇʀ
 
 Rainbow will make your tee change the color very fast.
@@ -2196,7 +2196,7 @@ No weapon fix (only for clients without patch)
 == 
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == 
 
 Please enter the tile index into the chat (0-255)

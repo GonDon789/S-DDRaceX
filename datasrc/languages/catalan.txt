@@ -2009,19 +2009,19 @@ Plot %d Door Health [%d/%d]
 == 
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == 
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == 
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == 
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == 
 
 Silent Farm
@@ -2106,19 +2106,19 @@ No weapon fix (only for clients without patch)
 == 
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == 
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == 
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == 
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == 
 
 Please specify the page using the reason field
@@ -2143,7 +2143,7 @@ Use '/login' to see more information about your account.
 == 
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == 
 
 Door Health
@@ -2153,27 +2153,27 @@ Destroy Seconds
 == 
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == 
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == 
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == 
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == 
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == 
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == 
 
 Objects

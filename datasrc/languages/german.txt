@@ -1866,59 +1866,59 @@ You can jump %d times
 == ~ T A V E R N E ~
 
 {vote-header}
-Oᴘᴛɪᴏɴs
+Options
 == Oᴘᴛɪᴏɴᴇɴ
 
 {vote-header}
-Wᴀɴᴛᴇᴅ Pʟᴀʏᴇʀs
+Wanted Players
 == Gᴇsᴜᴄʜᴛᴇ Sᴘɪᴇʟᴇʀ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Iɴғᴏ
+Account Info
 == Kᴏɴᴛᴏɪɴғᴏʀᴍᴀᴛɪᴏɴᴇɴ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ Sᴛᴀᴛs
+Account Stats
 == Kᴏɴᴛᴏsᴛᴀᴛɪsᴛɪᴋᴇɴ
 
 {vote-header}
-Pʟᴏᴛ
+Plot
 == Gʀᴜɴᴅsᴛüᴄᴋ
 
 {vote-header}
-Vᴏᴛᴇs
+Votes
 == Aʙsᴛɪᴍᴍᴜɴɢᴇɴ
 
 {vote-header}
-Aᴄᴄᴏᴜɴᴛ
+Account
 == Kᴏɴᴛᴏ
 
 {vote-header}
-Mɪsᴄᴇʟʟᴀɴᴇᴏᴜs
+Miscellaneous
 == Sᴏɴsᴛɪɢᴇs
 
 {vote-header}
-Cᴏʟʟᴇᴄᴛᴀʙʟᴇs
+Collectables
 == Sᴀᴍᴍᴇʟᴏʙᴊᴇᴋᴛᴇ
 
 {vote-header}
-Dᴇsɪɢɴs
+Designs
 == Dᴇsɪɢɴs
 
 {vote-header}
-Mɪɴɪɢᴀᴍᴇs
+Minigames
 == Mɪɴɪsᴘɪᴇʟᴇ
 
 {vote-header}
-Sᴄᴏʀᴇ Mᴏᴅᴇ
+Score Mode
 == Pᴜɴᴋᴛᴇᴍᴏᴅᴜs
 
 {vote-header}
-Lᴀɴɢᴜᴀɢᴇs
+Languages
 == Sᴘʀᴀᴄʜᴇɴ
 
 {vote-header}
-Aᴠᴀɪʟᴀʙʟᴇ Lᴀɴɢᴜᴀɢᴇs
+Available Languages
 == Vᴇʀғᴜ̈ɢʙᴀʀᴇ Sᴘʀᴀᴄʜᴇɴ
 
 Rainbow will make your tee change the color very fast.
@@ -2115,7 +2115,7 @@ High Bandwidth mode
 == Hohe Bandbreite Modus 
 
 {vote-header}
-Tᴇᴄʜɴɪᴄᴀʟ
+Technical
 == Tᴇᴄʜɴɪsᴄʜᴇs
 
 [WARNING] Place this tile from switch layer
