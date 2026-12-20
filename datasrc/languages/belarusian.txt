@@ -2135,8 +2135,11 @@ Grog permille: %.1f‰ / %.1f‰
 You're not logged in.
 == 
 
-Use '/login' to see more information about your account.
-== 
+If you have an account, please use '/login'.
+== Калі ў вас ёсць акаўнт, выкарыстоўвайце '/login'.
+
+Otherwise, create one using '/register'.
+== Інакш стварыце яго з дапамогай '/register'.
 
 {vote-header}
 Collectables

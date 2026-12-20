@@ -2135,8 +2135,11 @@ Grog permille: %.1f‰ / %.1f‰
 You're not logged in.
 == 
 
-Use '/login' to see more information about your account.
-== 
+If you have an account, please use '/login'.
+== アカウントをお持ちの場合は '/login' を使用してください。
+
+Otherwise, create one using '/register'.
+== そうでない場合は '/register' で作成してください。
 
 {vote-header}
 Collectables

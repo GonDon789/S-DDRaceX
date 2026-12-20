@@ -480,7 +480,8 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	if (AccID < ACC_START)
 	{
 		DoLineText(Page, pNumOptions, pPlayer->Localize("You're not logged in."));
-		DoLineText(Page, pNumOptions, pPlayer->Localize("Use '/login' to see more information about your account."));
+		DoLineText(Page, pNumOptions, pPlayer->Localize("If you have an account, please use '/login'."));
+		DoLineText(Page, pNumOptions, pPlayer->Localize("Otherwise, create one using '/register'."));
 		return;
 	}
 
