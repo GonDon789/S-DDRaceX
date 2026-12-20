@@ -2145,7 +2145,7 @@ bool CPlayer::GivePortalBattery(int Amount)
 	return true;
 }
 
-void CPlayer::OnLogin(bool ForceDesignLoad)
+void CPlayer::OnLogin(bool ForceDesignLoad, bool AutoLogin)
 {
 	int AccID = GetAccID();
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
@@ -2159,7 +2159,7 @@ void CPlayer::OnLogin(bool ForceDesignLoad)
 			SetLanguage(g_Localization.GetLanguage(pAccount->m_aLanguage));
 		}
 	}
-	GameServer()->SendChatTarget(m_ClientID, Localize("Successfully logged in"));
+	GameServer()->SendChatTarget(m_ClientID, Localize(AutoLogin ? "You have been automatically logged in" : "Successfully logged in"));
 
 	if (m_VoteQuestionType == CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION)
 	{
@@ -2183,7 +2183,7 @@ void CPlayer::OnLogin(bool ForceDesignLoad)
 	if (pAccount->m_aContact[0] == '\0')
 	{
 		GameServer()->SendChatTarget(m_ClientID, Localize("[WARNING] You did not set a contact, it can be used to recover your password or to get back the account after it got stolen."));
-		GameServer()->SendChatTarget(m_ClientID, Localize("Set a contact with '/contact <option>' to hide this message and for a free XP reward."));
+		GameServer()->SendChatTarget(m_ClientID, Localize("Set a contact with '/contact' to hide this message and for a free reward."));
 	}
 
 	if (pAccount->m_aSecurityPin[0] == '\0')

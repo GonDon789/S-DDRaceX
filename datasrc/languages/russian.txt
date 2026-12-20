@@ -998,11 +998,14 @@ You are now level %d!
 Successfully logged in
 == Успешный вход в систему
 
+You have been automatically logged in
+== Вы были автоматически авторизованы
+
 [WARNING] You did not set a contact, it can be used to recover your password or to get back the account after it got stolen.
 == [ПРЕДУПРЕЖДЕНИЕ] Вы не указали контактные данные, они могут использоваться для восстановления пароля или возврата аккаунта после кражи.
 
-Set a contact with '/contact <option>' to hide this message and for a free XP reward.
-== Установите контакт с помощью '/contact <опция>', чтобы скрыть это сообщение и получить бесплатную награду XP.
+Set a contact with '/contact' to hide this message and for a free reward.
+== Укажите контакт с помощью '/contact', чтобы скрыть это сообщение и получить бесплатную награду.
 
 [WARNING] You did not set security pin yet. Check '/pin' for more information.
 == [ПРЕДУПРЕЖДЕНИЕ] Вы еще не установили пин-код безопасности. Проверьте '/pin' для получения дополнительной информации.

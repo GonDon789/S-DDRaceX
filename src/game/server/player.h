@@ -324,7 +324,7 @@ public:
 	void GiveBlockPoints(int Amount, int Victim);
 	bool GiveTaserBattery(int Amount);
 	bool GivePortalBattery(int Amount);
-	void OnLogin(bool ForceDesignLoad = false);
+	void OnLogin(bool ForceDesignLoad = false, bool AutoLogin = false);
 	void OnLogout();
 	void SetExpireDate(int Item);
 	bool IsExpiredItem(int Item);

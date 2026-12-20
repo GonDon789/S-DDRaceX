@@ -931,7 +931,7 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 		WriteAccountStats(ID);
 	}
 
-	pPlayer->OnLogin(ForceDesignLoad);
+	pPlayer->OnLogin(ForceDesignLoad, !PasswordRequired);
 	return true;
 }
 
