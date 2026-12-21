@@ -399,7 +399,7 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 			const char *pLanguage = g_Localization.GetLanguageString(i);
 			if (!IsOption(pDesc, pLanguage))
 				continue;
-			pPlayer->SetLanguage(i);
+			pPlayer->ChangeLanguage(i);
 			return true;
 		}
 	}

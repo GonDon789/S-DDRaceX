@@ -566,6 +566,8 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 				pSelf->m_Accounts.Login(pResult->m_ClientID, aUsername, "", false, true);
 		}
 	}
+
+	pPlayer->OnTimeoutCodeSet();
 }
 
 void CGameContext::ConSave(IConsole::IResult *pResult, void *pUserData)
@@ -2657,7 +2659,7 @@ void CGameContext::ConLanguage(IConsole::IResult* pResult, void* pUserData)
 		}
 
 		// Update language
-		pPlayer->SetLanguage(Language);
+		pPlayer->ChangeLanguage(Language);
 		return;
 	}
 

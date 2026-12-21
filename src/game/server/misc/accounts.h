@@ -217,6 +217,16 @@ private:
 	void UnindexTimeoutCode(const char *pUsername);
 	bool IsTimeoutCodeExpired(int64 LastUsed) const;
 
+	// language saved by timeout code (keyed by sha256 of the code)
+	struct STimeoutLanguageEntry
+	{
+		char m_aLanguage[32];
+		int64 m_LastUsed;
+	};
+	std::unordered_map<std::string, STimeoutLanguageEntry, STimeoutCodeStringHash, std::equal_to<>> m_TimeoutLanguages;
+	void ReadTimeoutLanguages();
+	void WriteTimeoutLanguages() const;
+
 	bool TryAccountSystemBan(const NETADDR *pAddr, int Type, int Secs);
 
 	// money drops
@@ -235,6 +245,8 @@ public:
 	//account
 	int GetAccIDByUsername(const char *pUsername);
 	bool FindUsernameByTimeoutCode(const char *pCode, char *pOut, int OutSize);
+	bool GetTimeoutLanguage(const char *pCode, char *pOut, int OutSize) const;
+	void SetTimeoutLanguage(const char *pCode, const char *pLanguage);
 	int GetAccount(const char *pUsername);
 	void FreeAccount(int ID);
 	bool IsAccLoggedInThisPort(int ID);

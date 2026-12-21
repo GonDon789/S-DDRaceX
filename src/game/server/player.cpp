@@ -258,6 +258,7 @@ void CPlayer::Reset()
 	m_LockSpecPosUntil = 0;
 	m_Permille = 0;
 	m_Language = g_Localization.GetLanguage(GameServer()->Config()->m_SvDefaultLanguage);
+	m_LanguageExplicit = false;
 
 	m_GotImmunityFlagMessage = false;
 	m_LastHumanTryTick = 0;
@@ -2116,15 +2117,23 @@ void CPlayer::OnLogin(bool AutoLogin)
 {
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
 	// Load language at start, so that login messages get translated aswell
+	int DummyID = Server()->GetDummy(m_ClientID);
+	bool CanSetLanguage = DummyID == -1 || (GameServer()->m_apPlayers[DummyID] && GameServer()->m_apPlayers[DummyID]->GetAccID() < ACC_START);
+	bool LoadedAccountLanguage = false;
 	if (pAccount->m_aLanguage[0] != '\0')
 	{
-		int DummyID = Server()->GetDummy(m_ClientID);
-		if (DummyID == -1 || (GameServer()->m_apPlayers[DummyID] && GameServer()->m_apPlayers[DummyID]->GetAccID() < ACC_START))
+		int Language = g_Localization.GetLanguage(pAccount->m_aLanguage);
+		if (Language != -1 && g_Localization.Languages()[Language].m_Available && CanSetLanguage)
 		{
 			// Only set language when other dummy is not logged in
-			SetLanguage(g_Localization.GetLanguage(pAccount->m_aLanguage));
+			SetLanguage(Language);
+			LoadedAccountLanguage = true;
 		}
 	}
+	if (LoadedAccountLanguage)
+		m_LanguageExplicit = false;
+	else if (!m_LanguageExplicit && CanSetLanguage)
+		ApplyTimeoutCodeLanguage();
 	GameServer()->SendChatTarget(m_ClientID, Localize(AutoLogin ? "You have been automatically logged in" : "Successfully logged in"));
 
 	if (m_VoteQuestionType == CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION)
@@ -2234,7 +2243,13 @@ void CPlayer::OnLogout()
 		pAccount->m_Flags |= CAccounts::ACCFLAG_NOWEAPONFIX;
 	pAccount->m_VoteMenuFlags = GameServer()->m_VotingMenu.GetFlags(m_ClientID);
 
-	str_copy(pAccount->m_aLanguage, g_Localization.GetLanguageFileName(m_Language), sizeof(pAccount->m_aLanguage));
+	if (m_Language >= 0 && m_Language < (int)g_Localization.Languages().size())
+	{
+		const char *pLanguage = g_Localization.GetLanguageFileName(m_Language);
+		str_copy(pAccount->m_aLanguage, pLanguage, sizeof(pAccount->m_aLanguage));
+		if (m_TimeoutCode[0] != '\0')
+			GameServer()->m_Accounts.SetTimeoutLanguage(m_TimeoutCode, pLanguage);
+	}
 
 	GameServer()->StartResendingVotes(m_ClientID, false);
 }
@@ -2306,7 +2321,7 @@ void CPlayer::OnEndVoteQuestion(int Result)
 		int Language = g_Localization.GetLanguageByCode(Server()->GetCountryCode(m_ClientID));
 		if (Result == 1)
 		{
-			SetLanguage(Language);
+			ChangeLanguage(Language);
 		}
 		else if (Result == -1)
 		{
@@ -2821,6 +2836,62 @@ void CPlayer::SetLanguage(int Language, bool Silent, bool UpdateDummy)
 		str_format(aBuf, sizeof(aBuf), Localize("Successfully changed language to %s"), g_Localization.GetLanguageString(m_Language));
 		GameServer()->SendChatTarget(m_ClientID, aBuf);
 	}
+}
+
+void CPlayer::ChangeLanguage(int Language)
+{
+	if (Language < 0 || Language >= (int)g_Localization.Languages().size() || !g_Localization.Languages()[Language].m_Available)
+		return;
+
+	SetLanguage(Language);
+	m_LanguageExplicit = true;
+	if (m_TimeoutCode[0] != '\0' && !m_IsDummy)
+		GameServer()->m_Accounts.SetTimeoutLanguage(m_TimeoutCode, g_Localization.GetLanguageFileName(m_Language));
+}
+
+bool CPlayer::ApplyTimeoutCodeLanguage()
+{
+	if (m_TimeoutCode[0] == '\0' || m_IsDummy)
+		return false;
+
+	char aLanguage[32];
+	if (!GameServer()->m_Accounts.GetTimeoutLanguage(m_TimeoutCode, aLanguage, sizeof(aLanguage)))
+		return false;
+
+	int Language = g_Localization.GetLanguage(aLanguage);
+	if (Language == -1 || !g_Localization.Languages()[Language].m_Available)
+		return false;
+
+	SetLanguage(Language, true);
+	m_LanguageExplicit = false;
+	return true;
+}
+
+void CPlayer::OnTimeoutCodeSet()
+{
+	if (m_TimeoutCode[0] == '\0' || m_IsDummy)
+		return;
+
+	if (m_LanguageExplicit)
+	{
+		if (m_Language >= 0 && m_Language < (int)g_Localization.Languages().size())
+			GameServer()->m_Accounts.SetTimeoutLanguage(m_TimeoutCode, g_Localization.GetLanguageFileName(m_Language));
+		return;
+	}
+
+	CAccounts::AccountInfo &Account = GameServer()->m_Accounts.Get(GetAccID());
+	if (GetAccID() >= ACC_START && Account.m_aLanguage[0] != '\0')
+	{
+		int Language = g_Localization.GetLanguage(Account.m_aLanguage);
+		if (Language != -1 && g_Localization.Languages()[Language].m_Available)
+		{
+			GameServer()->m_Accounts.SetTimeoutLanguage(m_TimeoutCode, g_Localization.GetLanguageFileName(Language));
+			m_LanguageExplicit = false;
+			return;
+		}
+	}
+
+	ApplyTimeoutCodeLanguage();
 }
 
 void CPlayer::UpdateDoubleXpLifes()

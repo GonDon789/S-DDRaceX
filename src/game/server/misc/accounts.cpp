@@ -6,9 +6,49 @@
 #include <game/server/teams.h>
 #include <engine/shared/config.h>
 #include <game/server/gamemodes/DDRace.h>
+#include <base/hash.h>
 #include <fstream>
 #include <unordered_map>
 #include <cstdio>
+
+namespace
+{
+	const int MAX_TIMEOUT_LANGUAGES = 10000;
+
+	bool IsValidTimeoutLanguage(const char *pLanguage)
+	{
+		if(!pLanguage || !pLanguage[0])
+			return false;
+		int Length = str_length(pLanguage);
+		if(Length <= 0 || Length >= 32)
+			return false;
+		for(const char *p = pLanguage; *p; p++)
+		{
+			const bool Valid = (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-';
+			if(!Valid)
+				return false;
+		}
+		return true;
+	}
+
+	bool IsValidTimeoutHash(const char *pHash)
+	{
+		if(!pHash || str_length(pHash) != SHA256_MAXSTRSIZE - 1)
+			return false;
+		for(const char *p = pHash; *p; p++)
+		{
+			const bool Valid = (*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f') || (*p >= 'A' && *p <= 'F');
+			if(!Valid)
+				return false;
+		}
+		return true;
+	}
+
+	void HashTimeoutCode(const char *pCode, char *pOut, size_t OutSize)
+	{
+		sha256_str(sha256(pCode, str_length(pCode)), pOut, OutSize);
+	}
+}
 
 CGameContext *CAccounts::GameServer() const { return m_pGameServer; }
 IServer *CAccounts::Server() const { return GameServer()->Server(); }
@@ -23,9 +63,11 @@ void CAccounts::Init(CGameContext *pGameServer)
 	m_TimeoutCodeIndex.clear();
 	m_TimeoutCodeByUser.clear();
 	m_CachedAccounts.clear();
+	m_TimeoutLanguages.clear();
 	m_TimeoutCodeIndex.reserve(256);
 	m_TimeoutCodeByUser.reserve(256);
 	m_CachedAccounts.reserve(256);
+	ReadTimeoutLanguages();
 
 	AddAccount(); // account id 0 means not logged in, so we add an unused account with id 0
 	LogoutAllAccountsPort(Config()->m_SvPort);
@@ -58,6 +100,7 @@ void CAccounts::WriteData()
 	SaveCurrentTopAccounts();
 	LogoutAllAccounts();
 	WriteMoneyListFile();
+	WriteTimeoutLanguages();
 }
 
 void CAccounts::Tick()
@@ -1051,6 +1094,97 @@ bool CAccounts::FindUsernameByTimeoutCode(const char *pCode, char *pOut, int Out
 
 	str_copy(pOut, CodeIt->second.m_aUsername, OutSize);
 	return true;
+}
+
+void CAccounts::ReadTimeoutLanguages()
+{
+	m_TimeoutLanguages.clear();
+	m_TimeoutLanguages.reserve(256);
+
+	char aPath[IO_MAX_PATH_LENGTH];
+	str_format(aPath, sizeof(aPath), "%s/timeout_languages.txt", Config()->m_SvAccFilePath);
+	FILE *pFile = fopen(aPath, "rb");
+	if(!pFile)
+		return;
+
+	char aLine[256];
+	while(fgets(aLine, sizeof(aLine), pFile))
+	{
+		char aHash[SHA256_MAXSTRSIZE] = "";
+		char aLanguage[32] = "";
+		long long LastUsed = 0;
+		if(sscanf(aLine, "%64s %31s %lld", aHash, aLanguage, &LastUsed) < 2)
+			continue;
+		if(!IsValidTimeoutHash(aHash) || !IsValidTimeoutLanguage(aLanguage))
+			continue;
+
+		STimeoutLanguageEntry Entry;
+		str_copy(Entry.m_aLanguage, aLanguage, sizeof(Entry.m_aLanguage));
+		Entry.m_LastUsed = (int64)LastUsed;
+		m_TimeoutLanguages[aHash] = Entry;
+	}
+	fclose(pFile);
+}
+
+void CAccounts::WriteTimeoutLanguages() const
+{
+	char aPath[IO_MAX_PATH_LENGTH];
+	str_format(aPath, sizeof(aPath), "%s/timeout_languages.txt", Config()->m_SvAccFilePath);
+	FILE *pFile = fopen(aPath, "wb");
+	if(!pFile)
+	{
+		dbg_msg("acc", "failed to write timeout languages file");
+		return;
+	}
+
+	for(const auto &Entry : m_TimeoutLanguages)
+		fprintf(pFile, "%s\t%s\t%lld\n", Entry.first.c_str(), Entry.second.m_aLanguage, (long long)Entry.second.m_LastUsed);
+	fclose(pFile);
+}
+
+bool CAccounts::GetTimeoutLanguage(const char *pCode, char *pOut, int OutSize) const
+{
+	if(!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+	if(!pCode || str_length(pCode) < 8)
+		return false;
+
+	char aHash[SHA256_MAXSTRSIZE];
+	HashTimeoutCode(pCode, aHash, sizeof(aHash));
+	auto EntryIt = m_TimeoutLanguages.find(std::string_view(aHash));
+	if(EntryIt == m_TimeoutLanguages.end())
+		return false;
+
+	str_copy(pOut, EntryIt->second.m_aLanguage, OutSize);
+	return true;
+}
+
+void CAccounts::SetTimeoutLanguage(const char *pCode, const char *pLanguage)
+{
+	if(!pCode || str_length(pCode) < 8 || !IsValidTimeoutLanguage(pLanguage))
+		return;
+
+	char aHash[SHA256_MAXSTRSIZE];
+	HashTimeoutCode(pCode, aHash, sizeof(aHash));
+
+	auto EntryIt = m_TimeoutLanguages.find(std::string_view(aHash));
+	if(EntryIt == m_TimeoutLanguages.end() && (int)m_TimeoutLanguages.size() >= MAX_TIMEOUT_LANGUAGES)
+	{
+		auto OldestIt = m_TimeoutLanguages.begin();
+		for(auto It = m_TimeoutLanguages.begin(); It != m_TimeoutLanguages.end(); ++It)
+		{
+			if(It->second.m_LastUsed < OldestIt->second.m_LastUsed)
+				OldestIt = It;
+		}
+		if(OldestIt != m_TimeoutLanguages.end())
+			m_TimeoutLanguages.erase(OldestIt);
+	}
+
+	STimeoutLanguageEntry &Entry = m_TimeoutLanguages[aHash];
+	str_copy(Entry.m_aLanguage, pLanguage, sizeof(Entry.m_aLanguage));
+	Entry.m_LastUsed = (int64)time(nullptr);
+	WriteTimeoutLanguages();
 }
 
 int CAccounts::GetAccount(const char *pUsername)

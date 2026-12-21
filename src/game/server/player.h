@@ -398,7 +398,11 @@ public:
 	// Language
 	const char *Localize(const char *pText, const char *pContext = ""); // Never change this function name
 	void SetLanguage(int Language, bool Silent = false, bool UpdateDummy = true);
+	void ChangeLanguage(int Language);
+	void OnTimeoutCodeSet();
+	bool ApplyTimeoutCodeLanguage();
 	int m_Language;
+	bool m_LanguageExplicit;
 
 	// Moved to player from character, because jail should keep permille xd
 	int m_Permille;
