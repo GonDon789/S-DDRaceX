@@ -2207,3 +2207,6 @@ Entering index aborted
 
 The entered value is not a valid number
 == 
+
+Rubles
+== Roubles

@@ -2211,3 +2211,6 @@ Preset saving aborted
 
 Preset loading aborted
 == 
+
+Rubles
+== Rubli

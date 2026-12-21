@@ -2207,3 +2207,6 @@ No weapon fix disabled
 
 No weapon fix (only for clients without patch)
 == 
+
+Rubles
+== Rubel

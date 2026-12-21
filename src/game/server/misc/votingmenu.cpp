@@ -523,8 +523,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	}
 
 	bool ShowEuros = GameServer()->Config()->m_SvEuroMode || pAccount->m_Euros > 0;
-	bool ShowPortalDate = GameServer()->Config()->m_SvPortalRifleShop || pAccount->m_PortalRifle;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros + (int)ShowPortalDate, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Account Name"), pAccount->m_Username);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -547,6 +546,9 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
+		str_format(aBuf, sizeof(aBuf), "%s: %lld", pPlayer->Localize("Rubles"), pAccount->m_Rubles);
+		DoLineText(Page, pNumOptions, aBuf);
+
 		if (pAccount->m_VIP)
 		{
 			tmp = pAccount->m_ExpireDateVIP;
@@ -559,21 +561,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
-		if (pAccount->m_PortalRifle)
-		{
-			tmp = pAccount->m_ExpireDatePortalRifle;
-			str_format(aBuf, sizeof(aBuf), "%s: %s %s", pPlayer->Localize("Portal Rifle"), pPlayer->Localize("until", "/account"), GameServer()->GetDate(tmp));
-			DoLineText(Page, pNumOptions, aBuf);
-		}
-		else if (GameServer()->Config()->m_SvPortalRifleShop)
-		{
-			str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Portal Rifle"), pPlayer->Localize("not bought"));
-			DoLineText(Page, pNumOptions, aBuf);
-		}
-
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact);
-		DoLineText(Page, pNumOptions, aBuf);
-		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("E-Mail"), pAccount->m_aEmail);
 		DoLineText(Page, pNumOptions, aBuf);
 
 		// This does not count to NumEntries anymore, s_NumCollapseEntries is 0 by now again. We wanna add a seperator only if this thing is opened
@@ -883,6 +871,7 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 			pStats->m_Acc.m_Kills = pAccount->m_Kills;
 			pStats->m_Acc.m_Deaths = pAccount->m_Deaths;
 			pStats->m_Acc.m_Euros = pAccount->m_Euros;
+			pStats->m_Acc.m_Rubles = pAccount->m_Rubles;
 			str_copy(pStats->m_Acc.m_aContact, pAccount->m_aContact, sizeof(pStats->m_Acc.m_aContact));
 			if (pChr && pChr->m_aLineExp[0] != '\0')
 				Flags |= PREVFLAG_ISPLUSXP;

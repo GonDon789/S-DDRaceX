@@ -104,6 +104,7 @@ class CVotingMenu
 				int m_Kills = 0;
 				int m_Deaths = 0;
 				int m_Euros = 0;
+				int64 m_Rubles = 0;
 				char m_aContact[128] = { 0 };
 			} m_Acc;
 		};
