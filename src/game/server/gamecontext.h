@@ -615,46 +615,23 @@ private:
 	static void ConToCheckTeleporter(IConsole::IResult* pResult, void* pUserData);
 	static void ConTeleport(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConCredits(IConsole::IResult* pResult, void* pUserData);
-	static void ConInfo(IConsole::IResult* pResult, void* pUserData);
 	static void ConRules(IConsole::IResult* pResult, void* pUserData);
-	static void ConHelp(IConsole::IResult* pResult, void* pUserData);
-	static void ConSettings(IConsole::IResult* pResult, void* pUserData);
 	static void ConKill(IConsole::IResult* pResult, void* pUserData);
 	static void ConTogglePause(IConsole::IResult* pResult, void* pUserData);
-	static void ConTogglePauseVoted(IConsole::IResult* pResult, void* pUserData);
 	static void ConToggleSpec(IConsole::IResult* pResult, void* pUserData);
-	static void ConToggleSpecVoted(IConsole::IResult* pResult, void* pUserData);
 	static void ConForcePause(IConsole::IResult* pResult, void* pUserData);
-	static void ConTeamTop5(IConsole::IResult *pResult, void *pUserData);
 	static void ConTop5(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConMapInfo(IConsole::IResult* pResult, void* pUserData);
-	static void ConPractice(IConsole::IResult *pResult, void *pUserData);
 
 	static void ConTimeout(IConsole::IResult *pResult, void *pUserData);
-	static void ConSave(IConsole::IResult* pResult, void* pUserData);
-	static void ConLoad(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConMap(IConsole::IResult *pResult, void *pUserData);
-	static void ConTeamRank(IConsole::IResult* pResult, void* pUserData);
 	static void ConRank(IConsole::IResult* pResult, void* pUserData);
 	static void ConJoinTeam(IConsole::IResult* pResult, void* pUserData);
-	static void ConLockTeam(IConsole::IResult* pResult, void* pUserData);
-	static void ConInviteTeam(IConsole::IResult* pResult, void* pUserData);
-	static void ConMe(IConsole::IResult* pResult, void* pUserData);
 	static void ConWhisper(IConsole::IResult* pResult, void* pUserData);
 	static void ConConverse(IConsole::IResult* pResult, void* pUserData);
 	static void ConSetEyeEmote(IConsole::IResult* pResult, void* pUserData);
 	static void ConEyeEmote(IConsole::IResult* pResult, void* pUserData);
-	static void ConShowOthers(IConsole::IResult* pResult, void* pUserData);
-	static void ConShowAll(IConsole::IResult* pResult, void* pUserData);
-	static void ConSpecTeam(IConsole::IResult* pResult, void* pUserData);
 	static void ConNinjaJetpack(IConsole::IResult* pResult, void* pUserData);
-	static void ConSayTime(IConsole::IResult* pResult, void* pUserData);
-	static void ConSayTimeAll(IConsole::IResult* pResult, void* pUserData);
-	static void ConTime(IConsole::IResult* pResult, void* pUserData);
-	static void ConRescue(IConsole::IResult* pResult, void* pUserData);
 	static void ConProtectedKill(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConVoteMute(IConsole::IResult* pResult, void* pUserData);
@@ -666,19 +643,12 @@ private:
 	static void ConUnmute(IConsole::IResult* pResult, void* pUserData);
 	static void ConMutes(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConList(IConsole::IResult* pResult, void* pUserData);
 	static void ConSetDDRTeam(IConsole::IResult* pResult, void* pUserData);
 	static void ConUninvite(IConsole::IResult* pResult, void* pUserData);
 
 	//chat
 	static void ConScore(IConsole::IResult* pResult, void* pUserData);
-	static void ConWeaponIndicator(IConsole::IResult* pResult, void* pUserData);
-	static void ConZoomCursor(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConHelpToggle(IConsole::IResult* pResult, void* pUserData);
-	static void ConVIPInfo(IConsole::IResult* pResult, void* pUserData);
-	static void ConPoliceInfo(IConsole::IResult* pResult, void* pUserData);
-	static void ConSpawnWeaponsInfo(IConsole::IResult* pResult, void* pUserData);
 	static void ConTaserInfo(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConLogin(IConsole::IResult* pResult, void* pUserData);
@@ -690,65 +660,27 @@ private:
 
 	static void ConPayMoney(IConsole::IResult* pResult, void* pUserData);
 	static void ConMoney(IConsole::IResult* pResult, void* pUserData);
-	static void ConPortal(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConRoom(IConsole::IResult* pResult, void* pUserData);
-	static void ConSpawn(IConsole::IResult* pResult, void* pUserData);
-	static void ConSilentFarm(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConMinigames(IConsole::IResult* pResult, void* pUserData);
 	static void ConLeaveMinigame(IConsole::IResult* pResult, void* pUserData);
-	static void ConJoinBlock(IConsole::IResult* pResult, void* pUserData);
-	static void ConJoinSurvival(IConsole::IResult* pResult, void* pUserData);
-	static void ConJoinBoomFNG(IConsole::IResult* pResult, void* pUserData);
-	static void ConJoinFNG(IConsole::IResult* pResult, void* pUserData);
 	static void Con1VS1(IConsole::IResult* pResult, void* pUserData);
 	static void Con1VS1Money(IConsole::IResult* pResult, void* pUserData);
-	static void ConJoinDurak(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConResumeMoved(IConsole::IResult* pResult, void* pUserData);
-	static void ConMutePlayer(IConsole::IResult* pResult, void* pUserData);
 	static void ConDesign(IConsole::IResult* pResult, void* pUserData);
-	static void ConChatLanguage(IConsole::IResult* pResult, void* pUserData);
 	static void ConLanguage(IConsole::IResult* pResult, void* pUserData);
 	static void ConDiscord(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConStats(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccount(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConTop5Level(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5Points(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5Money(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5Spree(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5PortalBattery(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5PortalBlocker(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5DurakWins(IConsole::IResult* pResult, void* pUserData);
-	static void ConTop5DurakProfit(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConPoliceHelper(IConsole::IResult* pResult, void* pUserData);
-	static void ConWanted(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConRainbowVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConBloodyVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConAtomVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConTrailVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConSpreadGunVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConRotatingBallVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConEpicCircleVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConLovelyVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConRainbowHookVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConRainbowNameVIP(IConsole::IResult* pResult, void* pUserData);
 	static void ConRainbowSpeedVIP(IConsole::IResult* pResult, void* pUserData);
-	static void ConSparkleVIP(IConsole::IResult* pResult, void* pUserData);
 	static void ConShrug(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConPlot(IConsole::IResult* pResult, void* pUserData);
-	static void ConHideDrawings(IConsole::IResult* pResult, void* pUserData);
-	static void ConHideBroadcasts(IConsole::IResult* pResult, void* pUserData);
 	static void ConAntiPing(IConsole::IResult* pResult, void* pUserData);
-	static void ConHighBandwidth(IConsole::IResult* pResult, void* pUserData);
-	static void ConSaveSession(IConsole::IResult* pResult, void* pUserData);
-	static void ConNoWeaponFix(IConsole::IResult* pResult, void* pUserData);
 
 	//rcon
 	static void ConFreezeHammer(IConsole::IResult* pResult, void* pUserData);
