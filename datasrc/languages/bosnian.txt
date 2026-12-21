@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Pretplata
 
-none
+None
 == nema
 
 Load recent design?

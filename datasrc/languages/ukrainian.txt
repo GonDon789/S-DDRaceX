@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Підписка
 
-none
+None
 == немає
 
 Load recent design?

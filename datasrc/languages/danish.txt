@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Abonnement
 
-none
+None
 == ingen
 
 Load recent design?

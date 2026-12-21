@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Abono
 
-none
+None
 == neniu
 
 Load recent design?

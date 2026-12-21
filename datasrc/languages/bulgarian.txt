@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Абонамент
 
-none
+None
 == няма
 
 Load recent design?

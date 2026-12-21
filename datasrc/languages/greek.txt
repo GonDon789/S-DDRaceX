@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Συνδρομή
 
-none
+None
 == καμία
 
 Load recent design?

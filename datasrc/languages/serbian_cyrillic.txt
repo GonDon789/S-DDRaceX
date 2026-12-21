@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Претплата
 
-none
+None
 == нема
 
 Load recent design?

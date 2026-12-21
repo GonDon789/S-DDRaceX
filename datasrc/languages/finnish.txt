@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Tilaus
 
-none
+None
 == ei ole
 
 Load recent design?

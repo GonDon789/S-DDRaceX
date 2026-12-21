@@ -2261,7 +2261,7 @@ Rubles
 Subscription
 == Subskrypcja
 
-none
+None
 == brak
 
 Load recent design?

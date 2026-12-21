@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Abonament
 
-none
+None
 == niciunul
 
 Load recent design?

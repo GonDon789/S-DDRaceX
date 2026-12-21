@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == 訂閱
 
-none
+None
 == 無
 
 Load recent design?

@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Predplatné
 
-none
+None
 == žiadne
 
 Load recent design?

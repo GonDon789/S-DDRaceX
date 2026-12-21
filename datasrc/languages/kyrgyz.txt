@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Жазылуу
 
-none
+None
 == жок
 
 Load recent design?

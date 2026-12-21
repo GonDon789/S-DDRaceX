@@ -558,7 +558,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		}
 		else
 		{
-			str_format(aBuf, sizeof(aBuf), "%s: %s", pSubscription, pPlayer->Localize("none"));
+			str_format(aBuf, sizeof(aBuf), "%s: %s", pSubscription, pPlayer->Localize("None"));
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 

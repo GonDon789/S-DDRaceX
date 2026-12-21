@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == اشتراک
 
-none
+None
 == هیچ
 
 Load recent design?

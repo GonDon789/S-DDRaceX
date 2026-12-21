@@ -2218,7 +2218,7 @@ Rubles
 Subscription
 == Tellimus
 
-none
+None
 == puudub
 
 Load recent design?

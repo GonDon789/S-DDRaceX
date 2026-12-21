@@ -2214,7 +2214,7 @@ Rubles
 Subscription
 == Abonelik
 
-none
+None
 == yok
 
 Load recent design?
