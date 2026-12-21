@@ -6,7 +6,6 @@
 #include <game/server/teams.h>
 #include <engine/shared/config.h>
 #include <game/server/gamemodes/DDRace.h>
-#include <base/hash.h>
 #include <fstream>
 #include <unordered_map>
 #include <cstdio>
@@ -31,22 +30,31 @@ namespace
 		return true;
 	}
 
-	bool IsValidTimeoutHash(const char *pHash)
+	bool IsValidTimeoutCode(const char *pCode)
 	{
-		if(!pHash || str_length(pHash) != SHA256_MAXSTRSIZE - 1)
+		if(!pCode)
 			return false;
-		for(const char *p = pHash; *p; p++)
+		int Length = str_length(pCode);
+		if(Length < 8 || Length >= 64)
+			return false;
+		for(const char *p = pCode; *p; p++)
 		{
-			const bool Valid = (*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f') || (*p >= 'A' && *p <= 'F');
-			if(!Valid)
+			if(*p == '\n' || *p == '\r')
 				return false;
 		}
 		return true;
 	}
 
-	void HashTimeoutCode(const char *pCode, char *pOut, size_t OutSize)
+	bool IsDigits(const char *pStr)
 	{
-		sha256_str(sha256(pCode, str_length(pCode)), pOut, OutSize);
+		if(!pStr || !pStr[0])
+			return false;
+		for(const char *p = pStr; *p; p++)
+		{
+			if(*p < '0' || *p > '9')
+				return false;
+		}
+		return true;
 	}
 }
 
@@ -1110,18 +1118,28 @@ void CAccounts::ReadTimeoutLanguages()
 	char aLine[256];
 	while(fgets(aLine, sizeof(aLine), pFile))
 	{
-		char aHash[SHA256_MAXSTRSIZE] = "";
-		char aLanguage[32] = "";
-		long long LastUsed = 0;
-		if(sscanf(aLine, "%64s %31s %lld", aHash, aLanguage, &LastUsed) < 2)
+		int Length = str_length(aLine);
+		while(Length > 0 && (aLine[Length - 1] == '\n' || aLine[Length - 1] == '\r'))
+			aLine[--Length] = '\0';
+
+		char *pLanguageEnd = strchr(aLine, '\t');
+		if(!pLanguageEnd)
 			continue;
-		if(!IsValidTimeoutHash(aHash) || !IsValidTimeoutLanguage(aLanguage))
+		*pLanguageEnd = '\0';
+		char *pLastUsed = pLanguageEnd + 1;
+		char *pCode = strchr(pLastUsed, '\t');
+		if(!pCode)
+			continue;
+		*pCode = '\0';
+		pCode++;
+
+		if(!IsValidTimeoutLanguage(aLine) || !IsDigits(pLastUsed) || !IsValidTimeoutCode(pCode))
 			continue;
 
 		STimeoutLanguageEntry Entry;
-		str_copy(Entry.m_aLanguage, aLanguage, sizeof(Entry.m_aLanguage));
-		Entry.m_LastUsed = (int64)LastUsed;
-		m_TimeoutLanguages[aHash] = Entry;
+		str_copy(Entry.m_aLanguage, aLine, sizeof(Entry.m_aLanguage));
+		Entry.m_LastUsed = (int64)atoll(pLastUsed);
+		m_TimeoutLanguages[pCode] = Entry;
 	}
 	fclose(pFile);
 }
@@ -1138,7 +1156,7 @@ void CAccounts::WriteTimeoutLanguages() const
 	}
 
 	for(const auto &Entry : m_TimeoutLanguages)
-		fprintf(pFile, "%s\t%s\t%lld\n", Entry.first.c_str(), Entry.second.m_aLanguage, (long long)Entry.second.m_LastUsed);
+		fprintf(pFile, "%s\t%lld\t%s\n", Entry.second.m_aLanguage, (long long)Entry.second.m_LastUsed, Entry.first.c_str());
 	fclose(pFile);
 }
 
@@ -1147,12 +1165,10 @@ bool CAccounts::GetTimeoutLanguage(const char *pCode, char *pOut, int OutSize) c
 	if(!pOut || OutSize <= 0)
 		return false;
 	pOut[0] = '\0';
-	if(!pCode || str_length(pCode) < 8)
+	if(!IsValidTimeoutCode(pCode))
 		return false;
 
-	char aHash[SHA256_MAXSTRSIZE];
-	HashTimeoutCode(pCode, aHash, sizeof(aHash));
-	auto EntryIt = m_TimeoutLanguages.find(std::string_view(aHash));
+	auto EntryIt = m_TimeoutLanguages.find(std::string_view(pCode));
 	if(EntryIt == m_TimeoutLanguages.end())
 		return false;
 
@@ -1162,13 +1178,10 @@ bool CAccounts::GetTimeoutLanguage(const char *pCode, char *pOut, int OutSize) c
 
 void CAccounts::SetTimeoutLanguage(const char *pCode, const char *pLanguage)
 {
-	if(!pCode || str_length(pCode) < 8 || !IsValidTimeoutLanguage(pLanguage))
+	if(!IsValidTimeoutCode(pCode) || !IsValidTimeoutLanguage(pLanguage))
 		return;
 
-	char aHash[SHA256_MAXSTRSIZE];
-	HashTimeoutCode(pCode, aHash, sizeof(aHash));
-
-	auto EntryIt = m_TimeoutLanguages.find(std::string_view(aHash));
+	auto EntryIt = m_TimeoutLanguages.find(std::string_view(pCode));
 	if(EntryIt == m_TimeoutLanguages.end() && (int)m_TimeoutLanguages.size() >= MAX_TIMEOUT_LANGUAGES)
 	{
 		auto OldestIt = m_TimeoutLanguages.begin();
@@ -1181,7 +1194,7 @@ void CAccounts::SetTimeoutLanguage(const char *pCode, const char *pLanguage)
 			m_TimeoutLanguages.erase(OldestIt);
 	}
 
-	STimeoutLanguageEntry &Entry = m_TimeoutLanguages[aHash];
+	STimeoutLanguageEntry &Entry = m_TimeoutLanguages[std::string(pCode)];
 	str_copy(Entry.m_aLanguage, pLanguage, sizeof(Entry.m_aLanguage));
 	Entry.m_LastUsed = (int64)time(nullptr);
 	WriteTimeoutLanguages();
