@@ -174,7 +174,7 @@ Level
 == （未登录）
 
 Bank
-== 银行
+== Money
 
 Wallet
 == 钱包

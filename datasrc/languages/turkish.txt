@@ -87,7 +87,7 @@ Level
 == (giriş yapılmadı)
 
 Bank
-== Banka
+== Money
 
 Wallet
 == Cüzdan

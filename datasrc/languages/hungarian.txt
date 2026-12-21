@@ -178,7 +178,7 @@ Level
 == 
 
 Bank
-== 
+== Money
 
 Wallet
 == 

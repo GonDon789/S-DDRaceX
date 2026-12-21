@@ -84,7 +84,7 @@ Level
 == (non connecté)
 
 Bank
-== Banque
+== Money
 
 Wallet
 == Portefeuille

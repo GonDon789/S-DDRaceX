@@ -87,7 +87,7 @@ Level
 == (niezalogowany)
 
 Bank
-== Bank
+== Money
 
 Wallet
 == Portfel
