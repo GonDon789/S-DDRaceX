@@ -207,9 +207,10 @@ vec2 CArenas::GetSpawnPos(int ClientID)
 
 bool CArenas::CanPayStake(int ClientID, int64 Stake)
 {
+	if (Stake <= 0)
+		return true;
 	int AccID = GameServer()->m_apPlayers[ClientID]->GetAccID();
-	int64 Money = AccID >= ACC_START ? GameServer()->m_Accounts.Get(AccID).m_Money : GameServer()->m_apPlayers[ClientID]->GetWalletMoney();
-	return Money >= Stake;
+	return AccID >= ACC_START && GameServer()->m_Accounts.Get(AccID).m_Money >= Stake;
 }
 
 bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 Stake, int ScoreLimit)
@@ -686,8 +687,8 @@ bool CArenas::AcceptFight(int Creator, int ClientID, int64 Stake)
 			return true; // dont process further
 		}
 
-		GameServer()->m_apPlayers[ClientID]->BankOrWalletTransaction(-Stake, "collected 1vs1 stake");
-		GameServer()->m_apPlayers[Creator]->BankOrWalletTransaction(-Stake, "collected 1vs1 stake");
+		GameServer()->m_apPlayers[ClientID]->BankTransaction(-Stake, "collected 1vs1 stake");
+		GameServer()->m_apPlayers[Creator]->BankTransaction(-Stake, "collected 1vs1 stake");
 	}
 
 	pFight->m_aParticipants[OwnSlot].m_Status = PARTICIPANT_ACCEPTED;
@@ -907,7 +908,7 @@ void CArenas::ProcessPlayerWin(int ClientID, int64 Stake)
 		return;
 
 	char aBuf[128];
-	GameServer()->m_apPlayers[ClientID]->BankOrWalletTransaction(Earnings, "won 1vs1 round");
+	GameServer()->m_apPlayers[ClientID]->BankTransaction(Earnings, "won 1vs1 round");
 	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[ClientID]->Localize("You won this 1vs1 round! Your earnings: +%lld money."), Earnings);
 	GameServer()->SendChatTarget(ClientID, aBuf);
 }
@@ -975,8 +976,8 @@ void CArenas::OnPlayerLeave(int ClientID, bool Disconnect, bool Shutdown)
 			else
 			{
 				// otherwise, no point or shutdown, give back stake
-				GameServer()->m_apPlayers[ClientID]->BankOrWalletTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
-				GameServer()->m_apPlayers[OtherID]->BankOrWalletTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
+				GameServer()->m_apPlayers[ClientID]->BankTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
+				GameServer()->m_apPlayers[OtherID]->BankTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
 			}
 		}
 

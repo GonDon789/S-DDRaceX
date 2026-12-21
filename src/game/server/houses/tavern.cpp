@@ -25,16 +25,21 @@ const char *CTavern::GetEndMessage(int ClientID)
 void CTavern::OnSuccess(int ClientID)
 {
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You are not logged in"));
+		return;
+	}
 	int GrogPrice = GameServer()->Config()->m_SvGrogPrice;
 	if (pPlayer->GetUsableMoney() < GrogPrice)
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize(GameServer()->Config()->m_SvMoneyBankMode == 2 ? "You don't have enough money" : "You don't have enough money in your wallet to buy a grog."));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You don't have enough money"));
 		return;
 	}
 
 	if (pPlayer->GetCharacter() && pPlayer->GetCharacter()->AddGrog())
 	{
-		pPlayer->WalletTransaction(-GrogPrice, "bought grog");
+		pPlayer->BankTransaction(-GrogPrice, "bought grog");
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You bought one grog"));
 	}
 }

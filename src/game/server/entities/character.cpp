@@ -3186,9 +3186,7 @@ void CCharacter::HandleTiles(int Index)
 				}
 
 				// give money and xp
-				const int BankMode = Config()->m_SvMoneyBankMode;
-				const bool BankOnly = m_pPlayer->GetAccID() >= ACC_START;
-				m_pPlayer->WalletTransaction(Money);
+				m_pPlayer->BankTransaction(Money, "from moneytile");
 				m_pPlayer->GiveXP(XP);
 
 				// broadcast
@@ -3208,8 +3206,7 @@ void CCharacter::HandleTiles(int Index)
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld]%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level), aPlusXP);
 
 				str_format(aPolice, sizeof(aPolice), " +%dpolice", pAccount->m_PoliceLevel);
-				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", BankMode == 2 && BankOnly ? m_pPlayer->Localize("Bank") : m_pPlayer->Localize("Wallet"),
-					BankOnly && BankMode != 1 ? pAccount->m_Money : m_pPlayer->GetWalletMoney(),
+				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
 					TileMoney, (PoliceMoneyTile && pAccount->m_PoliceLevel) ? aPolice : "", pAccount->m_VIP ? " +2vip" : "", m_pPlayer->m_Permille ? " +1grog" : "");
 
 				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)
@@ -3269,7 +3266,7 @@ void CCharacter::HandleTiles(int Index)
 			}
 			else if (m_pPlayer->m_LastMoneyXPBomb < Server()->Tick() - Server()->TickSpeed() * Config()->m_SvMoneyXpBombDelay)
 			{
-				m_pPlayer->WalletTransaction(500, "from money-xp bomb");
+				m_pPlayer->BankTransaction(500, "from money-xp bomb");
 				m_pPlayer->GiveXP(2500, "+500 money (from money-xp bomb)");
 
 				m_GotMoneyXPBomb = true;
@@ -5277,7 +5274,7 @@ bool CCharacter::AddGrog()
 
 void CCharacter::DropMoney(int64 Amount, int Dir, bool GlobalPickupDelay, bool OnDeath)
 {
-	if (Amount <= 0 || Amount > m_pPlayer->GetUsableMoney() || GameServer()->Durak()->OnDropMoney(m_pPlayer->GetCID(), Amount, OnDeath))
+	if (Amount <= 0 || m_pPlayer->GetAccID() < ACC_START || Amount > m_pPlayer->GetUsableMoney() || GameServer()->Durak()->OnDropMoney(m_pPlayer->GetCID(), Amount, OnDeath))
 		return;
 
 	if (Dir == -3)
@@ -5285,7 +5282,7 @@ void CCharacter::DropMoney(int64 Amount, int Dir, bool GlobalPickupDelay, bool O
 	else
 		Dir = ((rand() % 50 - 25 + 1) * 0.1); // in a range of -2.5 to +2.5
 	new CMoney(GameWorld(), m_Pos, Amount, m_pPlayer->GetCID(), Dir, GlobalPickupDelay);
-	m_pPlayer->WalletTransaction(-Amount, "dropped");
+	m_pPlayer->BankTransaction(-Amount, "dropped");
 
 	char aBuf[64];
 	str_format(aBuf, sizeof(aBuf), "-%lld", Amount);
@@ -5421,10 +5418,7 @@ void CCharacter::DropLoot(int Weapon)
 	if (!ZombieHit && (!Config()->m_SvDropsOnDeath || m_pPlayer->m_Minigame == MINIGAME_1VS1))
 		return;
 
-	// Drop money even if killed by the game, e.g. team change, but never when leaving a minigame (joining and being frozen drops too)
-	if ((Weapon != WEAPON_MINIGAME_CHANGE || m_pPlayer->m_RequestedMinigame != MINIGAME_NONE) && m_FreezeTime && Config()->m_SvMoneyDrop)
-		DropMoney(m_pPlayer->GetWalletMoney(), -3, ZombieHit, true);
-
+	// Automatic money drops on death are disabled
 	if (Weapon == WEAPON_GAME || Weapon == WEAPON_MINIGAME_CHANGE)
 		return;
 
@@ -5913,7 +5907,7 @@ bool CCharacter::TrySafelyRedirectClientImpl(int Port)
 
 	// We need the port here so it gets saved aswell. If saving didn't work, we reset it
 	m_RedirectTilePort = Port;
-	SSavedIdentity *pSavedIdentity = GameServer()->m_SavedTees.SaveCharacter(m_pPlayer->GetCID(), SAVE_REDIRECT|SAVE_WALLET, Config()->m_SvShutdownSaveTeeExpire);
+	SSavedIdentity *pSavedIdentity = GameServer()->m_SavedTees.SaveCharacter(m_pPlayer->GetCID(), SAVE_REDIRECT, Config()->m_SvShutdownSaveTeeExpire);
 	if (pSavedIdentity)
 	{
 		// Send msg
@@ -6435,7 +6429,6 @@ bool CCharacter::TryHumanTransformation(CCharacter *pTarget)
 
 	// transform other guy to zombie
 	pTarget->SetZombieHuman(true, HitHumanID);
-	// Freeze before droploot, so that wallet get's dropped :)
 	pTarget->Freeze(3);
 	pTarget->DropLoot(WEAPON_ZOMBIE_HIT);
 	pTarget->DropFlag();
@@ -6570,7 +6563,8 @@ void CCharacter::WeaponMoneyReward(int Weapon)
 	if (m_aHadWeapon[Weapon])
 		return;
 	m_aHadWeapon[Weapon] = true;
-	m_pPlayer->WalletTransaction(1);
+	if (m_pPlayer->GetAccID() >= ACC_START)
+		m_pPlayer->BankTransaction(1, "weapon reward");
 }
 
 void CCharacter::Jetpack(bool Set, int FromID, bool Silent)

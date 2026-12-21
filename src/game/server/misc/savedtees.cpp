@@ -121,7 +121,7 @@ void CSavedTees::SaveDrop(int ClientID, float Hours, const char *pReason)
 		return;
 
 	// Save character
-	SaveCharacter(ClientID, SAVE_WALLET, Hours);
+	SaveCharacter(ClientID, 0, Hours);
 
 	// Drop the client
 	((CServer *)Server())->m_NetServer.Drop(ClientID, pReason);
@@ -194,11 +194,6 @@ SSavedIdentity *CSavedTees::SaveCharacter(int ClientID, int Flags, float Hours)
 	CSaveTee SaveTee(Flags|SAVE_IDENTITY);
 	SaveTee.SaveFile(aFilename, pChr);
 
-	// Remove wallet money so we dont automatically drop it on disconnect because it is saved already
-	if (Flags & SAVE_WALLET)
-	{
-		GameServer()->m_apPlayers[ClientID]->SetWalletMoney(0);
-	}
 	if (!(Flags & SAVE_JAIL))
 	{
 		// Reset, so CPlayer::OnDisconnect() will not create a jail savetee when we have this already.

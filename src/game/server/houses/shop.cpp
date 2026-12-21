@@ -258,6 +258,11 @@ void CShop::OnPageChange(int ClientID)
 void CShop::BuyItem(int ClientID, int Item)
 {
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You are not logged in"));
+		return;
+	}
 	if (Item <= PAGE_MAIN || Item >= m_NumItemsList)
 	{
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Invalid item"));
@@ -414,7 +419,7 @@ void CShop::BuyItem(int ClientID, int Item)
 	if (m_aItems[ItemID].m_IsEuro)
 		pPlayer->BankCurrTransaction(-Price, aMsg);
 	else
-		pPlayer->WalletTransaction(-Price, aMsg);
+		pPlayer->BankTransaction(-Price, aMsg);
 
 
 	if (IsType(HOUSE_SHOP))

@@ -222,10 +222,8 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_Gamemode = pChr->GetPlayer()->m_Gamemode;
 	m_SavedGamemode = pChr->GetPlayer()->m_SavedGamemode;
 	m_Minigame = pChr->GetPlayer()->m_Minigame;
-	if (m_Flags&SAVE_WALLET)
-		m_WalletMoney = pChr->GetPlayer()->GetWalletMoney();
-	else
-		m_WalletMoney = 0;
+	// Wallet is removed; keep the field in the save format as a legacy placeholder
+	m_WalletMoney = 0;
 	m_RainbowSpeed = pChr->GetPlayer()->m_RainbowSpeed;
 	m_InfRainbow = pChr->GetPlayer()->m_InfRainbow;
 	m_InfMeteors = pChr->GetPlayer()->m_InfMeteors;
@@ -446,8 +444,7 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 		pChr->GetPlayer()->m_Gamemode = m_Gamemode;
 		pChr->GetPlayer()->m_SavedGamemode = m_SavedGamemode;
 		pChr->GetPlayer()->m_Minigame = m_Minigame;
-		if (m_Flags&SAVE_WALLET)
-			pChr->GetPlayer()->SetWalletMoney(m_WalletMoney);
+		// Legacy m_WalletMoney is intentionally ignored: wallet functionality is removed
 		pChr->GetPlayer()->m_RainbowSpeed = m_RainbowSpeed;
 		pChr->GetPlayer()->m_InfRainbow = m_InfRainbow;
 		pChr->Meteor(m_InfMeteors, -1, true, true);

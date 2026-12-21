@@ -205,7 +205,7 @@ bool CDurak::TryEnterBetStake(int ClientID, const char *pMessage)
 	if (Stake <= 0 && pMessage[0] != '0')
 		return false;
 
-	#define VALIDATE_WALLET() do { \
+	#define VALIDATE_MONEY() do { \
 			if (GameServer()->m_apPlayers[ClientID]->GetUsableMoney() < Stake) \
 			{ \
 				GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("You don't have enough money")); \
@@ -218,7 +218,7 @@ bool CDurak::TryEnterBetStake(int ClientID, const char *pMessage)
 
 	if (pGame->m_Stake == -1 && pPlayer->m_Stake == -1)
 	{
-		VALIDATE_WALLET();
+		VALIDATE_MONEY();
 
 		pGame->m_Stake = Stake;
 		pPlayer->m_Stake = Stake;
@@ -232,7 +232,7 @@ bool CDurak::TryEnterBetStake(int ClientID, const char *pMessage)
 	{
 		if (pGame->m_Stake == Stake)
 		{
-			VALIDATE_WALLET();
+			VALIDATE_MONEY();
 
 			pPlayer->m_Stake = Stake;
 			UpdatePassive(ClientID, 30);
@@ -252,7 +252,7 @@ bool CDurak::TryEnterBetStake(int ClientID, const char *pMessage)
 		}
 		else if (pGame->NumParticipants() <= 1)
 		{
-			VALIDATE_WALLET();
+			VALIDATE_MONEY();
 
 			ProposeNewStake(Game, ClientID, Localizable("'%s' proposed a new stake, please enter the current stake of '%lld' or propose a new one in the chat."), Server()->ClientName(ClientID), Stake);
 			pGame->m_Stake = Stake;
@@ -265,7 +265,7 @@ bool CDurak::TryEnterBetStake(int ClientID, const char *pMessage)
 		}
 	}
 
-	#undef VALIDATE_WALLET
+	#undef VALIDATE_MONEY
 	return false;
 }
 
@@ -816,7 +816,7 @@ void CDurak::EndGame(int Game)
 bool CDurak::HandleMoneyTransaction(int ClientID, int Amount, const char *pMsg)
 {
 	CPlayer *pPlayer = ClientID >= 0 ? GameServer()->m_apPlayers[ClientID] : 0;
-	if (pPlayer && pPlayer->WalletTransaction(Amount, pMsg))
+	if (pPlayer && pPlayer->BankTransaction(Amount, pMsg))
 	{
 		int AccID = pPlayer->GetAccID();
 		if (AccID >= ACC_START)

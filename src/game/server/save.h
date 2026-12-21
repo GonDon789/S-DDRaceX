@@ -27,7 +27,7 @@ struct SSavedIdentity
 
 enum
 {
-	SAVE_WALLET = 1<<0, // saves and loads wallet money
+	SAVE_WALLET = 1<<0, // legacy flag value, wallet is removed (kept for save flag compatibility)
 	SAVE_FLAG = 1<<1, // saves and gives back flag if no one else has it
 	SAVE_IDENTITY = 1<<2, // saves the identity of a player aswell as logs him back in when this save gets loaded
 	SAVE_JAIL = 1<<3, // only saves and loads escape and jail time of a player
@@ -188,6 +188,7 @@ private:
 	int m_Gamemode;
 	int m_SavedGamemode;
 	int m_Minigame;
+	// Legacy wallet field kept for save format compatibility, wallet is removed
 	int64 m_WalletMoney;
 	int m_RainbowSpeed;
 	int m_InfRainbow;

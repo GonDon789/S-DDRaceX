@@ -3306,14 +3306,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 					SendChatTarget(ClientID, pPlayer->Localize("Kill Protection enabled. If you really want to join the spectators, first type /kill"));
 					return;
 				}
-				if (Config()->m_SvWalletKillProtection != 0 && pPlayer->GetWalletMoney() >= Config()->m_SvWalletKillProtection && pChr->m_FreezeTime)
-				{
-					char aBuf[128];
-					str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Warning you have %lld money in your wallet! (see /money)"), pPlayer->GetWalletMoney());
-					SendChatTarget(ClientID, aBuf);
-					SendChatTarget(ClientID, pPlayer->Localize("Wallet kill Protection enabled. If you really want to join the spectators, first type /kill"));
-					return;
-				}
 			}
 
 			pPlayer->m_LastSetTeam = Server()->Tick();
@@ -3523,14 +3515,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			if (Config()->m_SvKillProtection != 0 && CurrTime >= (60 * Config()->m_SvKillProtection) && pChr->m_DDRaceState == DDRACE_STARTED)
 			{
 				SendChatTarget(ClientID, pPlayer->Localize("Kill Protection enabled. If you really want to kill, type /kill"));
-				return;
-			}
-			if (Config()->m_SvWalletKillProtection != 0 && pPlayer->GetWalletMoney() >= Config()->m_SvWalletKillProtection && pChr->m_FreezeTime)
-			{
-				char aBuf[128];
-				str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Warning you have %lld money in your wallet! (see /money)"), pPlayer->GetWalletMoney());
-				SendChatTarget(ClientID, aBuf);
-				SendChatTarget(ClientID, pPlayer->Localize("Wallet kill Protection enabled. If you really want to kill, type /kill"));
 				return;
 			}
 
@@ -4334,23 +4318,6 @@ void CGameContext::ConchainUpdateLocalChat(IConsole::IResult* pResult, void* pUs
 void CGameContext::ConchainUpdateBankMode(IConsole::IResult* pResult, void* pUserData, IConsole::FCommandCallback pfnCallback, void* pCallbackUserData)
 {
 	pfnCallback(pResult, pCallbackUserData);
-	if (pResult->NumArguments())
-	{
-		CGameContext* pSelf = (CGameContext*)pUserData;
-		if (pSelf->Config()->m_SvMoneyBankMode != 1)
-		{
-			for (int i = 0; i < MAX_CLIENTS; i++)
-			{
-				if (pSelf->m_apPlayers[i] && pSelf->m_apPlayers[i]->GetWalletMoney() && pSelf->m_apPlayers[i]->GetAccID() >= ACC_START)
-				{
-					pSelf->m_apPlayers[i]->BankTransaction(pSelf->m_apPlayers[i]->GetWalletMoney(), "automatic wallet to bank due to bank disabling");
-					// Manually set wallet money instead of using WalletTransaction, because bank-only modes redirect wallet transactions to bank, which doesn't make any sense here
-					pSelf->m_apPlayers[i]->SetWalletMoney(0);
-					pSelf->SendChatTarget(i, pSelf->m_apPlayers[i]->Localize("Automatic wallet to bank due to bank disabling"));
-				}
-			}
-		}
-	}
 }
 
 void CGameContext::ConchainUpdateFloodThreshold(IConsole::IResult* pResult, void* pUserData, IConsole::FCommandCallback pfnCallback, void* pCallbackUserData)
@@ -4979,23 +4946,11 @@ void CGameContext::OnPreShutdown()
 		Arenas()->OnPlayerLeave(i, false, true);
 		Survival()->OnPlayerLeave(i, false, true);
 
-		// Move all money from wallet to bank
-		if (pPlayer->GetAccID() >= ACC_START && pPlayer->GetWalletMoney() > 0)
-		{
-			pPlayer->BankTransaction(pPlayer->GetWalletMoney(), "automatic wallet to bank due to shutdown");
-			pPlayer->SetWalletMoney(0);
-		}
-
 		if (pPlayer->GetCharacter())
 		{
-			// Either save the character and it's money or simply drop the money so it can get loaded on next server start
 			if (Config()->m_SvShutdownSaveTees)
 			{
-				m_SavedTees.SaveCharacter(i, SAVE_WALLET|SAVE_FLAG|SAVE_SHUTDOWN, Config()->m_SvShutdownSaveTeeExpire);
-			}
-			else
-			{
-				pPlayer->GetCharacter()->DropMoney(pPlayer->GetWalletMoney());
+				m_SavedTees.SaveCharacter(i, SAVE_FLAG|SAVE_SHUTDOWN, Config()->m_SvShutdownSaveTeeExpire);
 			}
 		}
 

@@ -54,6 +54,9 @@ void CMoney::Tick()
 	{
 		int Flags = CGameWorld::EFindEntFlag::WALL | CGameWorld::EFindEntFlag::IN_HELICOPTER;
 		pClosest = GameWorld()->ClosestCharacter(m_Pos, RADIUS_FIND_PLAYERS, PickupDelayOver ? 0 : GetOwner(), -1, m_DDTeam, Flags);
+		// Only logged in players can pick up money
+		if (pClosest && pClosest->GetPlayer()->GetAccID() < ACC_START)
+			pClosest = 0;
 		if (pClosest)
 		{
 			if (distance(m_Pos, pClosest->GetPos()) < GetRadius() + pClosest->GetProximityRadius())
@@ -61,7 +64,7 @@ void CMoney::Tick()
 				char aBuf[64];
 				str_format(aBuf, sizeof(aBuf), pClosest->GetPlayer()->Localize("Collected %lld money"), m_Amount);
 				GameServer()->SendChatTarget(pClosest->GetPlayer()->GetCID(), aBuf);
-				pClosest->GetPlayer()->WalletTransaction(m_Amount, "collected");
+				pClosest->GetPlayer()->BankTransaction(m_Amount, "collected");
 
 				str_format(aBuf, sizeof(aBuf), "+%lld", m_Amount);
 				GameWorld()->CreateLaserText(m_Pos, pClosest->GetPlayer()->GetCID(), aBuf, GameWorld()->MoneyLaserTextTime(m_Amount));

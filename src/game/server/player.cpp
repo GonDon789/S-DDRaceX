@@ -203,7 +203,6 @@ void CPlayer::Reset()
 	m_ToggleSpawn = false;
 	m_CheckedSavePlayer = false;
 	m_LoadedSavedPlayer = false;
-	m_WalletMoney = 0;
 	m_LastMoneyXPBomb = 0;
 	m_LastVote = 0;
 	m_LastPlotAuction = 0;
@@ -1096,12 +1095,6 @@ bool CPlayer::JoinChat(bool Local)
 
 void CPlayer::OnDisconnect()
 {
-	// Make sure to call this before the character dies because on disconnect it should drop the money even when frozen
-	if (GameServer()->Config()->m_SvDropsOnDeath && GameServer()->Config()->m_SvMoneyDrop && m_pCharacter)
-	{
-		m_pCharacter->DropMoney(GetWalletMoney());
-	}
-	
 	if ((m_JailTime && !Server()->DnsblBlack(m_ClientID)) || m_EscapeTime)
 	{
 		GameServer()->m_SavedTees.SaveCharacter(m_ClientID, SAVE_JAIL, GameServer()->Config()->m_SvJailSaveTeeExpire);
@@ -1938,7 +1931,7 @@ void CPlayer::BankCurrTransaction(float Amount, const char *pDescription)
 	char aDescription[256];
 	str_format(aDescription, sizeof(aDescription), "%.2f %s", Amount, pDescription);
 	GameServer()->m_Accounts.WriteDonationFile(CAccounts::TYPE_PURCHASE, Amount, GetAccID(), aDescription);
-	ApplyMoneyHistoryMsg(TRANSACTION_BANK, Amount, pDescription);
+	ApplyMoneyHistoryMsg(Amount, pDescription);
 }
 
 bool CPlayer::BankTransaction(int64 Amount, const char *pDescription)
@@ -1948,49 +1941,23 @@ bool CPlayer::BankTransaction(int64 Amount, const char *pDescription)
 
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
 	pAccount->m_Money += Amount;
-	ApplyMoneyHistoryMsg(TRANSACTION_BANK, Amount, pDescription);
+	ApplyMoneyHistoryMsg(Amount, pDescription);
 	return true;
 }
 
 int64 CPlayer::GetUsableMoney()
 {
-	return GameServer()->Config()->m_SvMoneyBankMode != 1 && GetAccID() >= ACC_START ? GameServer()->m_Accounts.Get(GetAccID()).m_Money : GetWalletMoney();
+	if (GetAccID() < ACC_START)
+		return 0;
+	return GameServer()->m_Accounts.Get(GetAccID()).m_Money;
 }
 
-int64 CPlayer::GetWalletOrBankDisplay()
-{
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
-	if (GetAccID() >= ACC_START || GameServer()->Config()->m_SvMoneyBankMode != 0)
-		return pAccount->m_Money;
-	return GetWalletMoney();
-}
-
-bool CPlayer::WalletTransaction(int64 Amount, const char *pDescription)
-{
-	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && GetAccID() >= ACC_START)
-	{
-		return BankTransaction(Amount, pDescription);
-	}
-	if (Amount == 0)
-		return false;
-
-	m_WalletMoney += Amount;
-	ApplyMoneyHistoryMsg(TRANSACTION_WALLET, Amount, pDescription);
-	return true;
-}
-
-bool CPlayer::BankOrWalletTransaction(int64 Amount, const char *pDescription)
-{
-	// if logged in, use bank money, otherwise try wallet
-	return BankTransaction(Amount, pDescription) || WalletTransaction(Amount, pDescription);
-}
-
-void CPlayer::ApplyMoneyHistoryMsg(int Type, float Amount, const char *pDescription)
+void CPlayer::ApplyMoneyHistoryMsg(float Amount, const char *pDescription)
 {
 	if (!pDescription[0] || GetAccID() < ACC_START)
 		return;
 
-	const char *pType = Type == TRANSACTION_BANK ? "BANK" : Type == TRANSACTION_WALLET ? "WALLET" : "UNKNOWN";
+	const char *pType = "BANK";
 	char aDescription[256];
 	str_format(aDescription, sizeof(aDescription), "[%s] %s%.2f %s", pType, Amount > 0 ? "+" : "", Amount, pDescription);
 
@@ -2209,13 +2176,6 @@ void CPlayer::OnLogin(bool AutoLogin)
 	GameServer()->m_VotingMenu.ApplyFlags(m_ClientID, pAccount->m_VoteMenuFlags);
 
 	GameServer()->StartResendingVotes(m_ClientID, false);
-
-	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && BankTransaction(GetWalletMoney(), "automatic wallet to bank due to login and disabled bank"))
-	{
-		// Manually set wallet money instead of using WalletTransaction, because bank-only modes redirect wallet transactions to bank, which doesn't make any sense here
-		SetWalletMoney(0);
-		GameServer()->SendChatTarget(m_ClientID, Localize("Your previously collected money got added to your account due to login"));
-	}
 }
 
 void CPlayer::OnLogout()
@@ -2241,12 +2201,6 @@ void CPlayer::OnLogout()
 	StopPlotEditing();
 	CancelPlotAuction();
 	CancelPlotSwap();
-
-	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && GetWalletMoney() > 0)
-	{
-		BankTransaction(GetWalletMoney(), "automatic wallet to bank due to logout");
-		SetWalletMoney(0);
-	}
 
 	if (m_TimeoutCode[0] != '\0')
 	{

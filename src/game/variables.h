@@ -69,7 +69,7 @@ MACRO_CONFIG_STR(SvExpMsgColorValue, sv_exp_msg_color_value, 4, "595", CFGFLAG_S
 
 MACRO_CONFIG_STR(SvMoneyDropsFilePath, sv_money_drops_file_path, 128, "data/money_drops", CFGFLAG_SERVER, "The path where the server searches the money drops file (relative to binary)", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvMoneyHistoryFilePath, sv_money_history_file_path, 128, "money_history", CFGFLAG_SAVE|CFGFLAG_SERVER, "The path to money history files (relative to dumps dir)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvMoneyBankMode, sv_money_bank_mode, 2, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Bank mode (0=no bank; bank=wallet, 1=normal bank, 2=instant bank, no wallet)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvMoneyBankMode, sv_money_bank_mode, 2, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Unused, kept for config compatibility (money is always stored in bank; wallet removed)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMoneyFarmTeam, sv_money_farm_team, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether a player can farm money on a money tile while being in a ddrace team", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvSoloFarm, sv_money_farm_solo, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether a player can farm money on a money tile while being in solo mode", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMoneyDropDelay, sv_money_drop_delay, 1, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a player has to wait to drop money again", AUTHED_ADMIN)
@@ -124,7 +124,7 @@ MACRO_CONFIG_INT(SvWeaponIndicatorDefault, sv_weapon_indicator_default, 1, 0, 1,
 MACRO_CONFIG_INT(SvAllowEmptyInventory, sv_allow_empty_inventory, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping all your weapons, ending up with an empty inventory", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDropWeapons, sv_drop_weapons, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping weapons with f4", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDropsOnDeath, sv_drops_on_death, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether there is a chance of dropping weapons on death (health and armor in survival, after 5min in no minigame)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvMoneyDrop, sv_money_drop, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether wallet money drops automatically on death/leave (0 = no automatic money drops)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvMoneyDrop, sv_money_drop, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Unused: automatic money drops on death/leave were removed", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDestroyDropsOnLeave, sv_destroy_drops_on_leave, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Destroy dropped weapons (hearts, shields) when their owner disconnects", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMaxWeaponDrops, sv_max_weapon_drops, 5, 0, 10, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of dropped weapons per player", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvMaxPickupDrops, sv_max_pickup_drops, 500, 0, 600, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of dropped hearts and shields", AUTHED_ADMIN)
@@ -383,7 +383,7 @@ MACRO_CONFIG_INT(SvClanProtection, sv_clan_protection, 1, 0, 1, CFGFLAG_SERVER, 
 MACRO_CONFIG_INT(SvFreezePrediction, sv_freeze_prediction, 1, 0, 1, CFGFLAG_SERVER, "Whether your tee bounces while moving in freeze", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvShowWeaponInFreeze, sv_show_weapon_in_freeze, 1, 0, 1, CFGFLAG_SERVER, "Show the equipped weapon in hud while in freeze (1 = shown, 0 = hidden)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvHelperVictimMe, sv_helper_victim_me, 0, 0, 1, CFGFLAG_SERVER, "Victim for commands is always yourself when executing as helper", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvWalletKillProtection, sv_wallet_kill_protection, 10000, 0, 100000, CFGFLAG_SERVER, "Minimum wallet amount to trigger the kill protection (0 = disabled)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvWalletKillProtection, sv_wallet_kill_protection, 10000, 0, 100000, CFGFLAG_SERVER, "Unused: wallet was removed (kept for config compatibility)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvTouchedKills, sv_touched_kills, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether touching a tee without hooking or hammering can count as kill", AUTHED_ADMIN)
 
 MACRO_CONFIG_INT(SvTeleRifleAllowBlocks, sv_telerifle_allow_blocks, 0, 0, 2, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether teleport through blocks is allowed (0=off, 1=allowed, 2=only block inside blocks)", AUTHED_ADMIN)

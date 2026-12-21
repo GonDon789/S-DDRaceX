@@ -133,12 +133,7 @@ void CHouse::OnKeyPress(int ClientID, int Dir)
 {
 	if (m_Type == HOUSE_BANK && m_aClients[ClientID].m_State == STATE_OPENED_WINDOW)
 	{
-		// Bank deposit/withdraw is only available in normal bank mode
-		if (GameServer()->Config()->m_SvMoneyBankMode == 1)
-		{
-			m_aClients[ClientID].m_State = STATE_CHOSE_ASSIGNMENT;
-			SetAssignment(ClientID, Dir);
-		}
+		// Bank deposits and withdrawals are disabled: money is stored directly in the bank account
 		return;
 	}
 

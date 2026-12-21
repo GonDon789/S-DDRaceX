@@ -32,12 +32,6 @@ enum Portals
 	NUM_PORTALS
 };
 
-enum Transaction
-{
-	TRANSACTION_BANK,
-	TRANSACTION_WALLET,
-};
-
 enum
 {
 	WEAPON_ZOMBIE_HIT = -6,
@@ -330,15 +324,10 @@ public:
 	bool IsExpiredItem(int Item);
 	void ExpireItems();
 
-	bool BankOrWalletTransaction(int64 Amount, const char *pDescription);
 	void BankCurrTransaction(float Amount, const char* pDescription);
 	bool BankTransaction(int64 Amount, const char *pDescription = "");
-	bool WalletTransaction(int64 Amount, const char *pDescription = "");
-	void ApplyMoneyHistoryMsg(int Type, float Amount, const char *pDescription);
-	int64 GetWalletMoney() { return m_WalletMoney; }
+	void ApplyMoneyHistoryMsg(float Amount, const char *pDescription);
 	int64 GetUsableMoney();
-	int64 GetWalletOrBankDisplay();
-	void SetWalletMoney(int64 Amount) { m_WalletMoney = Amount; }
 
 	char m_aSecurityPin[5];
 
@@ -539,7 +528,6 @@ public:
 	void SetBanPicker(bool Set);
 
 private:
-	int64 m_WalletMoney;
 	bool m_AntiPing;
 };
 

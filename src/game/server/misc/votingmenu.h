@@ -97,7 +97,6 @@ class CVotingMenu
 			{
 				int64 m_XP = 0;
 				int64 m_Money = 0;
-				int64 m_WalletMoney = 0;
 				int m_PoliceLevel = 0;
 				int m_TaserBattery = 0;
 				int m_PortalBattery = 0;

@@ -1244,8 +1244,7 @@ void CGameContext::ConProtectedKill(IConsole::IResult *pResult, void *pUserData)
 		return;
 
 	int CurrTime = (pSelf->Server()->Tick() - pChr->m_StartTime) / pSelf->Server()->TickSpeed();
-	if((pSelf->Config()->m_SvKillProtection != 0 && CurrTime >= (60 * pSelf->Config()->m_SvKillProtection) && pChr->m_DDRaceState == DDRACE_STARTED) ||
-		(pSelf->Config()->m_SvWalletKillProtection != 0 && pPlayer->GetWalletMoney() >= pSelf->Config()->m_SvWalletKillProtection && pChr->m_FreezeTime))
+	if(pSelf->Config()->m_SvKillProtection != 0 && CurrTime >= (60 * pSelf->Config()->m_SvKillProtection) && pChr->m_DDRaceState == DDRACE_STARTED)
 	{
 			pPlayer->KillCharacter(WEAPON_SELF);
 	}
@@ -1383,8 +1382,6 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 		Minigame = MINIGAME_DURAK;
 	}
 
-	bool BankEnabled = pSelf->Config()->m_SvMoneyBankMode != 0;
-	bool ShowWallet = pSelf->Config()->m_SvMoneyBankMode == 1;
 	switch (Minigame)
 	{
 		case MINIGAME_1VS1:
@@ -1396,17 +1393,12 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 			str_format(aBuf, sizeof(aBuf), "XP [%lld/%lld]", pAccount->m_XP, pSelf->m_Accounts.GetNeededXP(pAccount->m_Level));
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%lld]", BankEnabled ? pAsker->Localize("Bank") : pAsker->Localize("Wallet"), pPlayer->GetWalletOrBankDisplay());
+			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Bank"), pPlayer->GetUsableMoney());
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 
 			// dont expose some info to other players than you
 			if (ID == pResult->m_ClientID)
 			{
-				if (ShowWallet)
-				{
-					str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Wallet"), pPlayer->GetWalletMoney());
-					pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				}
 				if (pSelf->Config()->m_SvEuroMode || pAccount->m_Euros > 0)
 				{
 					str_format(aBuf, sizeof(aBuf), "EUR [%.2f]", pAccount->m_Euros);
@@ -1450,7 +1442,7 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 			{
 				str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
 				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				str_format(aBuf, sizeof(aBuf), "%s [%lld]", BankEnabled ? pAsker->Localize("Bank") : pAsker->Localize("Wallet"), pPlayer->GetUsableMoney());
+				str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Bank"), pPlayer->GetUsableMoney());
 				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 				pSelf->SendChatTarget(pResult->m_ClientID, "--- Durák ---");
 			}
@@ -1882,6 +1874,12 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 			return;
 		}
 
+		if (pPlayer->GetAccID() < ACC_START)
+		{
+			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
+			return;
+		}
+
 		if (pPlayer->GetCharacter())
 		{
 			int Amount = pResult->GetInteger(1);
@@ -1897,7 +1895,7 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 			}
 			if (Amount > pPlayer->GetUsableMoney())
 			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize(pSelf->Config()->m_SvMoneyBankMode == 2 ? "You don't have enough money" : "You don't have enough money in your wallet"));
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough money"));
 				return;
 			}
 
@@ -1910,21 +1908,13 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 		return;
 	}
 
-	bool BankEnabled = pSelf->Config()->m_SvMoneyBankMode != 0;
-	bool ShowWallet = pSelf->Config()->m_SvMoneyBankMode == 1;
-
 	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
 	for (int i = 4; i >= 0; i--)
 		pSelf->SendChatTarget(pResult->m_ClientID, pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_aLastMoneyTransaction[i]);
 	char aBuf[256];
 	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
-	str_format(aBuf, sizeof(aBuf), "%s [%lld]", BankEnabled ? pPlayer->Localize("Bank") : pPlayer->Localize("Wallet"), pPlayer->GetWalletOrBankDisplay());
+	str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Bank"), pPlayer->GetUsableMoney());
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	if (ShowWallet)
-	{
-		str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Wallet"), pPlayer->GetWalletMoney());
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	}
 	if (pSelf->Config()->m_SvEuroMode || pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_Euros > 0)
 	{
 		str_format(aBuf, sizeof(aBuf), "EUR [%.2f]", pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_Euros);
@@ -2110,6 +2100,12 @@ void CGameContext::ConSpawn(IConsole::IResult* pResult, void* pUserData)
 		return;
 	}
 
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
+		return;
+	}
+
 	if (pPlayer->GetUsableMoney() < 50000)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough money"));
@@ -2121,7 +2117,7 @@ void CGameContext::ConSpawn(IConsole::IResult* pResult, void* pUserData)
 		return;
 
 	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You lost 50.000 money for teleporting to spawn"));
-	pPlayer->WalletTransaction(-50000, "teleported to spawn");
+	pPlayer->BankTransaction(-50000, "teleported to spawn");
 
 	pChr->ReleaseHook();
 	pChr->ForceSetPos(Pos);
@@ -2277,7 +2273,7 @@ void CGameContext::ConPlot(IConsole::IResult* pResult, void* pUserData)
 
 		// get money from buyer
 		str_format(aBuf, sizeof(aBuf), "bought plot %d", PlotID);
-		pPlayer->WalletTransaction(-Price, aBuf);
+		pPlayer->BankTransaction(-Price, aBuf);
 
 		// give money to seller
 		pSeller->BankTransaction(Price, "sold plot");

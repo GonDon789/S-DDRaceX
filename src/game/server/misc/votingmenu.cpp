@@ -581,9 +581,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	}
 
 	int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
-	bool BankEnabled = GameServer()->Config()->m_SvMoneyBankMode != 0;
-	bool ShowWallet = GameServer()->Config()->m_SvMoneyBankMode == 1;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)ShowWallet, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -597,28 +595,14 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
-		bool IsInstantDeposit = GameServer()->Config()->m_SvMoneyBankMode == 2;
-		if (IsInstantDeposit && pChr && pChr->m_aLineMoney[0] != '\0')
+		if (pChr && pChr->m_aLineMoney[0] != '\0')
 		{
 			DoLineText(Page, pNumOptions, pChr->m_aLineMoney);
 		}
-		else if (BankEnabled)
+		else
 		{
 			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Bank"), pAccount->m_Money);
 			DoLineText(Page, pNumOptions, aBuf);
-		}
-
-		if (!IsInstantDeposit)
-		{
-			if (pChr && pChr->m_aLineMoney[0] != '\0')
-			{
-				DoLineText(Page, pNumOptions, pChr->m_aLineMoney);
-			}
-			else
-			{
-				str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Wallet"), BankEnabled ? pPlayer->GetWalletMoney() : pAccount->m_Money);
-				DoLineText(Page, pNumOptions, aBuf);
-			}
 		}
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Police"), pAccount->m_PoliceLevel);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -892,7 +876,6 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		{
 			pStats->m_Acc.m_XP = pAccount->m_XP;
 			pStats->m_Acc.m_Money = pAccount->m_Money;
-			pStats->m_Acc.m_WalletMoney = pPlayer->GetWalletMoney();
 			pStats->m_Acc.m_PoliceLevel = pAccount->m_PoliceLevel;
 			pStats->m_Acc.m_TaserBattery = pAccount->m_TaserBattery;
 			pStats->m_Acc.m_PortalBattery = pAccount->m_PortalBattery;
