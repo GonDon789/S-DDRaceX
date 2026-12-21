@@ -2307,7 +2307,12 @@ void CGameContext::MapDesignChangeDone(int ClientID)
 		NETADDR Addr;
 		mem_zero(&Addr, sizeof(Addr));
 		Server()->GetClientAddr(ClientID, &Addr);
-		CacheMapDesign(&Addr, Server()->GetMapDesign(ClientID));
+		// Do not overwrite a design restored from disk before it was offered to the player
+		char aRestored[64];
+		bool FromDisk = false;
+		bool HasRestored = GetCachedMapDesign(&Addr, aRestored, sizeof(aRestored), &FromDisk) && FromDisk;
+		if (m_apPlayers[ClientID]->m_DesignSuggestionChecked || !HasRestored)
+			CacheMapDesign(&Addr, Server()->GetMapDesign(ClientID));
 	}
 
 	// send clear vote options
