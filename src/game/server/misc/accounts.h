@@ -30,7 +30,7 @@ enum
 	MAX_USERNAME_LENGTH = 20,
 
 	// update this one with every acc change you do
-	ACC_CURRENT_VERSION = 21,
+	ACC_CURRENT_VERSION = 22,
 
 	// vip
 	VIP_CLASSIC = 1,
@@ -97,6 +97,7 @@ enum AccountVariables
 	ACC_DURAK_PROFIT,
 	ACC_LANGUAGE,
 	ACC_TIMEOUT_CODE_DATE,
+	ACC_RUBLES,
 	NUM_ACCOUNT_VARIABLES
 };
 
@@ -167,6 +168,7 @@ public:
 		int64 m_DurakProfit;
 		char m_aLanguage[32];
 		time_t m_aTimeoutCodeDate;
+		int64 m_Rubles;
 	};
 
 private:

@@ -543,6 +543,8 @@ int CAccounts::AddAccount()
 	Account.m_DurakWins = 0;
 	Account.m_DurakProfit = 0;
 	Account.m_aLanguage[0] = '\0';
+	Account.m_aTimeoutCodeDate = 0;
+	Account.m_Rubles = 0;
 
 	m_Accounts.push_back(Account);
 	return m_Accounts.size()-1;
@@ -669,6 +671,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_DURAK_PROFIT:				m_Accounts[ID].m_DurakProfit = atoll(pData); break;
 	case ACC_LANGUAGE:					str_copy(m_Accounts[ID].m_aLanguage, pData, sizeof(m_Accounts[ID].m_aLanguage)); break;
 	case ACC_TIMEOUT_CODE_DATE:			m_Accounts[ID].m_aTimeoutCodeDate = (time_t)atoll(pData); break;
+	case ACC_RUBLES:					m_Accounts[ID].m_Rubles = atoll(pData); break;
 	}
 }
 
@@ -732,6 +735,7 @@ const char *CAccounts::GetAccVarName(int VariableID)
 	case ACC_DURAK_PROFIT:				return "durak_profit";
 	case ACC_LANGUAGE:					return "language";
 	case ACC_TIMEOUT_CODE_DATE:			return "timeout_code_date";
+	case ACC_RUBLES:					return "rubles";
 	}
 	return "Unknown";
 }
@@ -799,6 +803,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_DURAK_PROFIT:				str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_DurakProfit); break;
 	case ACC_LANGUAGE:					str_copy(aBuf, m_Accounts[ID].m_aLanguage, sizeof(aBuf)); break;
 	case ACC_TIMEOUT_CODE_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_aTimeoutCodeDate); break;
+	case ACC_RUBLES:					str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_Rubles); break;
 	}
 	return aBuf;
 }
