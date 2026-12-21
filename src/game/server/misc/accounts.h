@@ -150,6 +150,7 @@ public:
 		int m_Flags;
 		int m_VoteMenuFlags;
 		char m_aLanguage[32];
+		char m_aDesign[64];
 		time_t m_aTimeoutCodeDate;
 		int64 m_Rubles;
 	};

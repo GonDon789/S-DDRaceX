@@ -486,7 +486,6 @@ public:
 
 	void MapDesignChangeDone(int ClientID) override;
 	const char *GetPreferredMapDesign(int ClientID) override;
-	bool GetRestoredMapDesign(int ClientID, char *pOut, int OutSize) const;
 	void SendStartMessages(int ClientID);
 
 	const char *FormatURL(const char *pURL);
@@ -533,22 +532,18 @@ private:
 	bool m_VoteWillPass;
 	class IScore* m_pScore;
 
-	// last known map design per map and IP; saved to disk so it can be offered again after a restart
+	// last known map design per map and IP, kept in memory for reconnects
 	struct SMapDesignCacheEntry
 	{
 		char m_aDesign[64];
 		time_t m_Timestamp;
-		bool m_FromDisk;
 	};
 	std::unordered_map<std::string, SMapDesignCacheEntry> m_MapDesignCache;
-	bool m_MapDesignCacheLoaded;
 	static constexpr unsigned int MAX_MAP_DESIGN_CACHE = 4096;
 
 	void CacheMapDesign(const NETADDR *pAddr, const char *pMapDesign);
-	bool GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize, bool *pFromDisk = nullptr) const;
+	bool GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize) const;
 	bool GetMapDesignCacheKey(const NETADDR *pAddr, char *pOut, int OutSize) const;
-	void LoadMapDesignCache();
-	void WriteMapDesignCache();
 
 	// player reports (kept in memory for now, delivery to moderators will be added later)
 	struct SPlayerReport

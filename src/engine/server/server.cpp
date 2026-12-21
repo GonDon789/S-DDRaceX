@@ -5284,6 +5284,20 @@ const char *CServer::GetMapDesignName(int Design)
 	return m_aMapDesign[Design].m_aName;
 }
 
+bool CServer::IsValidMapDesign(const char *pName)
+{
+	if (!pName || !pName[0])
+		return false;
+	if (str_comp_nocase(pName, "default") == 0)
+		return true;
+	for (int i = 0; i < NUM_MAP_DESIGNS; i++)
+	{
+		if (m_aMapDesign[i].m_aName[0] && str_comp_nocase(pName, m_aMapDesign[i].m_aName) == 0)
+			return true;
+	}
+	return false;
+}
+
 const char *CServer::GetHttpsMapURL(int Design)
 {
 	if (!Config()->m_SvHttpsMapDownloadURL[0])

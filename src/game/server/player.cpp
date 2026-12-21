@@ -1942,6 +1942,9 @@ void CPlayer::OnLogin(bool AutoLogin)
 
 	GameServer()->m_VotingMenu.ApplyFlags(m_ClientID, pAccount->m_VoteMenuFlags);
 
+	// Offer the account's saved design once after login
+	m_DesignSuggestionChecked = false;
+
 	GameServer()->StartResendingVotes(m_ClientID, false);
 }
 
@@ -1997,15 +2000,19 @@ void CPlayer::StartVoteQuestion(VoteQuestionType Type)
 	{
 	case CPlayer::VOTE_QUESTION_DESIGN:
 	{
-		char aDesign[64];
-		if (!GameServer()->GetRestoredMapDesign(m_ClientID, aDesign, sizeof(aDesign)))
+		if (GetAccID() < ACC_START)
 			return;
-		if (str_comp(aDesign, Server()->GetMapDesign(m_ClientID)) == 0)
+		CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
+		if (!pAccount->m_aDesign[0])
+			return;
+		if (!Server()->IsValidMapDesign(pAccount->m_aDesign))
+			return;
+		if (str_comp_nocase(pAccount->m_aDesign, Server()->GetMapDesign(m_ClientID)) == 0)
 			return;
 
-		str_copy(m_aDesignSuggestion, aDesign, sizeof(m_aDesignSuggestion));
+		str_copy(m_aDesignSuggestion, pAccount->m_aDesign, sizeof(m_aDesignSuggestion));
 		str_copy(aText, Localize("Load recent design?"), sizeof(aText));
-		str_copy(aReason, aDesign, sizeof(aReason));
+		str_copy(aReason, pAccount->m_aDesign, sizeof(aReason));
 		break;
 	}
 	case CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION:

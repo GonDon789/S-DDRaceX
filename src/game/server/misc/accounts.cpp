@@ -572,6 +572,7 @@ int CAccounts::AddAccount()
 	Account.m_Flags = 0;
 	Account.m_VoteMenuFlags = 0;
 	Account.m_aLanguage[0] = '\0';
+	Account.m_aDesign[0] = '\0';
 	Account.m_aTimeoutCodeDate = 0;
 	Account.m_Rubles = 0;
 
@@ -692,7 +693,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_LAST_LOGIN_DATE:			m_Accounts[ID].m_LastLoginDate = atoll(pData); break;
 	case ACC_FLAGS:						m_Accounts[ID].m_Flags = atoi(pData); break;
 	case ACC_EMAIL:						break; // legacy account field, intentionally ignored
-	case ACC_DESIGN:					break; // legacy account design field, intentionally ignored
+	case ACC_DESIGN:					str_copy(m_Accounts[ID].m_aDesign, pData, sizeof(m_Accounts[ID].m_aDesign)); break;
 	case ACC_PORTAL_BATTERY:			break; // legacy account field, intentionally ignored
 	case ACC_PORTAL_BLOCKER:			break; // legacy account field, intentionally ignored
 	case ACC_VOTE_MENU_FLAGS:			m_Accounts[ID].m_VoteMenuFlags = atoi(pData); break;
@@ -824,7 +825,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_LAST_LOGIN_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_LastLoginDate); break;
 	case ACC_FLAGS:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Flags); break;
 	case ACC_EMAIL:						aBuf[0] = '\0'; break; // legacy account field, not saved anymore
-	case ACC_DESIGN:					aBuf[0] = '\0'; break; // legacy account design field, not saved anymore
+	case ACC_DESIGN:					str_copy(aBuf, m_Accounts[ID].m_aDesign, sizeof(aBuf)); break;
 	case ACC_PORTAL_BATTERY:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_PORTAL_BLOCKER:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_VOTE_MENU_FLAGS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_VoteMenuFlags); break;
