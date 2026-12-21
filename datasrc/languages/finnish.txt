@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == ei ole
+
+Load recent design?
+== Lataa viimeisin ulkoasu?

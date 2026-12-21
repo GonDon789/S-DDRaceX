@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == niciunul
+
+Load recent design?
+== Încărcați designul recent?

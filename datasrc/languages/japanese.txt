@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == なし
+
+Load recent design?
+== 最近のデザインを読み込みますか？

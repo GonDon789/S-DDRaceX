@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == ҫук
+
+Load recent design?
+== Юлашки дизайна тиемелле-и?

@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == cap
+
+Load recent design?
+== Carregar el disseny recent?

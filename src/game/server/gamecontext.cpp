@@ -77,6 +77,7 @@ void CGameContext::Construct(int Resetting)
 	m_LastMapVote = 0;
 	m_LockTeams = 0;
 	m_NonEmptySince = 0;
+	m_MapDesignCacheLoaded = false;
 
 	if(Resetting==NO_RESET)
 	{
@@ -1542,6 +1543,14 @@ void CGameContext::OnTick()
 			// send vote options
 			ProgressVoteOptions(i);
 
+			// after a restart offer the design saved for this IP via a vote question
+			if (!pPlayer->m_IsDummy && Server()->IsMain(i) && Server()->ClientIngame(i)
+				&& !pPlayer->m_DesignSuggestionChecked && !pPlayer->m_VoteQuestionRunning && !Server()->DesignChanging(i))
+			{
+				pPlayer->m_DesignSuggestionChecked = true;
+				pPlayer->StartVoteQuestion(CPlayer::VOTE_QUESTION_DESIGN);
+			}
+
 			pPlayer->Tick();
 			pPlayer->PostTick();
 
@@ -2109,6 +2118,129 @@ bool CGameContext::GetMapDesignCacheKey(const NETADDR *pAddr, char *pOut, int Ou
 	return true;
 }
 
+static bool IsValidMapDesignCacheDesign(const char *pDesign)
+{
+	if (!pDesign || !pDesign[0])
+		return false;
+
+	int Length = str_length(pDesign);
+	if (Length <= 0 || Length >= 64)
+		return false;
+	for (int i = 0; i < Length; i++)
+	{
+		unsigned char Char = (unsigned char)pDesign[i];
+		if (Char < 32 || Char == 127 || pDesign[i] == '\t')
+			return false;
+	}
+	return true;
+}
+
+static bool ParseMapDesignCacheTimestamp(const char *pTimestamp, time_t *pOut)
+{
+	if (!pTimestamp || !pTimestamp[0] || !pOut)
+		return false;
+	for (const char *p = pTimestamp; *p; p++)
+	{
+		if (*p < '0' || *p > '9')
+			return false;
+	}
+	*pOut = (time_t)strtoll(pTimestamp, nullptr, 10);
+	return true;
+}
+
+void CGameContext::LoadMapDesignCache()
+{
+	m_MapDesignCache.clear();
+	m_MapDesignCache.reserve(256);
+
+	char aPath[IO_MAX_PATH_LENGTH];
+	str_format(aPath, sizeof(aPath), "%s/recent_designs.txt", Config()->m_SvMapDesignPath);
+	FILE *pFile = fopen(aPath, "rb");
+	if(!pFile)
+		return;
+
+	char aLine[512];
+	while(fgets(aLine, sizeof(aLine), pFile))
+	{
+		int Length = str_length(aLine);
+		while(Length > 0 && (aLine[Length - 1] == '\n' || aLine[Length - 1] == '\r'))
+			aLine[--Length] = '\0';
+		if(Length <= 0)
+			continue;
+
+		char *pMap = aLine;
+		char *pIp = strchr(pMap, '\t');
+		if(!pIp)
+			continue;
+		*pIp++ = '\0';
+		char *pTimestamp = strchr(pIp, '\t');
+		if(!pTimestamp)
+			continue;
+		*pTimestamp++ = '\0';
+		char *pDesign = strchr(pTimestamp, '\t');
+		if(!pDesign)
+			continue;
+		*pDesign++ = '\0';
+
+		if(!pMap[0] || !pIp[0] || !IsValidMapDesignCacheDesign(pDesign))
+			continue;
+		time_t Timestamp;
+		if(!ParseMapDesignCacheTimestamp(pTimestamp, &Timestamp))
+			continue;
+		NETADDR Addr;
+		if(net_addr_from_str(&Addr, pIp) != 0)
+			continue;
+		char aCanonicalIp[NETADDR_MAXSTRSIZE];
+		if(!GetClientIPString(&Addr, aCanonicalIp, sizeof(aCanonicalIp)))
+			continue;
+
+		char aKey[512];
+		str_format(aKey, sizeof(aKey), "%s\n%s", pMap, aCanonicalIp);
+		if(m_MapDesignCache.find(aKey) == m_MapDesignCache.end() && m_MapDesignCache.size() >= MAX_MAP_DESIGN_CACHE)
+		{
+			auto Oldest = m_MapDesignCache.begin();
+			for(auto Candidate = m_MapDesignCache.begin(); Candidate != m_MapDesignCache.end(); ++Candidate)
+			{
+				if(Candidate->second.m_Timestamp < Oldest->second.m_Timestamp)
+					Oldest = Candidate;
+			}
+			m_MapDesignCache.erase(Oldest);
+		}
+
+		SMapDesignCacheEntry &Entry = m_MapDesignCache[aKey];
+		str_copy(Entry.m_aDesign, pDesign, sizeof(Entry.m_aDesign));
+		Entry.m_Timestamp = Timestamp;
+		Entry.m_FromDisk = true;
+	}
+	fclose(pFile);
+}
+
+void CGameContext::WriteMapDesignCache()
+{
+	char aPath[IO_MAX_PATH_LENGTH];
+	str_format(aPath, sizeof(aPath), "%s/recent_designs.txt", Config()->m_SvMapDesignPath);
+	FILE *pFile = fopen(aPath, "wb");
+	if(!pFile)
+	{
+		dbg_msg("mapdesign", "failed to write recent designs file");
+		return;
+	}
+
+	for(const auto &Entry : m_MapDesignCache)
+	{
+		const std::string &Key = Entry.first;
+		size_t Pos = Key.find('\n');
+		if(Pos == std::string::npos)
+			continue;
+		std::string Map = Key.substr(0, Pos);
+		std::string Ip = Key.substr(Pos + 1);
+		if(Map.empty() || Ip.empty() || Map.find('\t') != std::string::npos || Map.find('\r') != std::string::npos || !IsValidMapDesignCacheDesign(Entry.second.m_aDesign))
+			continue;
+		fprintf(pFile, "%s\t%s\t%lld\t%s\n", Map.c_str(), Ip.c_str(), (long long)Entry.second.m_Timestamp, Entry.second.m_aDesign);
+	}
+	fclose(pFile);
+}
+
 void CGameContext::CacheMapDesign(const NETADDR *pAddr, const char *pMapDesign)
 {
 	if (!pMapDesign || !pMapDesign[0])
@@ -2137,10 +2269,14 @@ void CGameContext::CacheMapDesign(const NETADDR *pAddr, const char *pMapDesign)
 	SMapDesignCacheEntry &Entry = It == m_MapDesignCache.end() ? m_MapDesignCache[aKey] : It->second;
 	str_copy(Entry.m_aDesign, pMapDesign, sizeof(Entry.m_aDesign));
 	Entry.m_Timestamp = Now;
+	Entry.m_FromDisk = false;
+	WriteMapDesignCache();
 }
 
-bool CGameContext::GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize) const
+bool CGameContext::GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize, bool *pFromDisk) const
 {
+	if (pFromDisk)
+		*pFromDisk = false;
 	if (!pOut || OutSize <= 0)
 		return false;
 	pOut[0] = '\0';
@@ -2154,6 +2290,8 @@ bool CGameContext::GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutS
 		return false;
 
 	str_copy(pOut, It->second.m_aDesign, OutSize);
+	if (pFromDisk)
+		*pFromDisk = It->second.m_FromDisk;
 	return true;
 }
 
@@ -2163,6 +2301,7 @@ void CGameContext::MapDesignChangeDone(int ClientID)
 		return;
 
 	// remember the actual design per IP so rejoining players get it right away
+	// (saved to disk so it can be offered via a vote question after a restart)
 	if (!m_apPlayers[ClientID]->m_IsDummy)
 	{
 		NETADDR Addr;
@@ -2193,9 +2332,28 @@ const char *CGameContext::GetPreferredMapDesign(int ClientID)
 	NETADDR Addr;
 	mem_zero(&Addr, sizeof(Addr));
 	Server()->GetClientAddr(ClientID, &Addr);
-	if (GetCachedMapDesign(&Addr, aBuf, sizeof(aBuf)))
+	bool FromDisk = false;
+	if (GetCachedMapDesign(&Addr, aBuf, sizeof(aBuf), &FromDisk) && !FromDisk)
 		return aBuf;
 	return 0;
+}
+
+bool CGameContext::GetRestoredMapDesign(int ClientID, char *pOut, int OutSize) const
+{
+	if (!pOut || OutSize <= 0)
+		return false;
+	pOut[0] = '\0';
+
+	NETADDR Addr;
+	mem_zero(&Addr, sizeof(Addr));
+	Server()->GetClientAddr(ClientID, &Addr);
+	bool FromDisk = false;
+	if (!GetCachedMapDesign(&Addr, pOut, OutSize, &FromDisk) || !FromDisk)
+	{
+		pOut[0] = '\0';
+		return false;
+	}
+	return true;
 }
 
 void CGameContext::OnClientConnected(int ClientID, bool Dummy, bool AsSpec)
@@ -4876,6 +5034,12 @@ void CGameContext::FDDraceInit()
 	m_aMinigameDisabled[MINIGAME_1VS1] = !Collision()->TileUsed(TILE_1VS1_LOBBY);
 
 	CreateFolders();
+
+	if (!m_MapDesignCacheLoaded)
+	{
+		LoadMapDesignCache();
+		m_MapDesignCacheLoaded = true;
+	}
 
 	m_Accounts.Init(this);
 

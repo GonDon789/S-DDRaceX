@@ -242,6 +242,8 @@ void CPlayer::Reset()
 	m_VoteQuestionType = CPlayer::VOTE_QUESTION_NONE;
 	m_VoteQuestionEndTick = 0;
 	m_LastVoteStatusUpdateTick = 0;
+	m_DesignSuggestionChecked = false;
+	m_aDesignSuggestion[0] = '\0';
 	m_LastRedirectTryTick = 0;
 	m_LastMoneyPay = 0;
 	m_HideBroadcasts = false;
@@ -2256,10 +2258,26 @@ void CPlayer::OnLogout()
 
 void CPlayer::StartVoteQuestion(VoteQuestionType Type)
 {
+	if (m_VoteQuestionRunning)
+		return;
+
 	char aText[VOTE_DESC_LENGTH] = { 0 };
 	char aReason[VOTE_REASON_LENGTH] = { 0 };
 	switch ((int)Type)
 	{
+	case CPlayer::VOTE_QUESTION_DESIGN:
+	{
+		char aDesign[64];
+		if (!GameServer()->GetRestoredMapDesign(m_ClientID, aDesign, sizeof(aDesign)))
+			return;
+		if (str_comp(aDesign, Server()->GetMapDesign(m_ClientID)) == 0)
+			return;
+
+		str_copy(m_aDesignSuggestion, aDesign, sizeof(m_aDesignSuggestion));
+		str_copy(aText, Localize("Load recent design?"), sizeof(aText));
+		str_copy(aReason, aDesign, sizeof(aReason));
+		break;
+	}
 	case CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION:
 	{
 		int LanguageFromCode = g_Localization.GetLanguageByCode(Server()->GetCountryCode(m_ClientID));
@@ -2307,6 +2325,7 @@ int CPlayer::GetDefaultResult(VoteQuestionType Type)
 {
 	switch (Type)
 	{
+	case VOTE_QUESTION_DESIGN: return -1;
 	case VOTE_QUESTION_LANGUAGE_SUGGESTION: return 1;
 	default: return -1;
 	}
@@ -2316,6 +2335,15 @@ void CPlayer::OnEndVoteQuestion(int Result)
 {
 	switch ((int)m_VoteQuestionType)
 	{
+	case CPlayer::VOTE_QUESTION_DESIGN:
+	{
+		if (Result == 1 && m_aDesignSuggestion[0] != '\0')
+		{
+			Server()->ChangeMapDesign(m_ClientID, m_aDesignSuggestion);
+		}
+		m_aDesignSuggestion[0] = '\0';
+		break;
+	}
 	case CPlayer::VOTE_QUESTION_LANGUAGE_SUGGESTION:
 	{
 		int Language = g_Localization.GetLanguageByCode(Server()->GetCountryCode(m_ClientID));

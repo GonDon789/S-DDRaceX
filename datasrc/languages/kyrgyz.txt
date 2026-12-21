@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == жок
+
+Load recent design?
+== Жакынкы дизайнды жүктөө?

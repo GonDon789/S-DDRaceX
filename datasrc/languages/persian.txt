@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == هیچ
+
+Load recent design?
+== طراحی اخیر بارگذاری شود؟

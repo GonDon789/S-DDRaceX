@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == لا شيء
+
+Load recent design?
+== تحميل التصميم الأخير؟

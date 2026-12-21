@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == nema
+
+Load recent design?
+== Učitati nedavni dizajn?

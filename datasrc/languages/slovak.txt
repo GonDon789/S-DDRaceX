@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == žiadne
+
+Load recent design?
+== Načítať nedávny dizajn?

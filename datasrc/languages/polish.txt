@@ -2263,3 +2263,6 @@ Subscription
 
 none
 == brak
+
+Load recent design?
+== Załadować poprzedni styl?

@@ -2234,3 +2234,6 @@ Subscription
 
 none
 == нет
+
+Load recent design?
+== Загрузить недавний дизайн?

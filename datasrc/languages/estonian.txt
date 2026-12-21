@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == puudub
+
+Load recent design?
+== Laadi hiljutine kujundus?

@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == neniu
+
+Load recent design?
+== Ŝargi lastan dezajnon?

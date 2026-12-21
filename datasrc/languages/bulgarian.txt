@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == няма
+
+Load recent design?
+== Да се зареди ли последният дизайн?

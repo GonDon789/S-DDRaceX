@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == 無
+
+Load recent design?
+== 載入最近的設計？

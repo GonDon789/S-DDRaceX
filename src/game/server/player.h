@@ -509,6 +509,7 @@ public:
 	enum VoteQuestionType
 	{
 		VOTE_QUESTION_NONE = -1,
+		VOTE_QUESTION_DESIGN,
 		VOTE_QUESTION_LANGUAGE_SUGGESTION,
 	};
 
@@ -519,6 +520,8 @@ public:
 	VoteQuestionType m_VoteQuestionType;
 	int64 m_VoteQuestionEndTick;
 	int64 m_LastVoteStatusUpdateTick;
+	bool m_DesignSuggestionChecked;
+	char m_aDesignSuggestion[64];
 
 	// AntiPing
 	void SetAntiPing(bool Set, bool Silent = false);

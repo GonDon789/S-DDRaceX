@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == немає
+
+Load recent design?
+== Завантажити нещодавній дизайн?

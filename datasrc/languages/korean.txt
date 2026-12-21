@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == 없음
+
+Load recent design?
+== 최근 디자인을 불러오시겠습니까?

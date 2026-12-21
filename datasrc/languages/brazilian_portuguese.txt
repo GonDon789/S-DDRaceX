@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == nenhuma
+
+Load recent design?
+== Carregar o design recente?

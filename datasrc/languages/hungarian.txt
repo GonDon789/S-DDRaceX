@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == nincs
+
+Load recent design?
+== Betölti a legutóbbi dizájnt?

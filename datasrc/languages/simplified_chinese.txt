@@ -2216,3 +2216,6 @@ Subscription
 
 none
 == 无
+
+Load recent design?
+== 加载最近的设计？

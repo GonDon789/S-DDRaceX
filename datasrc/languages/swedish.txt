@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == ingen
+
+Load recent design?
+== Ladda senaste designen?

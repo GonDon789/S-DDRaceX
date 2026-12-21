@@ -2216,3 +2216,6 @@ Subscription
 
 none
 == aucun
+
+Load recent design?
+== Charger le design récent?

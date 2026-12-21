@@ -2216,3 +2216,6 @@ Subscription
 
 none
 == yok
+
+Load recent design?
+== Önceki tasarım yüklensin mi?

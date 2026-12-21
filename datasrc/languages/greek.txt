@@ -2220,3 +2220,6 @@ Subscription
 
 none
 == καμία
+
+Load recent design?
+== Να φορτωθεί το πρόσφατο σχέδιο;
