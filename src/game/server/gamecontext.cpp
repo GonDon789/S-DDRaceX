@@ -4337,14 +4337,14 @@ void CGameContext::ConchainUpdateBankMode(IConsole::IResult* pResult, void* pUse
 	if (pResult->NumArguments())
 	{
 		CGameContext* pSelf = (CGameContext*)pUserData;
-		if (!pSelf->Config()->m_SvMoneyBankMode)
+		if (pSelf->Config()->m_SvMoneyBankMode != 1)
 		{
 			for (int i = 0; i < MAX_CLIENTS; i++)
 			{
 				if (pSelf->m_apPlayers[i] && pSelf->m_apPlayers[i]->GetWalletMoney() && pSelf->m_apPlayers[i]->GetAccID() >= ACC_START)
 				{
 					pSelf->m_apPlayers[i]->BankTransaction(pSelf->m_apPlayers[i]->GetWalletMoney(), "automatic wallet to bank due to bank disabling");
-					// Manually set wallet money instead of using WalletTransaction, because SvMoneyBankMode 0 redirects walelttransactions to bank, which doesn't make any sense here
+					// Manually set wallet money instead of using WalletTransaction, because bank-only modes redirect wallet transactions to bank, which doesn't make any sense here
 					pSelf->m_apPlayers[i]->SetWalletMoney(0);
 					pSelf->SendChatTarget(i, pSelf->m_apPlayers[i]->Localize("Automatic wallet to bank due to bank disabling"));
 				}
@@ -4980,10 +4980,10 @@ void CGameContext::OnPreShutdown()
 		Survival()->OnPlayerLeave(i, false, true);
 
 		// Move all money from wallet to bank
-		if (pPlayer->GetAccID() >= ACC_START)
+		if (pPlayer->GetAccID() >= ACC_START && pPlayer->GetWalletMoney() > 0)
 		{
 			pPlayer->BankTransaction(pPlayer->GetWalletMoney(), "automatic wallet to bank due to shutdown");
-			pPlayer->WalletTransaction(-pPlayer->GetWalletMoney());
+			pPlayer->SetWalletMoney(0);
 		}
 
 		if (pPlayer->GetCharacter())

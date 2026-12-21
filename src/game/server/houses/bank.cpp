@@ -119,7 +119,7 @@ void CBank::OnPageChange(int ClientID)
 	if (m_aClients[ClientID].m_Page <= PAGE_MAIN)
 	{
 		m_aAssignmentMode[ClientID] = ASSIGNMENT_NONE;
-		if (GameServer()->Config()->m_SvMoneyBankMode == 0)
+		if (GameServer()->Config()->m_SvMoneyBankMode != 1)
 		{
 			str_copy(aMsg, pPlayer->Localize("Welcome to the bank!\n\nThis feature is currently disabled and your money is instantly saved."), sizeof(aMsg));
 		}

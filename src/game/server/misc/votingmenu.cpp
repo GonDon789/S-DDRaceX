@@ -582,7 +582,8 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 
 	int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
 	bool BankEnabled = GameServer()->Config()->m_SvMoneyBankMode != 0;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)BankEnabled, false))
+	bool ShowWallet = GameServer()->Config()->m_SvMoneyBankMode == 1;
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11 + (int)ShowWallet, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -607,14 +608,17 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
-		if (!IsInstantDeposit && pChr && pChr->m_aLineMoney[0] != '\0')
+		if (!IsInstantDeposit)
 		{
-			DoLineText(Page, pNumOptions, pChr->m_aLineMoney);
-		}
-		else
-		{
-			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Wallet"), BankEnabled ? pPlayer->GetWalletMoney() : pAccount->m_Money);
-			DoLineText(Page, pNumOptions, aBuf);
+			if (pChr && pChr->m_aLineMoney[0] != '\0')
+			{
+				DoLineText(Page, pNumOptions, pChr->m_aLineMoney);
+			}
+			else
+			{
+				str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Wallet"), BankEnabled ? pPlayer->GetWalletMoney() : pAccount->m_Money);
+				DoLineText(Page, pNumOptions, aBuf);
+			}
 		}
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Police"), pAccount->m_PoliceLevel);
 		DoLineText(Page, pNumOptions, aBuf);

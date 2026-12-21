@@ -3187,14 +3187,8 @@ void CCharacter::HandleTiles(int Index)
 
 				// give money and xp
 				const int BankMode = Config()->m_SvMoneyBankMode;
-				if (BankMode == 2)
-				{
-					m_pPlayer->BankTransaction(Money);
-				}
-				else
-				{
-					m_pPlayer->WalletTransaction(Money);
-				}
+				const bool BankOnly = m_pPlayer->GetAccID() >= ACC_START;
+				m_pPlayer->WalletTransaction(Money);
 				m_pPlayer->GiveXP(XP);
 
 				// broadcast
@@ -3214,7 +3208,8 @@ void CCharacter::HandleTiles(int Index)
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld]%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level), aPlusXP);
 
 				str_format(aPolice, sizeof(aPolice), " +%dpolice", pAccount->m_PoliceLevel);
-				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", BankMode == 2 ? m_pPlayer->Localize("Bank") : m_pPlayer->Localize("Wallet"), BankMode == 1 ? m_pPlayer->GetWalletMoney() : pAccount->m_Money,
+				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", BankMode == 2 && BankOnly ? m_pPlayer->Localize("Bank") : m_pPlayer->Localize("Wallet"),
+					BankOnly && BankMode != 1 ? pAccount->m_Money : m_pPlayer->GetWalletMoney(),
 					TileMoney, (PoliceMoneyTile && pAccount->m_PoliceLevel) ? aPolice : "", pAccount->m_VIP ? " +2vip" : "", m_pPlayer->m_Permille ? " +1grog" : "");
 
 				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)

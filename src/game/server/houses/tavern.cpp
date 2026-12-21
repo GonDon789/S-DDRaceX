@@ -28,7 +28,7 @@ void CTavern::OnSuccess(int ClientID)
 	int GrogPrice = GameServer()->Config()->m_SvGrogPrice;
 	if (pPlayer->GetUsableMoney() < GrogPrice)
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You don't have enough money in your wallet to buy a grog."));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize(GameServer()->Config()->m_SvMoneyBankMode == 2 ? "You don't have enough money" : "You don't have enough money in your wallet to buy a grog."));
 		return;
 	}
 

@@ -1954,7 +1954,7 @@ bool CPlayer::BankTransaction(int64 Amount, const char *pDescription)
 
 int64 CPlayer::GetUsableMoney()
 {
-	return GameServer()->Config()->m_SvMoneyBankMode == 0 && GetAccID() >= ACC_START ? GameServer()->m_Accounts.Get(GetAccID()).m_Money : GetWalletMoney();
+	return GameServer()->Config()->m_SvMoneyBankMode != 1 && GetAccID() >= ACC_START ? GameServer()->m_Accounts.Get(GetAccID()).m_Money : GetWalletMoney();
 }
 
 int64 CPlayer::GetWalletOrBankDisplay()
@@ -1967,7 +1967,7 @@ int64 CPlayer::GetWalletOrBankDisplay()
 
 bool CPlayer::WalletTransaction(int64 Amount, const char *pDescription)
 {
-	if (GameServer()->Config()->m_SvMoneyBankMode == 0 && GetAccID() >= ACC_START)
+	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && GetAccID() >= ACC_START)
 	{
 		return BankTransaction(Amount, pDescription);
 	}
@@ -2210,9 +2210,9 @@ void CPlayer::OnLogin(bool AutoLogin)
 
 	GameServer()->StartResendingVotes(m_ClientID, false);
 
-	if (GameServer()->Config()->m_SvMoneyBankMode == 0 && BankTransaction(GetWalletMoney(), "automatic wallet to bank due to login and disabled bank"))
+	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && BankTransaction(GetWalletMoney(), "automatic wallet to bank due to login and disabled bank"))
 	{
-		// Manually set wallet money instead of using WalletTransaction, because SvMoneyBankMode 0 redirects walelttransactions to bank, which doesn't make any sense here
+		// Manually set wallet money instead of using WalletTransaction, because bank-only modes redirect wallet transactions to bank, which doesn't make any sense here
 		SetWalletMoney(0);
 		GameServer()->SendChatTarget(m_ClientID, Localize("Your previously collected money got added to your account due to login"));
 	}
@@ -2241,6 +2241,12 @@ void CPlayer::OnLogout()
 	StopPlotEditing();
 	CancelPlotAuction();
 	CancelPlotSwap();
+
+	if (GameServer()->Config()->m_SvMoneyBankMode != 1 && GetWalletMoney() > 0)
+	{
+		BankTransaction(GetWalletMoney(), "automatic wallet to bank due to logout");
+		SetWalletMoney(0);
+	}
 
 	if (m_TimeoutCode[0] != '\0')
 	{

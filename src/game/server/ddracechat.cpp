@@ -1384,6 +1384,7 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	bool BankEnabled = pSelf->Config()->m_SvMoneyBankMode != 0;
+	bool ShowWallet = pSelf->Config()->m_SvMoneyBankMode == 1;
 	switch (Minigame)
 	{
 		case MINIGAME_1VS1:
@@ -1401,7 +1402,7 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 			// dont expose some info to other players than you
 			if (ID == pResult->m_ClientID)
 			{
-				if (BankEnabled)
+				if (ShowWallet)
 				{
 					str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Wallet"), pPlayer->GetWalletMoney());
 					pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
@@ -1449,7 +1450,7 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 			{
 				str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
 				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Wallet"), pPlayer->GetUsableMoney());
+				str_format(aBuf, sizeof(aBuf), "%s [%lld]", BankEnabled ? pAsker->Localize("Bank") : pAsker->Localize("Wallet"), pPlayer->GetUsableMoney());
 				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 				pSelf->SendChatTarget(pResult->m_ClientID, "--- Durák ---");
 			}
@@ -1896,7 +1897,7 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 			}
 			if (Amount > pPlayer->GetUsableMoney())
 			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough money in your wallet"));
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize(pSelf->Config()->m_SvMoneyBankMode == 2 ? "You don't have enough money" : "You don't have enough money in your wallet"));
 				return;
 			}
 
@@ -1910,6 +1911,7 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	bool BankEnabled = pSelf->Config()->m_SvMoneyBankMode != 0;
+	bool ShowWallet = pSelf->Config()->m_SvMoneyBankMode == 1;
 
 	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
 	for (int i = 4; i >= 0; i--)
@@ -1918,7 +1920,7 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
 	str_format(aBuf, sizeof(aBuf), "%s [%lld]", BankEnabled ? pPlayer->Localize("Bank") : pPlayer->Localize("Wallet"), pPlayer->GetWalletOrBankDisplay());
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	if (BankEnabled)
+	if (ShowWallet)
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Wallet"), pPlayer->GetWalletMoney());
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
