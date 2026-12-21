@@ -196,14 +196,6 @@ void CFlag::Grab(int NewCarrier, bool PreventTeleport)
 	UpdateSpectators(m_Carrier);
 }
 
-void CFlag::TeleToPlot(int PlotID)
-{
-	GameServer()->CreateDeath(m_Pos, GetCarrier() ? m_Carrier : GetLastCarrier() ? m_LastCarrier : -1);
-	Drop();
-	m_Vel = vec2(0, 0);
-	m_Pos = m_PrevPos = GameServer()->m_Plots.GetToTele(PlotID);
-}
-
 void CFlag::ResetPrevPos()
 {
 	GameServer()->CreateDeath(m_Pos, GetCarrier() ? m_Carrier : GetLastCarrier() ? m_LastCarrier : -1);
@@ -340,18 +332,13 @@ void CFlag::Tick()
 	if (!GetCarrier() && !m_AtStand)
 		ResolvePassiveWall(m_PrevPos, &m_Pos, &m_Vel);
 
-	// check tiles inbetween pos and prevpos in case a flag is being carried and the guy has vip+ or a plot door is opened and he tries to skip it with ninja or speed.
+	// check tiles inbetween pos and prevpos in case a flag is being carried and the guy has vip+ and he tries to skip it with ninja or speed.
 	// in such a case the tee wouldnt be stopped by MoveBox() means he would simply skip the tile without the flag noticing
 	const int End = distance(m_Pos, m_PrevPos)+1;
 	const float InverseEnd = 1.0f/End;
 	for (int i = 0; i <= End; i++)
 	{
 		vec2 Pos = mix(m_Pos, m_PrevPos, i*InverseEnd);
-
-		// plots
-		int PlotID = GameServer()->m_Plots.GetTilePlotID(Pos, true);
-		if (PlotID >= PLOT_START)
-			TeleToPlot(PlotID);
 
 		// vip plus
 		int MapIndex = GameServer()->Collision()->GetMapIndex(Pos);

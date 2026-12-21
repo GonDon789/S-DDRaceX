@@ -151,7 +151,7 @@ void CGameWorld::Snap(int SnappingClient)
 	std::vector<CEntity *> vpPlotObjects;
 	for(int i = 0; i < NUM_ENTTYPES; i++)
 	{
-		if(i == ENTTYPE_CHARACTER || i == ENTTYPE_DRAWTILE)
+		if(i == ENTTYPE_CHARACTER)
 			continue;
 
 		for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt; )
@@ -165,11 +165,6 @@ void CGameWorld::Snap(int SnappingClient)
 		}
 	}
 
-	// never iterate through all drawtiles
-	m_DrawTiles.ProcessRemovals();
-	for (auto &pDrawTile : m_DrawTiles.ResponsibleTiles())
-		pDrawTile->Snap(SnappingClient);
-
 	// snap plot objects after we got everything else, so we dont fill the snap with plot objects before everything important
 	for (unsigned int i = 0; i < vpPlotObjects.size(); i++)
 		vpPlotObjects[i]->Snap(SnappingClient);
@@ -179,9 +174,6 @@ void CGameWorld::PostSnap()
 {
 	for(int i = 0; i < NUM_ENTTYPES; i++)
 	{
-		if (i == ENTTYPE_DRAWTILE)
-			continue;
-
 		for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt; )
 		{
 			m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
@@ -232,9 +224,6 @@ void CGameWorld::Tick()
 		// update all objects
 		for(int i = 0; i < NUM_ENTTYPES; i++)
 		{
-			if (i == ENTTYPE_DRAWTILE)
-				continue;
-				
 			for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt; )
 			{
 				m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
@@ -257,7 +246,7 @@ void CGameWorld::Tick()
 		for(int i = 0; i < NUM_ENTTYPES; i++)
 		{
 			// processed above
-			if (i == ENTTYPE_LIGHTNING_LASER || i == ENTTYPE_DRAWTILE)
+			if (i == ENTTYPE_LIGHTNING_LASER)
 				continue;
 
 			for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt; )
@@ -273,9 +262,6 @@ void CGameWorld::Tick()
 
 		for(int i = 0; i < NUM_ENTTYPES; i++)
 		{
-			if (i == ENTTYPE_DRAWTILE)
-				continue;
-				
 			for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt; )
 			{
 				m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
@@ -791,15 +777,6 @@ CEntity *CGameWorld::IntersectEntityTypes(vec2 Pos0, vec2 Pos1, float Radius, ve
 	}
 
 	return pClosest;
-}
-
-bool CGameWorld::IntersectLinePortalBlocker(vec2 Pos0, vec2 Pos1)
-{
-	CPortalBlocker *pPortalBlocker = (CPortalBlocker *)FindFirst(ENTTYPE_PORTAL_BLOCKER);
-	for (; pPortalBlocker; pPortalBlocker = (CPortalBlocker *)pPortalBlocker->TypeNext())
-		if (pPortalBlocker->IsPlaced() && intersect_segments(Pos0, Pos1, pPortalBlocker->GetPos(), pPortalBlocker->GetStartPos()))
-			return true;
-	return false;
 }
 
 int CGameWorld::IntersectDoorsUniqueNumbers(vec2 Pos, float Radius, CDoor **ppDoors, int Max)

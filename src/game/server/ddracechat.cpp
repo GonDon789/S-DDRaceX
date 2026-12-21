@@ -220,12 +220,6 @@ void ToggleSpecPause(IConsole::IResult *pResult, void *pUserData, int PauseType)
 	if(!pPlayer)
 		return;
 
-	if (pPlayer->m_Minigame == MINIGAME_SURVIVAL && pSelf->Survival()->IsPlaying(pResult->m_ClientID) && pPlayer->GetTeam() != TEAM_SPECTATORS && !pPlayer->IsPaused())
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't join the spectators while you are in survival"));
-		return;
-	}
-
 	int PauseState = pPlayer->IsPaused();
 	if(PauseState > 0)
 	{
@@ -264,12 +258,6 @@ void ToggleSpecPauseVoted(IConsole::IResult *pResult, void *pUserData, int Pause
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
 	if(!pPlayer)
 		return;
-
-	if (pPlayer->m_Minigame == MINIGAME_SURVIVAL && pSelf->Survival()->IsPlaying(pResult->m_ClientID) && pPlayer->GetTeam() != TEAM_SPECTATORS && !pPlayer->IsPaused())
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't join the spectators while you are in survival"));
-		return;
-	}
 
 	int PauseState = pPlayer->IsPaused();
 	if(PauseState > 0)
@@ -425,7 +413,7 @@ void CGameContext::ConJoinTeam(IConsole::IResult *pResult, void *pUserData)
 				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "join",
 						pPlayer->Localize("You can't change teams that fast!"));
 			}
-			else if (pPlayer->IsMinigame() && pPlayer->m_Minigame != MINIGAME_BLOCK && pResult->NumArguments() > 0)
+			else if (pPlayer->IsMinigame() && pResult->NumArguments() > 0)
 			{
 				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "join",
 					pPlayer->Localize("You can't join teams in this minigame"));
@@ -443,7 +431,7 @@ void CGameContext::ConJoinTeam(IConsole::IResult *pResult, void *pUserData)
 				str_format(aBuf, sizeof(aBuf), pPlayer->Localize("This team already has the maximum allowed size of %d players"), pSelf->Config()->m_SvTeamMaxSize);
 				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "join", aBuf);
 			}
-			else if (pSelf->Config()->m_SvTeam == 0 || pSelf->Config()->m_SvTeam == 3 || (pSelf->Config()->m_SvTeam == 4 && pPlayer->m_Minigame != MINIGAME_BLOCK))
+			else if (pSelf->Config()->m_SvTeam == 0 || pSelf->Config()->m_SvTeam == 3 || pSelf->Config()->m_SvTeam == 4)
 			{
 				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "join", pPlayer->Localize("Teams are disabled"));
 			}
@@ -691,96 +679,23 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	char aBuf[128];
-	int Minigame = pSelf->m_apPlayers[pResult->m_ClientID]->m_Minigame;
 	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
 
-	// Show durak stats when on seat
-	if (pSelf->Durak()->IsPlayerOnSeat(pResult->m_ClientID))
-	{
-		Minigame = MINIGAME_DURAK;
-	}
-
-	switch (Minigame)
-	{
-		case MINIGAME_1VS1:
-		case MINIGAME_NONE:
-		{
-			str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Level"), pAccount->m_Level);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "XP [%lld/%lld]", pAccount->m_XP, pSelf->m_Accounts.GetNeededXP(pAccount->m_Level));
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Money"), pPlayer->GetUsableMoney());
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		} //fallthrough
-
-		case MINIGAME_BLOCK:
-		{
-			if (Minigame == MINIGAME_NONE)
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, "--- Block ---");
-			}
-			else
-			{
-				str_format(aBuf, sizeof(aBuf), "--- %s's Block %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			}
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Points"), pAccount->m_BlockPoints);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Kills"), pAccount->m_Kills);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Deaths"), pAccount->m_Deaths);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		} break;
-
-		case MINIGAME_DURAK:
-		{
-			if (ID == pResult->m_ClientID)
-			{
-				str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Bank"), pPlayer->GetUsableMoney());
-				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				pSelf->SendChatTarget(pResult->m_ClientID, "--- Durák ---");
-			}
-			else
-			{
-				str_format(aBuf, sizeof(aBuf), "--- %s's Durák %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-				pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			}
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Games won"), pAccount->m_DurakWins);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %s%lld$", pAsker->Localize("Profit"), pAccount->m_DurakProfit > 0 ? "+" : "", pAccount->m_DurakProfit);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		} break;
-
-		case MINIGAME_SURVIVAL:
-		{
-			str_format(aBuf, sizeof(aBuf), "--- %s's Survival %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Wins"), pAccount->m_SurvivalWins);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Kills"), pAccount->m_SurvivalKills);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Deaths"), pAccount->m_SurvivalDeaths);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		} break;
-
-		case MINIGAME_INSTAGIB_BOOMFNG: // fallthrough
-		case MINIGAME_INSTAGIB_FNG:
-		{
-			str_format(aBuf, sizeof(aBuf), "--- %s's Instagib %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Wins"), pAccount->m_InstagibWins);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Kills"), pAccount->m_InstagibKills);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Deaths"), pAccount->m_InstagibDeaths);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		} break;
-	}
+	str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Level"), pAccount->m_Level);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	str_format(aBuf, sizeof(aBuf), "XP [%lld/%lld]", pAccount->m_XP, pSelf->m_Accounts.GetNeededXP(pAccount->m_Level));
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Money"), pPlayer->GetUsableMoney());
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	pSelf->SendChatTarget(pResult->m_ClientID, "--- Block ---");
+	str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Points"), pAccount->m_BlockPoints);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Kills"), pAccount->m_Kills);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+	str_format(aBuf, sizeof(aBuf), "%s: %d", pAsker->Localize("Deaths"), pAccount->m_Deaths);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
 void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)

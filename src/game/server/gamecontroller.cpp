@@ -131,35 +131,10 @@ void IGameController::OnCharacterSpawn(CCharacter *pChr)
 	// give default weapons
 	switch (pChr->GetPlayer()->m_Minigame)
 	{
-	case MINIGAME_SURVIVAL:
-	{
-		pChr->GiveWeapon(WEAPON_HAMMER);
-		pChr->SetActiveWeapon(WEAPON_HAMMER);
-		break;
-	}
-	case MINIGAME_INSTAGIB_BOOMFNG:
-	{
-		pChr->GiveWeapon(WEAPON_HAMMER);
-		pChr->GiveWeapon(WEAPON_GRENADE);
-		pChr->SetActiveWeapon(WEAPON_GRENADE);
-		break;
-	}
-	case MINIGAME_INSTAGIB_FNG:
-	{
-		pChr->GiveWeapon(WEAPON_HAMMER);
-		pChr->GiveWeapon(WEAPON_LASER);
-		pChr->SetActiveWeapon(WEAPON_LASER);
-		break;
-	}
 	case MINIGAME_1VS1:
 	{
 		if (GameServer()->Arenas()->OnCharacterSpawn(pChr))
 			break;
-		goto default_case;
-	}
-	case MINIGAME_DURAK:
-	{
-		GameServer()->Durak()->OnCharacterSpawn(pChr);
 		goto default_case;
 	}
 	default_case:
@@ -234,11 +209,6 @@ bool IGameController::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Nu
 			}
 		}
 	}
-	else if (Layer == LAYER_SWITCH && Index == TILE_SWITCH_PLOT_TOTELE && Number > 0)
-	{
-		int PlotID = GameServer()->Collision()->GetPlotBySwitch(Number);
-		GameServer()->m_Plots.InitPlot(PlotID, Pos, GameServer()->Collision()->m_apPlotSize[PlotID]);
-	}
 	else if (Layer == LAYER_SWITCH && Index == TILE_SWITCH_REDIRECT_SERVER_TO && Number > 0)
 	{
 		int Delay = GameServer()->Collision()->GetSwitchDelay(GameServer()->Collision()->GetMapIndex(Pos));
@@ -262,19 +232,6 @@ bool IGameController::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Nu
 	{
 		int Delay = GameServer()->Collision()->GetSwitchDelay(GameServer()->Collision()->GetMapIndex(Pos));
 		GameServer()->m_World.SpawnHelicopter(-1, 0, Pos, GameServer()->m_World.GetHelicopterTileType(), Delay, 1.f, true, Number);
-	}
-	else if (Layer == LAYER_SWITCH && Index == TILE_DURAK_TABLE)
-	{
-		GameServer()->Durak()->AddMapTableTile(Number, Pos);
-	}
-	else if (Layer == LAYER_SWITCH && Index == TILE_DURAK_SEAT)
-	{
-		int MapIndex = GameServer()->Collision()->GetMapIndex(Pos);
-		int Delay = GameServer()->Collision()->GetSwitchDelay(MapIndex);
-		if (Delay > 0)
-		{
-			GameServer()->Durak()->AddMapSeatTile(Number, MapIndex, Delay-1);
-		}
 	}
 	else if(Index == ENTITY_CRAZY_SHOTGUN_EX)
 	{
@@ -396,11 +353,6 @@ bool IGameController::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Nu
 		Type = POWERUP_WEAPON;
 		SubType = WEAPON_LIGHTSABER;
 	}
-	else if (Index == ENTITY_WEAPON_PORTAL_RIFLE)
-	{
-		Type = POWERUP_WEAPON;
-		SubType = WEAPON_PORTAL_RIFLE;
-	}
 	else if (Index == ENTITY_WEAPON_PROJECTILE_RIFLE)
 	{
 		Type = POWERUP_WEAPON;
@@ -430,11 +382,6 @@ bool IGameController::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Nu
 	{
 		Type = POWERUP_BATTERY;
 		SubType = WEAPON_TASER;
-	}
-	else if (Index == ENTITY_PICKUP_PORTAL_BATTERY)
-	{
-		Type = POWERUP_BATTERY;
-		SubType = WEAPON_PORTAL_RIFLE;
 	}
 	else if (Index == ENTITY_CLOCK)
 	{
@@ -538,8 +485,6 @@ bool IGameController::OnEntity(int Index, vec2 Pos, int Layer, int Flags, int Nu
 			}
 			else if (SubType == WEAPON_NINJA)
 				Special |= SPECIAL_SCROLLNINJA;
-			else if (GameServer()->IsValidSpreadWeapon(SubType))
-				Special |= SPECIAL_SPREADWEAPON;
 		}
 
 		int PickupFlags = TileFlagsToPickupFlags(Flags);
@@ -732,8 +677,7 @@ void IGameController::Snap(int SnappingClient)
 	if (!Config()->m_SvWeakHook)
 		pGameInfoEx->m_Flags2 |= GAMEINFOFLAG2_NO_WEAK_HOOK_AND_BOUNCE;
 
-	if (!pSnap->RestrictZoom())
-		pGameInfoEx->m_Flags |= GAMEINFOFLAG_ALLOW_ZOOM;
+	pGameInfoEx->m_Flags |= GAMEINFOFLAG_ALLOW_ZOOM;
 
 	if (!pSnap->IsMinigame() && pSnap->m_ScoreMode == SCORE_TIME)
 		pGameInfoEx->m_Flags |= GAMEINFOFLAG_TIMESCORE;
@@ -741,17 +685,12 @@ void IGameController::Snap(int SnappingClient)
 	bool DDraceHud = pSnap->ShowDDraceHud();
 	if (DDraceHud)
 		pGameInfoEx->m_Flags2 |= GAMEINFOFLAG2_HUD_DDRACE;
-	if (!DDraceHud || (pChrOrSpec && pChrOrSpec->GetPlayer()->m_Gamemode == GAMEMODE_VANILLA)) // fng, survival
+	if (!DDraceHud || (pChrOrSpec && pChrOrSpec->GetPlayer()->m_Gamemode == GAMEMODE_VANILLA))
 		pGameInfoEx->m_Flags2 |= GAMEINFOFLAG2_HUD_HEALTH_ARMOR;
 
 	// allow inputs for arena placing while in spec, or for click to spectate in spectators
 	if (GameServer()->Arenas()->IsConfiguring(SnappingClient) || pSnap->GetTeam() == TEAM_SPECTATORS)
 		pGameInfoEx->m_Flags &= ~GAMEINFOFLAG_BUG_DDRACE_INPUT;
-
-	// disable events prediction in durak, as characters are used for labels.
-	// those characters can be intersected on the client side to predict events when shooting at the wall
-	if (pSnap->SilentFarmActive() || GameServer()->Durak()->ActivelyPlaying(SnappingClient))
-		pGameInfoEx->m_Flags2 &= ~GAMEINFOFLAG2_PREDICT_EVENTS;
 
 	if (!pSnappingChar)
 		return;
@@ -762,10 +701,6 @@ void IGameController::Snap(int SnappingClient)
 
 	if (pSnappingChar->GetWeaponAmmo(pSnappingChar->GetActiveWeapon()) == -1)
 		pGameInfoEx->m_Flags |= GAMEINFOFLAG_UNLIMITED_AMMO;
-
-	int W = pSnappingChar->GetActiveWeapon();
-	if (!pSnap->m_ZoomCursor && (pSnappingChar->m_DrawEditor.Active() || W == WEAPON_TELEKINESIS || W == WEAPON_PORTAL_RIFLE || W == WEAPON_TELE_RIFLE || pSnappingChar->m_IsPortalBlocker))
-		pGameInfoEx->m_Flags &= ~GAMEINFOFLAG_ALLOW_ZOOM;
 
 	if (pSnappingChar->ShowAmmoHud())
 		pGameInfoEx->m_Flags2 |= GAMEINFOFLAG2_HUD_AMMO;
@@ -850,7 +785,7 @@ void IGameController::UpdateGameInfo(int ClientID)
 				continue;
 
 			// S-DDRaceX
-			if (pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame() && !GameServer()->Durak()->IsPlayerOnSeat(ClientID))
+			if (pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame())
 				GameInfoMsg.m_GameFlags |= GAMEFLAG_RACE;
 
 			if (GameServer()->Arenas()->FightStarted(i))
@@ -867,7 +802,7 @@ void IGameController::UpdateGameInfo(int ClientID)
 	{
 		// S-DDRaceX
 		CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
-		if (pPlayer && pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame() && !GameServer()->Durak()->IsPlayerOnSeat(ClientID))
+		if (pPlayer && pPlayer->m_ScoreMode == SCORE_TIME && !pPlayer->IsMinigame())
 			GameInfoMsg.m_GameFlags |= GAMEFLAG_RACE;
 
 		if (GameServer()->Arenas()->FightStarted(ClientID))

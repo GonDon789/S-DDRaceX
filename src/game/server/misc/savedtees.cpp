@@ -138,8 +138,6 @@ SSavedIdentity *CSavedTees::SaveCharacter(int ClientID, int Flags, float Hours)
 	if (pChr->GetPlayer()->IsMinigame())
 		pChr->GetPlayer()->m_MinigameTee.Load(pChr, 0);
 
-	// if character got saved and during restart the plot expires, it would be not good if the tee keeps his editor
-	pChr->GetPlayer()->StopPlotEditing();
 	pChr->UnsetSpookyGhost();
 
 	// Pretend we leave no bonus area so we can save the real values, and later override it by calling this function again
@@ -193,12 +191,6 @@ SSavedIdentity *CSavedTees::SaveCharacter(int ClientID, int Flags, float Hours)
 	}
 	CSaveTee SaveTee(Flags|SAVE_IDENTITY);
 	SaveTee.SaveFile(aFilename, pChr);
-
-	if (Flags & SAVE_SHUTDOWN)
-	{
-		// Reset, so CPlayer::OnDisconnect() will not create a disconnect savetee when we have this already.
-		GameServer()->m_apPlayers[ClientID]->m_SavePlayerDisconnect = false;
-	}
 
 	// return index of newly added identity
 	return &m_vSavedIdentities[m_vSavedIdentities.size() - 1];

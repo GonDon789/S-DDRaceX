@@ -55,12 +55,8 @@ MACRO_CONFIG_INT(SvAccounts, sv_accounts, 1, 0, 1, CFGFLAG_SERVER, "Whether acco
 MACRO_CONFIG_STR(SvAccFilePath, sv_acc_file_path, 128, "data/accounts", CFGFLAG_SERVER, "The path where the server searches the account files (relative to binary)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDataSaveInterval, sv_data_save_interval, 60, 5, 1440, CFGFLAG_SERVER, "Intervall in minutes between data saves", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvTimeoutCodeExpireDays, sv_timeout_code_expire_days, 7, 0, 3650, CFGFLAG_SERVER, "Days a timeout code stays valid without being used (0 = never expires)", AUTHED_ADMIN)
-MACRO_CONFIG_STR(SvDonationFilePath, sv_donation_file_path, 128, "data", CFGFLAG_SERVER, "The path where the server searches the for the donation file (relative to binary)", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvTopAccountsFilePath, sv_top_accounts_file_path, 128, "data", CFGFLAG_SERVER, "The path where the server searches the for the top accounts file (relative to binary)", AUTHED_ADMIN)
-MACRO_CONFIG_STR(SvPlotFilePath, sv_plot_file_path, 128, "data/plots", CFGFLAG_SERVER, "The path where the server searches the plot files (relative to binary)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvKillLogout, sv_kill_logout, 3, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a tee can kill after trying to logout (0 = disabled)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvEuroMode, sv_euro_mode, 0, 0, 1, CFGFLAG_SERVER, "Whether euro mode is enabled", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvEuroDiscountPercentage, sv_euro_discount_percentage, 0, 0, 100, CFGFLAG_SERVER, "Euro discount percentage for shop (requires reload)", AUTHED_ADMIN)
 
 MACRO_CONFIG_STR(SvExpMsgColorText, sv_exp_msg_color_text, 4, "999", CFGFLAG_SERVER|CFGFLAG_GAME, "Text color for the experience broadcast", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvExpMsgColorSymbol, sv_exp_msg_color_symbol, 4, "999", CFGFLAG_SERVER|CFGFLAG_GAME, "Symbol color for the experience broadcast", AUTHED_ADMIN)
@@ -116,7 +112,6 @@ MACRO_CONFIG_INT(SvDummyBlocking, sv_dummy_blocking, 0, 0, 1, CFGFLAG_SERVER|CFG
 MACRO_CONFIG_INT(SvHideBotsStatus, sv_hide_dummies_status, 1, 0, 1, CFGFLAG_SERVER, "Whether to hide server-side dummies from status command", AUTHED_ADMIN)
 
 // weapon indicator
-MACRO_CONFIG_INT(SvWeaponIndicatorDefault, sv_weapon_indicator_default, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether the weapon names are displayed in the broadcast", AUTHED_ADMIN)
 
 // drops
 MACRO_CONFIG_INT(SvAllowEmptyInventory, sv_allow_empty_inventory, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to allow dropping all your weapons, ending up with an empty inventory", AUTHED_ADMIN)
@@ -137,41 +132,6 @@ MACRO_CONFIG_INT(SvHeliTileType, sv_heli_tile_type, 3, 0, 3/*NUM_HELICOPTER_TYPE
 MACRO_CONFIG_INT(SvVanillaModeStart, sv_vanilla_mode_start, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to set the players mode to vanilla on spawn or ddrace", AUTHED_ADMIN)
 
 // survival
-MACRO_CONFIG_INT(SvSurvivalMinPlayers, sv_survival_min_players, 4, 2, MAX_CLIENTS, CFGFLAG_SERVER|CFGFLAG_GAME, "Minimum players to start a survival round", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSurvivalLobbyCountdown, sv_survival_lobby_countdown, 15, 5, 120, CFGFLAG_SERVER|CFGFLAG_GAME, "Number in seconds until the survival round starts", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSurvivalRoundTime, sv_survival_round_time, 2, 1, 20, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in minutes until deathmatch starts", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSurvivalDeathmatchTime, sv_survival_deathmatch_time, 2, 1, 5, CFGFLAG_SERVER|CFGFLAG_GAME, "Length of the deathmatch in minutes", AUTHED_ADMIN)
-
-// portal rifle
-MACRO_CONFIG_INT(SvPortalRifleDelay, sv_portal_rifle_delay, 10, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "The minimum time in seconds between linking two portals with portal rifle", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalRadius, sv_portal_radius, 46, 0, 1024, CFGFLAG_SERVER|CFGFLAG_GAME, "The radius of a portal for portal rifles", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalDetonationLinked, sv_portal_detonation_linked, 5, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds linked portals detonate", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalDetonation, sv_portal_detonation, 10, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds unlinked portals detonate", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalMaxDistance, sv_portal_max_distance, 750, 50, 1000, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum distance to place a portal", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalRifleShop, sv_portal_rifle_shop, 1, 0, 1, CFGFLAG_SERVER, "Whether portal rifle is in shop", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalRifleAmmo, sv_portal_rifle_ammo, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether portal rifle entity respawns after x minutes and portal requires ammo", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalRifleRespawnTime, sv_portal_rifle_respawn_time, 15, 1, 999, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in minutes a portal rifle respawns after pickup", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalThroughDoor, sv_portal_through_door, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether portal rilfe can be used through a closed door (outside of plot only)", AUTHED_ADMIN)
-
-// portal blocker
-MACRO_CONFIG_INT(SvPortalBlockerDetonation, sv_portal_blocker_detonation, 30, 0, 999, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a portal blocker detonates", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPortalBlockerMaxLength, sv_portal_blocker_max_length, 15, 0, 999, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum portal blocker length in blocks (0 = no limit)", AUTHED_ADMIN)
-
-// draw editor
-MACRO_CONFIG_INT(SvMaxObjectsPlotSmall, sv_max_objects_plot_small, 50, 0, 150, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of objects that can be placed within a small plot", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvMaxObjectsPlotBig, sv_max_objects_plot_big, 150, 0, 500, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of objects that can be placed within a big plot", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvMaxObjectsFreeDraw, sv_max_objects_free_draw, 5000, 0, 5000, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum amount of objects that can be placed in free draw", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvLightSpeedups, sv_light_speedups, 1, 0, 1, CFGFLAG_SERVER, "Whether draw editor speedups use light mode (heavy mode not recommended)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvLightTeleporters, sv_light_teleporters, 1, 0, 1, CFGFLAG_SERVER, "Whether draw editor teleporters use light mode (heavy mode not recommended)", AUTHED_ADMIN)
-MACRO_CONFIG_STR(SvPlotEditorCategories, sv_plot_editor_categories, 128, "pickups,walls,doors,speedups,teleporters,transform", CFGFLAG_SERVER, "Comma separated list (pickups,walls,doors,speedups,teleporters,transform,tile)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvEditorPresetLevel, sv_editor_preset_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to use the draw editor preset save/load feature", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvClearFreeDrawLevel, sv_clear_free_draw_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to clear free draw area (clearplot 0)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvEditorMaxDistance, sv_editor_max_distance, 750, 0, 99999, CFGFLAG_SERVER, "Maximum distance to place something with draw editor", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvForceRemoveDrawEditor, sv_force_remove_draw_editor, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether draw editor should be forcefully removed when bugging out of plot", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvFreeDrawLevel, sv_free_draw_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to draw in free draw area", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvEditorTilePlaceLevel, sv_editor_tileplace_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to use tileplace in editor", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvFreeDrawTransformLevel, sv_free_draw_transform_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to use transform in editor in free draw", AUTHED_ADMIN)
-
 MACRO_CONFIG_INT(SvHideTileWarnings, sv_hide_tile_warnings, 0, 0, 1, CFGFLAG_SERVER, "Whether tile warnings are shown (invalid toggle mask, wrongly placed switch tiles...)", AUTHED_ADMIN)
 
 
@@ -310,17 +270,7 @@ MACRO_CONFIG_INT(SvShotgunBug, sv_shotgun_bug, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_G
 MACRO_CONFIG_INT(SvDefaultScoreMode, sv_default_score_mode, SCORE_LEVEL, 0, NUM_SCORE_MODES-1, CFGFLAG_SERVER|CFGFLAG_GAME, "Default score (0=time, 1=level, 2=blockpoints, 3=bonus)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvAllowBonusScoreMode, sv_allow_bonus_score_mode, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether bonus score can be seen using '/score'", AUTHED_ADMIN)
 // no-bonus area
-MACRO_CONFIG_INT(SvNoBonusPunishPortal, sv_no_bonus_punish_portal, 12, 0, 20, CFGFLAG_SERVER|CFGFLAG_GAME, "No-bonus area punish portal rifle (0=off)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvNoBonusMaxJumps, sv_no_bonus_max_jumps, 5, 2, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum number of jumps in no-bonus area", AUTHED_ADMIN)
-
-// grog
-MACRO_CONFIG_INT(SvGrogPrice, sv_grog_price, 500, 1, 50000, CFGFLAG_SERVER, "Price per grog", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvGrogHoldLimit, sv_grog_hold_limit, 3, 1, 10, CFGFLAG_SERVER, "Amount of grogs a player can carry", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvGrogPermillePassiveLimit, sv_grog_permille_passive_limit, 6, 0, 39, CFGFLAG_SERVER, "Divided by 10: Permille limit, if exceeded=passive off", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvGrogForceHammer, sv_grog_force_hammer, 0, 0, 1, CFGFLAG_SERVER, "Whether holding grog forces to hold hammer, or can have no weapon (new DDNet can render tee without weapon)", AUTHED_ADMIN)
-
-// Durak
-MACRO_CONFIG_INT(SvDurakTeamColor, sv_durak_team_colors, 1, 0, 1, CFGFLAG_SERVER, "Whether Durak minigame uses team colors for own round", AUTHED_ADMIN)
 
 // Language
 MACRO_CONFIG_STR(SvDefaultLanguage, sv_default_language, 255, "russian", CFGFLAG_SERVER, "Default server language filename string without extension", AUTHED_ADMIN)
@@ -359,7 +309,6 @@ MACRO_CONFIG_INT(SvPlayerMapMaxTeamSize, sv_player_map_max_team_size, 10, 0, 128
 // other
 MACRO_CONFIG_INT(SvResetProjLifetimeAfterHit, sv_reset_proj_lifetime_after_hit, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Wheter projectile lifetime is reset after being hit and redirected with hammer", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvAllowXSkins, sv_allow_x_skins, 1, 0, 1, CFGFLAG_SERVER, "Whether special skins are allowed (x_ninja, x_spec, ...)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvRainbowNameSpec, sv_rainbowname_spec, 0, 0, 1, CFGFLAG_SERVER, "Whether rainbowname is processed while paused or spectating (annoying in +spectate)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvHideMinigamePlayers, sv_hide_minigame_players, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether players in different minigames are shown in the scoreboard", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvRainbowSpeedDefault, sv_rainbow_speed_default, 5, 1, 20, CFGFLAG_SERVER|CFGFLAG_GAME, "Default speed for rainbow", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvOldJetpackSound, sv_old_jetpack_sound, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to use the default gun sound for jetpack or another sound", AUTHED_ADMIN)

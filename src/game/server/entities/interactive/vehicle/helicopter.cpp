@@ -286,7 +286,7 @@ void CHelicopter::Snap(int SnappingClient)
 		m_EngineOn, // m_SendTrails
 		m_Flipped, // m_Flipped
 		floor((1.0f - m_Health / m_MaxHealth) * 10), // m_VertexSnapping
-		pDriver && (pDriver->m_Rainbow || pDriver->m_IsRainbowHooked) // m_RainbowMode
+		pDriver && pDriver->m_Rainbow // m_RainbowMode
 	};
 	SnapModel(SnappingClient, Options);
 

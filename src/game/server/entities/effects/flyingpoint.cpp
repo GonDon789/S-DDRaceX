@@ -1,14 +1,13 @@
 #include <game/server/gamecontext.h>
 #include "flyingpoint.h"
 
-CFlyingPoint::CFlyingPoint(CGameWorld *pGameWorld, vec2 Pos, int To, int Owner, vec2 InitialVel, vec2 ToPos, bool PortalBlocker)
+CFlyingPoint::CFlyingPoint(CGameWorld *pGameWorld, vec2 Pos, int To, int Owner, vec2 InitialVel, vec2 ToPos)
 : CEntity(pGameWorld, CGameWorld::ENTTYPE_FLYINGPOINT, Pos)
 {
 	m_Pos = Pos;
 	m_PrevPos = Pos;
 	m_InitialVel = InitialVel;
 	m_Owner = Owner;
-	m_PortalBlocker = PortalBlocker;
 	m_To = To;
 	m_ToPos = ToPos;
 	m_InitialAmount = 1.0f;
@@ -62,12 +61,6 @@ void CFlyingPoint::Tick()
 	m_Pos += Dir*clamp(Dist, 0.0f, 16.0f) * (1.0f - m_InitialAmount) + m_InitialVel * m_InitialAmount;
 	
 	m_InitialAmount *= 0.98f;
-
-	if (m_PortalBlocker && GameWorld()->IntersectLinePortalBlocker(m_Pos, m_PrevPos))
-	{
-		Reset();
-		return;
-	}
 
 	m_PrevPos = m_Pos;
 }

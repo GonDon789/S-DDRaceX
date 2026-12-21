@@ -20,7 +20,6 @@ class CVotingMenu
 		VOTEFLAG_PAGE_SETTINGS = 1 << 2,
 		VOTEFLAG_SHOW_ACC_INFO = 1 << 3,
 		VOTEFLAG_SHOW_ACC_STATS = 1 << 4,
-		VOTEFLAG_SHOW_PLOT_INFO = 1 << 5,
 		VOTEFLAG_PAGE_RULES = 1 << 8,
 	};
 
@@ -42,17 +41,7 @@ class CVotingMenu
 	{
 		// VIP
 		PREVFLAG_ACC_VIP_RAINBOW = 1 << 10,
-		PREVFLAG_ACC_VIP_BLOODY = 1 << 11,
-		PREVFLAG_ACC_VIP_ATOM = 1 << 12,
-		PREVFLAG_ACC_VIP_TRAIL = 1 << 13,
-		PREVFLAG_ACC_VIP_SPREADGUN = 1 << 14,
 		// VIP Plus
-		PREVFLAG_ACC_VIP_PLUS_RAINBOWHOOK = 1 << 15,
-		PREVFLAG_ACC_VIP_PLUS_ROTATINGBALL = 1 << 16,
-		PREVFLAG_ACC_VIP_PLUS_EPICCIRCLE = 1 << 17,
-		PREVFLAG_ACC_VIP_PLUS_LOVELY = 1 << 18,
-		PREVFLAG_ACC_VIP_PLUS_RAINBOWNAME = 1 << 19,
-		PREVFLAG_ACC_VIP_PLUS_SPARKLE = 1 << 20,
 		// Acc Misc
 		PREVFLAG_ACC_MISC_SILENTFARM = 1 << 21,
 		PREVFLAG_ACC_NINJAJETPACK = 1 << 22,
@@ -74,7 +63,6 @@ class CVotingMenu
 		int64 m_NextVoteSendTick;
 		// Collapses
 		bool m_ShowAccountInfo;
-		bool m_ShowPlotInfo;
 		bool m_ShowAccountStats;
 
 		struct SPrevStats
@@ -82,18 +70,15 @@ class CVotingMenu
 			int m_Flags = 0;
 			int m_ScoreMode = 0;
 			int m_RainbowSpeed = 0;
-			int m_Permille = 0;
 			int m_Language = -1;
 			struct
 			{
 				int64 m_XP = 0;
 				int64 m_Money = 0;
 				int m_TaserBattery = 0;
-				int m_PortalBattery = 0;
 				int m_Points = 0;
 				int m_Kills = 0;
 				int m_Deaths = 0;
-				int m_Euros = 0;
 				int64 m_Rubles = 0;
 				char m_aContact[128] = { 0 };
 			} m_Acc;

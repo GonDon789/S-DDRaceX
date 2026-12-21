@@ -8,11 +8,7 @@
 CDummyHouse::CDummyHouse(CCharacter *pChr, int Mode)
 : CDummyBase(pChr, Mode)
 {
-	if (Mode == DUMMYMODE_TAVERN_DUMMY)
-	{
-		m_pCharacter->Passive(true, -1, true);
-	}
-	else if (Mode == DUMMYMODE_SHOP_DUMMY)
+	if (Mode == DUMMYMODE_SHOP_DUMMY)
 	{
 		GameServer()->ApplyShopDummyAimAtSpawn(m_pCharacter);
 	}
@@ -24,9 +20,7 @@ void CDummyHouse::OnTick()
 	switch (Mode())
 	{
 	case DUMMYMODE_SHOP_DUMMY: Type = HOUSE_SHOP; break;
-	case DUMMYMODE_PLOT_SHOP_DUMMY: Type = HOUSE_PLOT_SHOP; break;
 	case DUMMYMODE_BANK_DUMMY: Type = HOUSE_BANK; break;
-	case DUMMYMODE_TAVERN_DUMMY: Type = HOUSE_TAVERN; break;
 	default: return;
 	}
 

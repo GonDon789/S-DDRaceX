@@ -10,19 +10,12 @@
 enum ShopItems
 {
 	ITEM_RAINBOW = PAGE_MAIN+1,
-	ITEM_BLOODY,
 	ITEM_SPOOKY_GHOST,
-	ITEM_ROOM_KEY,
 	ITEM_VIP,
 	ITEM_VIP_PLUS,
-	ITEM_SPAWN_SHOTGUN,
-	ITEM_SPAWN_GRENADE,
-	ITEM_SPAWN_RIFLE,
 	ITEM_NINJAJETPACK,
 	ITEM_TASER,
 	ITEM_TASER_BATTERY,
-	ITEM_PORTAL_RIFLE,
-	ITEM_PORTAL_BLOCKER,
 	ITEM_PROJECTILE_HAMMER,
 	NUM_ITEMS_SHOP_LIST,
 
@@ -55,9 +48,6 @@ enum ShopExpire
 	// days until item expired
 	ITEM_EXPIRE_VIP = 30,
 	ITEM_EXPIRE_VIP_PLUS = 20,
-	ITEM_EXPIRE_PORTAL_RIFLE = 20,
-	ITEM_EXPIRE_PLOT_SMALL = 7,
-	ITEM_EXPIRE_PLOT_BIG = 5,
 };
 
 class CShop : public CHouse
@@ -72,10 +62,9 @@ private:
 		int m_Time;
 		const char *m_pDescription;
 		int m_Amount;
-		bool m_IsEuro;
 	} m_aItems[MAX_PLOTS];
 	
-	void AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, bool IsEuro = false, int Amount = 1);
+	void AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount = 1);
 	void BuyItem(int ClientID, int Item);
 	
 	const char *GetHeadline(int Item);
@@ -85,11 +74,8 @@ private:
 	virtual bool PageValid(int Page);
 	int m_aBackgroundItem[MAX_CLIENTS];
 
-	// Because it differs for shop/plot shop
 	int m_NumItems;
 	int m_NumItemsList;
-
-	int m_CurrentDiscount;
 
 public:
 	CShop(CGameContext *pGameServer, int Type);

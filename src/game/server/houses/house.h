@@ -8,9 +8,7 @@
 enum HouseTypes
 {
 	HOUSE_SHOP,
-	HOUSE_PLOT_SHOP,
 	HOUSE_BANK,
-	HOUSE_TAVERN,
 	NUM_HOUSES
 };
 

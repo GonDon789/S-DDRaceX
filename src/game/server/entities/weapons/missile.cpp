@@ -113,7 +113,7 @@ void CMissile::HandleCollisions()
 	int64 Types = (1ULL << CGameWorld::ENTTYPE_CHARACTER);
 	if (Config()->m_SvInteractiveDrops)
 		Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG)|(1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP)|(1ULL<<CGameWorld::ENTTYPE_MONEY)|
-			(1ULL<<CGameWorld::ENTTYPE_HELICOPTER)|(1ULL<<CGameWorld::ENTTYPE_SPIDER)|(1ULL<<CGameWorld::ENTTYPE_GROG);
+			(1ULL<<CGameWorld::ENTTYPE_HELICOPTER)|(1ULL<<CGameWorld::ENTTYPE_SPIDER);
 	int Flags = CGameWorld::EIntersectEntTypesFlag::IN_VEHICLE;
 	CEntity *pEnt = GameWorld()->IntersectEntityTypes(m_PrevPos, m_Pos, 1.0f, collisionPos, pNotThis, CollideWith, Types, 0, Flags);
 

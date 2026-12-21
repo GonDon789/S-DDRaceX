@@ -27,7 +27,6 @@ void CSaveTee::TeleOutOfPlot(vec2 ToTele)
 
 void CSaveTee::StopPlotEditing()
 {
-	m_aWeapons[WEAPON_DRAW_EDITOR].m_Got = false;
 }
 
 bool CSaveTee::SaveFile(const char *pFileName, CCharacter *pChr)
@@ -152,16 +151,16 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_Armor = pChr->GetArmor();
 	m_Invisible = pChr->m_Invisible;
 	m_Rainbow = pChr->m_Rainbow;
-	m_Atom = pChr->m_Atom;
-	m_Trail = pChr->m_Trail;
-	m_Meteors = pChr->m_Meteors;
-	m_Bloody = pChr->m_Bloody;
-	m_StrongBloody = pChr->m_StrongBloody;
+	m_Atom = 0; // legacy save fields
+	m_Trail = 0;
+	m_Meteors = 0;
+	m_Bloody = 0;
+	m_StrongBloody = 0;
 	m_ScrollNinja = pChr->m_ScrollNinja;
-	m_HookPower = pChr->m_HookPower;
+	m_HookPower = 0;
 	for (int i = 0; i < NUM_WEAPONS; i++)
 	{
-		m_aSpreadWeapon[i] = pChr->m_aSpreadWeapon[i];
+		m_aSpreadWeapon[i] = 0;
 		m_aHadWeapon[i] = pChr->m_aHadWeapon[i];
 	}
 	m_FakeTuneCollision = pChr->m_FakeTuneCollision;
@@ -182,26 +181,23 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_AlwaysTeleWeapon = pChr->m_AlwaysTeleWeapon;
 	m_FreezeHammer = pChr->m_FreezeHammer;
 	for (int i = 0; i < 3; i++)
-		m_aSpawnWeaponActive[i] = pChr->m_aSpawnWeaponActive[i];
+		m_aSpawnWeaponActive[i] = 0;
 	m_HasFinishedSpecialRace = pChr->m_HasFinishedSpecialRace;
 	m_GotMoneyXPBomb = pChr->m_GotMoneyXPBomb;
 	m_SpawnTick = pChr->Server()->Tick() - pChr->m_SpawnTick;
 	m_KillStreak = pChr->m_KillStreak;
 	m_MaxJumps = pChr->m_MaxJumps;
 	m_CarriedFlag = pChr->HasFlag();
-	m_CollectedPortalRifle = pChr->m_CollectedPortalRifle;
-	m_Lovely = pChr->m_Lovely;
-	m_RotatingBall = pChr->m_RotatingBall;
-	m_EpicCircle = pChr->m_EpicCircle;
-	m_StaffInd = pChr->m_StaffInd;
-	m_Confetti = pChr->m_Confetti;
+	m_CollectedPortalRifle = 0; // legacy save fields
+	m_Lovely = 0;
+	m_RotatingBall = 0;
+	m_EpicCircle = 0;
+	m_StaffInd = 0;
+	m_Confetti = 0;
 	m_InNoBonusArea = pChr->m_NoBonusContext.m_InArea;
-	m_NumGrogsHolding = pChr->m_NumGrogsHolding;
-	m_Permille = pChr->GetPlayer()->m_Permille;
-	if (pChr->m_FirstPermilleTick)
-		m_TicksSinceFirstPermille = pChr->Server()->Tick() - pChr->m_FirstPermilleTick;
-	else
-		m_TicksSinceFirstPermille = 0;
+	m_NumGrogsHolding = 0;
+	m_Permille = 0;
+	m_TicksSinceFirstPermille = 0;
 	m_IsZombie = pChr->m_IsZombie;
 	m_IsDoubleXp = pChr->m_IsDoubleXp;
 	m_vCheckpoints = pChr->m_vCheckpoints;
@@ -216,7 +212,7 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_ProjectileHammer = pChr->m_ProjectileHammer;
 
 	// core
-	m_MoveRestrictionExtraRoomKey = pChr->Core()->m_MoveRestrictionExtra.m_RoomKey;
+	m_MoveRestrictionExtraRoomKey = 0; // legacy save field
 
 	// player
 	m_Gamemode = pChr->GetPlayer()->m_Gamemode;
@@ -226,22 +222,22 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_WalletMoney = 0;
 	m_RainbowSpeed = pChr->GetPlayer()->m_RainbowSpeed;
 	m_InfRainbow = pChr->GetPlayer()->m_InfRainbow;
-	m_InfMeteors = pChr->GetPlayer()->m_InfMeteors;
+	m_InfMeteors = 0; // legacy save fields
 	m_HasSpookyGhost = pChr->GetPlayer()->m_HasSpookyGhost;
-	m_PlotSpawn = pChr->GetPlayer()->m_PlotSpawn;
-	m_HasRoomKey = pChr->GetPlayer()->m_HasRoomKey;
-	m_JailTime = 0; // legacy save fields
+	m_PlotSpawn = 0;
+	m_HasRoomKey = 0;
+	m_JailTime = 0;
 	m_EscapeTime = 0;
-	m_RainbowName = pChr->GetPlayer()->m_RainbowName;
-	m_Sparkle = pChr->GetPlayer()->m_Sparkle;
+	m_RainbowName = 0;
+	m_Sparkle = 0;
 	m_IsBirthdayGift = pChr->GetPlayer()->m_IsBirthdayGift;
-	m_TaserShield = pChr->GetPlayer()->m_TaserShield;
+	m_TaserShield = 0;
 	m_DoubleXpLifesLeft = pChr->GetPlayer()->m_DoubleXpLifesLeft;
-	m_SavePlayerDisconnect = pChr->GetPlayer()->m_SavePlayerDisconnect;
-	m_HighBandwidth = pChr->Server()->GetHighBandwidth(pChr->GetPlayer()->GetCID());
+	m_SavePlayerDisconnect = 0;
+	m_HighBandwidth = 0;
 	m_AntiPing = pChr->GetPlayer()->AntiPing();
 	m_HasProjectileHammer = pChr->GetPlayer()->m_HasProjectileHammer;
-	m_NoWeaponFix = pChr->GetPlayer()->m_NoWeaponFix;
+	m_NoWeaponFix = 0;
 
 	if (m_Flags&SAVE_IDENTITY)
 	{
@@ -365,16 +361,9 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 		pChr->SetArmor(m_Armor);
 		pChr->m_Invisible = m_Invisible;
 		pChr->m_Rainbow = m_Rainbow;
-		pChr->Atom(m_Atom, -1, true);
-		pChr->Trail(m_Trail, -1, true);
-		pChr->Meteor(m_Meteors, -1, false, true);
-		pChr->m_Bloody = m_Bloody;
-		pChr->m_StrongBloody = m_StrongBloody;
 		pChr->ScrollNinja(m_ScrollNinja, -1, true);
-		pChr->m_HookPower = m_HookPower;
 		for (int i = 0; i < NUM_WEAPONS; i++)
 		{
-			pChr->m_aSpreadWeapon[i] = m_aSpreadWeapon[i];
 			pChr->m_aHadWeapon[i] = m_aHadWeapon[i];
 		}
 		pChr->m_FakeTuneCollision = m_FakeTuneCollision;
@@ -393,8 +382,7 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 		pChr->m_DoorHammer = m_DoorHammer;
 		pChr->m_AlwaysTeleWeapon = m_AlwaysTeleWeapon;
 		pChr->m_FreezeHammer = m_FreezeHammer;
-		for (int i = 0; i < 3; i++)
-			pChr->m_aSpawnWeaponActive[i] = m_aSpawnWeaponActive[i];
+
 		pChr->m_HasFinishedSpecialRace = m_HasFinishedSpecialRace;
 		pChr->m_GotMoneyXPBomb = m_GotMoneyXPBomb;
 		pChr->m_SpawnTick = pChr->Server()->Tick() - m_SpawnTick;
@@ -407,22 +395,7 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 			if (pFlag && !pFlag->GetCarrier())
 				pController->ForceFlagOwner(pChr->GetPlayer()->GetCID(), m_CarriedFlag, true);
 		}
-		pChr->m_CollectedPortalRifle = m_CollectedPortalRifle;
-		pChr->Lovely(m_Lovely, -1, true);
-		pChr->RotatingBall(m_RotatingBall, -1, true);
-		pChr->EpicCircle(m_EpicCircle, -1, true);
-		pChr->StaffInd(m_StaffInd, -1, true);
-		pChr->Confetti(m_Confetti, -1, true);
 		pChr->OnNoBonusArea(m_InNoBonusArea, true);
-		for (int i = 0; i < m_NumGrogsHolding; i++)
-			pChr->AddGrog();
-		pChr->GetPlayer()->m_Permille = m_Permille;
-		if (m_TicksSinceFirstPermille)
-		{
-			pChr->m_FirstPermilleTick = pChr->Server()->Tick() - m_TicksSinceFirstPermille;
-			// Don't trigger confetti effect on loading. We could save m_GrogSpirit, but it's useless so we just determine it here before already.
-			pChr->m_GrogSpirit = pChr->DetermineGrogSpirit();
-		}
 		pChr->SetZombieHuman(m_IsZombie);
 		pChr->m_IsDoubleXp = m_IsDoubleXp;
 		pChr->SetCheckpointList(m_vCheckpoints);
@@ -437,29 +410,21 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 		pChr->m_ProjectileHammer = m_ProjectileHammer;
 
 		// core
-		pChr->Core()->m_MoveRestrictionExtra.m_RoomKey = m_MoveRestrictionExtraRoomKey;
+		pChr->Core()->m_MoveRestrictionExtra.m_RoomKey = false;
 
 		// player
 		pChr->GetPlayer()->m_Gamemode = m_Gamemode;
 		pChr->GetPlayer()->m_SavedGamemode = m_SavedGamemode;
-		pChr->GetPlayer()->m_Minigame = m_Minigame;
+		// Only 1vs1 remains, normalize old saved minigame values
+		pChr->GetPlayer()->m_Minigame = m_Minigame == MINIGAME_1VS1 ? MINIGAME_1VS1 : MINIGAME_NONE;
 		// Legacy m_WalletMoney is intentionally ignored: wallet functionality is removed
 		pChr->GetPlayer()->m_RainbowSpeed = m_RainbowSpeed;
 		pChr->GetPlayer()->m_InfRainbow = m_InfRainbow;
-		pChr->Meteor(m_InfMeteors, -1, true, true);
 		pChr->GetPlayer()->m_HasSpookyGhost = m_HasSpookyGhost;
-		pChr->GetPlayer()->m_PlotSpawn = m_PlotSpawn;
-		pChr->GetPlayer()->m_HasRoomKey = m_HasRoomKey;
-		pChr->RainbowName(m_RainbowName, -1, true);
-		pChr->Sparkle(m_Sparkle, -1, true);
 		pChr->GetPlayer()->m_IsBirthdayGift = m_IsBirthdayGift;
-		pChr->GetPlayer()->m_TaserShield = m_TaserShield;
 		pChr->GetPlayer()->m_DoubleXpLifesLeft = m_DoubleXpLifesLeft;
-		pChr->GetPlayer()->m_SavePlayerDisconnect = m_SavePlayerDisconnect;
-		pChr->GetPlayer()->SetHighBandwidth(m_HighBandwidth, true);
 		pChr->GetPlayer()->SetAntiPing(m_AntiPing, true);
 		pChr->GetPlayer()->m_HasProjectileHammer = m_HasProjectileHammer;
-		pChr->GetPlayer()->m_NoWeaponFix = m_NoWeaponFix;
 	}
 
 	// Remove all hooks on us

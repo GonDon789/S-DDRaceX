@@ -11,7 +11,6 @@ private:
 	int m_Owner;
 	Mask128 m_TeamMask;
 
-	bool m_PortalBlocker;
 	vec2 m_PrevPos;
 
 	// Either a to clientid is set or a to position
@@ -19,7 +18,7 @@ private:
 	vec2 m_ToPos;
 	
 public:
-	CFlyingPoint(CGameWorld *pGameWorld, vec2 Pos, int To, int Owner, vec2 InitialVel, vec2 ToPos = vec2(-1, -1), bool PortalBlocker = false);
+	CFlyingPoint(CGameWorld *pGameWorld, vec2 Pos, int To, int Owner, vec2 InitialVel, vec2 ToPos = vec2(-1, -1));
 	
 	virtual void Reset();
 	virtual void Tick();

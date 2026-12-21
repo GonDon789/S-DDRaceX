@@ -94,7 +94,7 @@ bool CProjectile::TryCancelTeleport(int TileIndex)
 	bool SafeArea = TileIndex == TILE_INGAME_OFF || TileIndex == TILE_INGAME_ON;
 	bool NoBonus = TileIndex == TILE_NO_BONUS_AREA || TileIndex == TILE_NO_BONUS_AREA_LEAVE;
 	bool IsPlotDoor = TileIndex == TILE_STOPA;
-	if (IsPlotDoor || SafeArea || NoBonus || TileIndex == TILE_VIP_PLUS_ONLY || TileIndex == TILE_ROOM ||
+	if (IsPlotDoor || SafeArea || NoBonus || TileIndex == TILE_VIP_PLUS_ONLY ||
 		TileIndex == TILE_DFREEZE || TileIndex == TILE_PORTAL_RIFLE_STOP || TileIndex == TILE_REM_FIRST_PORTAL)
 	{
 		m_TeleportCancelled = true;
@@ -137,7 +137,7 @@ void CProjectile::Tick()
 		int64 Types = (1LL<<CGameWorld::ENTTYPE_CHARACTER);
 		if (Config()->m_SvInteractiveDrops)
 		{
-			Types |= (1LL<<CGameWorld::ENTTYPE_FLAG) | (1LL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1LL<<CGameWorld::ENTTYPE_MONEY) | (1LL<<CGameWorld::ENTTYPE_HELICOPTER) | (1LL<<CGameWorld::ENTTYPE_SPIDER) | (1LL<<CGameWorld::ENTTYPE_GROG);
+			Types |= (1LL<<CGameWorld::ENTTYPE_FLAG) | (1LL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1LL<<CGameWorld::ENTTYPE_MONEY) | (1LL<<CGameWorld::ENTTYPE_HELICOPTER) | (1LL<<CGameWorld::ENTTYPE_SPIDER);
 		}
 		int CollideWith = m_Owner;
 		CEntity *pNotThis = pOwnerChar && pOwnerChar->m_pVehicle ? (CEntity *)pOwnerChar->m_pVehicle : (CEntity *)pOwnerChar;

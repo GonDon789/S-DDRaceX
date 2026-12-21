@@ -65,8 +65,6 @@ CONSOLE_COMMAND("telekinesis", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConTelekin
 CONSOLE_COMMAND("untelekinesis", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnTelekinesis, this, "Takes telekinses power from player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("lightsaber", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConLightsaber, this, "Gives a lightsaber to player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("unlightsaber", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnLightsaber, this, "Takes the lightsaber from player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("portalrifle", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConPortalRifle, this, "Gives a portal rifle to player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("unportalrifle", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnPortalRifle, this, "Takes the portal rifle from player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("projectilerifle", "?v[id] ?i[spread]", CFGFLAG_SERVER|CMDFLAG_TEST, ConProjectileRifle, this, "Gives a projectile rifle to player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("unprojectilerifle", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnProjectileRifle, this, "Takes the projectile rifle from player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("ballgrenade", "?v[id] ?i[spread]", CFGFLAG_SERVER|CMDFLAG_TEST, ConBallGrenade, this, "Gives a ball grenade to player v", AUTHED_ADMIN)
@@ -83,8 +81,6 @@ CONSOLE_COMMAND("gun", "?v[id] ?i[spread]", CFGFLAG_SERVER|CMDFLAG_TEST, ConGun,
 CONSOLE_COMMAND("unhammer", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnHammer, this, "Takes the hammer from player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("ungun", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnGun, this, "Takes the gun from player v", AUTHED_ADMIN)
 
-CONSOLE_COMMAND("draweditor", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConDrawEditor, this, "Gives the editor to player v (Laser walls need switch layer in map)", AUTHED_ADMIN)
-CONSOLE_COMMAND("undraweditor", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConUnDrawEditor, this, "Takes the editor from player v", AUTHED_ADMIN)
 
 CONSOLE_COMMAND("scrollninja", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConScrollNinja, this, "Gives a ninja to player v", AUTHED_ADMIN)
 
@@ -148,21 +144,10 @@ CONSOLE_COMMAND("bot_lookup", "", CFGFLAG_SERVER, ConBotLookup, this, "Bot looku
 CONSOLE_COMMAND("acc_sys_unban", "i[index]", CFGFLAG_SERVER, ConAccSysUnban, this, "Unbans index i from account system bans", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_sys_bans", "", CFGFLAG_SERVER, ConAccSysBans, this, "Shows list for account system bans", AUTHED_ADMIN)
 
-//plots
-CONSOLE_COMMAND("toteleplot", "i[plotid] ?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConToTelePlot, this, "Teleports player v to plot i", AUTHED_ADMIN)
-CONSOLE_COMMAND("clearplot", "i[plotid]", CFGFLAG_SERVER, ConClearPlot, this, "Clears plot with id i", AUTHED_ADMIN)
-CONSOLE_COMMAND("plot_owner", "s[username] i[plotid]", CFGFLAG_SERVER, ConPlotOwner, this, "Sets owner of plot i to account with username s", AUTHED_ADMIN)
-CONSOLE_COMMAND("plot_info", "i[plotid]", CFGFLAG_SERVER, ConPlotInfo, this, "Shows information about plot i", AUTHED_ADMIN)
-CONSOLE_COMMAND("preset_list", "", CFGFLAG_SERVER, ConPresetList, this, "Shows a list with presets to load from the draw editor", AUTHED_ADMIN)
-
 //designs
 CONSOLE_COMMAND("reload_designs", "", CFGFLAG_SERVER, ConReloadDesigns, this, "Reloads map designs", AUTHED_ADMIN)
 CONSOLE_COMMAND("reload_languages", "", CFGFLAG_SERVER, ConReloadLanguages, this, "Reloads languages", AUTHED_ADMIN)
 CONSOLE_COMMAND("list_loaded_languages", "", CFGFLAG_SERVER, ConListLoadedLanguages, this, "Prints a list of all currently loaded languages and the user amount", AUTHED_ADMIN)
-
-//grog
-CONSOLE_COMMAND("add_grog", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConAddGrog, this, "Gives a grog to player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("set_permille", "v[id] f[permille]", CFGFLAG_SERVER|CMDFLAG_TEST, ConSetPermille, this, "Sets permille for player v", AUTHED_ADMIN)
 
 //fun
 CONSOLE_COMMAND("sound", "i[sound]", CFGFLAG_SERVER, ConSound, this, "Plays the sound with id i", AUTHED_ADMIN)
@@ -178,7 +163,6 @@ CONSOLE_COMMAND("snake", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConSnake, this, 
 CONSOLE_COMMAND("force_transform_zombie", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConForceTransformZombie, this, "Forces transformation to zombie for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("force_transform_human", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConForceTransformHuman, this, "Forces transformation to human for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("set_double_xp_lifes", "v[id] i[amount]", CFGFLAG_SERVER|CMDFLAG_TEST, ConSetDoubleXpLifes, this, "Sets double xp lifes for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("set_taser_shield", "v[id] i[percentage]", CFGFLAG_SERVER|CMDFLAG_TEST, ConSetTaserShield, this, "Sets taser shield percentage for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("set_safe_area", "?v[id]", CFGFLAG_SERVER, ConSetSafeArea, this, "Sets player v safe area state", AUTHED_ADMIN)
 CONSOLE_COMMAND("unset_safe_area", "?v[id]", CFGFLAG_SERVER, ConUnsetSafeArea, this, "Unsets player v safe area state", AUTHED_ADMIN)
 
@@ -195,7 +179,6 @@ CONSOLE_COMMAND("list", "?s[filter]", CFGFLAG_SERVER, ConListRcon, this, "List c
 CONSOLE_COMMAND("item", "v[id] i[item]", CFGFLAG_SERVER, ConItem, this, "Gives player v item i (-3=none, -2=heart, -1=armor, 0 and up=weapon id)", AUTHED_ADMIN)
 CONSOLE_COMMAND("invisible", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConInvisible, this, "Toggles invisibility for player v", AUTHED_ADMIN)
 
-CONSOLE_COMMAND("hookpower", "?s[power] ?v[id]", CFGFLAG_SERVER, ConHookPower, this, "Sets hook power for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("freezehammer", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConFreezeHammer, this, "Toggles freeze hammer for player v", AUTHED_ADMIN)
 
 CONSOLE_COMMAND("set_jumps", "?v[id] ?i[jumps]", CFGFLAG_SERVER|CMDFLAG_TEST, ConSetJumps, this, "Sets amount of jumps for player v", AUTHED_ADMIN)
@@ -205,17 +188,10 @@ CONSOLE_COMMAND("jetpack", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConJetpack, th
 CONSOLE_COMMAND("rainbowspeed", "?v[id] ?i[speed]", CFGFLAG_SERVER, ConRainbowSpeed, this, "Sets the rainbow speed i for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("rainbow", "?v[id]", CFGFLAG_SERVER, ConRainbow, this, "Toggles rainbow for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("infrainbow", "?v[id]", CFGFLAG_SERVER, ConInfRainbow, this, "Toggles infinite rainbow for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("atom", "?v[id]", CFGFLAG_SERVER, ConAtom, this, "Toggles atom for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("trail", "?v[id]", CFGFLAG_SERVER, ConTrail, this, "Toggles trail for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("spookyghost", "?v[id]", CFGFLAG_SERVER, ConSpookyGhost, this, "Toggles spooky ghost for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("addmeteor", "?v[id]", CFGFLAG_SERVER, ConAddMeteor, this, "Adds a meteors to player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("addinfmeteor", "?v[id]", CFGFLAG_SERVER, ConAddInfMeteor, this, "Adds an infinite meteors to player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("removemeteors", "?v[id]", CFGFLAG_SERVER, ConRemoveMeteors, this, "Removes all meteors from player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("passive", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConPassive, this, "Toggles passive mode for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("vanillamode", "?v[id]", CFGFLAG_SERVER, ConVanillaMode, this, "Activates vanilla mode for player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("ddracemode", "?v[id]", CFGFLAG_SERVER, ConDDraceMode, this, "Deactivates vanilla mode for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("bloody", "?v[id]", CFGFLAG_SERVER, ConBloody, this, "Toggles bloody for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("strongbloody", "?v[id]", CFGFLAG_SERVER, ConStrongBloody, this, "Toggles strong bloody for player v", AUTHED_ADMIN)
 
 CONSOLE_COMMAND("alwaysteleweapon", "i[mode] ?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConAlwaysTeleWeapon, this, "Lets player v always use tele weapons (1=red/evil, 2=blue/keep velocity)", AUTHED_ADMIN)
 CONSOLE_COMMAND("telegun", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConTeleGun, this, "Gives a tele gun to player v", AUTHED_ADMIN)
@@ -224,20 +200,11 @@ CONSOLE_COMMAND("telelaser", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConTeleLaser
 CONSOLE_COMMAND("doorhammer", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConDoorHammer, this, "Gives a door hammer to player v", AUTHED_ADMIN)
 CONSOLE_COMMAND("projectilehammer", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConProjectileHammer, this, "Gives a projectile hammer to player v", AUTHED_ADMIN)
 
-CONSOLE_COMMAND("lovely", "?v[id]", CFGFLAG_SERVER, ConLovely, this, "Toggles lovely for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("rotatingball", "?v[id]", CFGFLAG_SERVER, ConRotatingBall, this, "Toggles rotating ball for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("epiccircle", "?v[id]", CFGFLAG_SERVER, ConEpicCircle, this, "Toggles epic circle for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("staffind", "?v[id]", CFGFLAG_SERVER, ConStaffInd, this, "Toggles staff indicator for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("rainbowname", "?v[id]", CFGFLAG_SERVER, ConRainbowName, this, "Toggles rainbow name for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("confetti", "?v[id]", CFGFLAG_SERVER, ConConfetti, this, "Toggles confetti for player v", AUTHED_ADMIN)
-CONSOLE_COMMAND("sparkle", "?v[id]", CFGFLAG_SERVER, ConSparkle, this, "Toggles sparkle for player v", AUTHED_ADMIN)
-
 //account
 CONSOLE_COMMAND("acc_logout_port", "i[port]", CFGFLAG_SERVER, ConAccLogoutPort, this, "Logs out all accounts with last port i", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_logout", "s[username]", CFGFLAG_SERVER, ConAccLogout, this, "Logs out account s", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_disable", "s[username]", CFGFLAG_SERVER, ConAccDisable, this, "Enables or disables account s", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_info", "s[username]", CFGFLAG_SERVER, ConAccInfo, this, "Shows information about account s", AUTHED_ADMIN)
-CONSOLE_COMMAND("acc_add_euros", "s[username] f[amount]", CFGFLAG_SERVER, ConAccAddEuros, this, "Adds i euros to account s", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_edit", "s[username] s[variable] ?r[value]", CFGFLAG_SERVER, ConAccEdit, this, "Prints or changes the value of account variable", AUTHED_ADMIN)
 CONSOLE_COMMAND("acc_level_needed_xp", "i[level]", CFGFLAG_SERVER, ConAccLevelNeededXP, this, "Shows how much XP is required to reach level i", AUTHED_ADMIN)
 #undef CONSOLE_COMMAND

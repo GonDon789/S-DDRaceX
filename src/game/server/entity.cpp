@@ -101,10 +101,8 @@ bool NetworkClipped(const CGameContext *pGameServer, int SnappingClient, vec2 Ch
 		return 0;
 
 	// Border to also receive objects a bit off the screen so they dont pop up, 10 blocks should be okay
-	float Border = 32.f * (PlotID >= PLOT_START ? 6.f : 10.f);
+	float Border = 32.f * 10.f;
 	vec2 ShowDistance = pGameServer->m_apPlayers[SnappingClient]->m_ShowDistance;
-	if (PlotID >= PLOT_START || DefaultRange)
-		ShowDistance = pGameServer->m_apPlayers[SnappingClient]->m_StandardShowDistance;
 
 	float dx = pGameServer->m_apPlayers[SnappingClient]->m_ViewPos.x-CheckPos.x;
 	if(absolute(dx) > ShowDistance.x/2.f + Border)
@@ -124,8 +122,6 @@ bool NetworkClippedLine(const CGameContext *pGameServer, int SnappingClient, vec
 
 	vec2 &ViewPos = pGameServer->m_apPlayers[SnappingClient]->m_ViewPos;
 	vec2 ShowDistance = pGameServer->m_apPlayers[SnappingClient]->m_ShowDistance;
-	if (PlotID >= PLOT_START || DefaultRange)
-		ShowDistance = pGameServer->m_apPlayers[SnappingClient]->m_StandardShowDistance;
 
 	vec2 DistanceToLine, ClosestPoint;
 	if(closest_point_on_line(StartPos, EndPos, ViewPos, ClosestPoint))
@@ -138,7 +134,7 @@ bool NetworkClippedLine(const CGameContext *pGameServer, int SnappingClient, vec
 		DistanceToLine = ViewPos - StartPos;
 	}
 	// Border to also receive objects a bit off the screen so they dont pop up, 10 blocks should be okay
-	float Border = 32.f * (PlotID >= PLOT_START ? 6.f : 10.f);
+	float Border = 32.f * 10.f;
 	float ClippDistance = maximum(ShowDistance.x, ShowDistance.y) / 2.f + Border;
 	return (absolute(DistanceToLine.x) > ClippDistance || absolute(DistanceToLine.y) > ClippDistance);
 }
@@ -151,5 +147,5 @@ bool CEntity::IsPlotDoor()
 bool CEntity::IsAdvancedEntity()
 {
 	return m_ObjType == CGameWorld::ENTTYPE_FLAG || m_ObjType == CGameWorld::ENTTYPE_MONEY || m_ObjType == CGameWorld::ENTTYPE_PICKUP_DROP
-		|| m_ObjType == CGameWorld::ENTTYPE_GROG || m_ObjType == CGameWorld::ENTTYPE_HELICOPTER || m_ObjType == CGameWorld::ENTTYPE_SPIDER;
+		|| m_ObjType == CGameWorld::ENTTYPE_HELICOPTER || m_ObjType == CGameWorld::ENTTYPE_SPIDER;
 }

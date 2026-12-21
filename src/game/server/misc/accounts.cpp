@@ -127,7 +127,6 @@ void CAccounts::Tick()
 		dbg_msg("acc", "automatic account saving...");
 		for (unsigned int i = ACC_START; i < m_Accounts.size(); i++)
 			WriteAccountStats(i);
-		GameServer()->m_Plots.WriteData();
 		WriteMoneyListFile();
 		SaveCurrentTopAccounts();
 		m_LastDataSaveTick = Server()->Tick();
@@ -359,10 +358,10 @@ bool CAccounts::LazyLoadTopAccounts(int Type)
 				Account.m_Points = it->second.m_BlockPoints;
 				Account.m_Money = it->second.m_Money;
 				Account.m_KillStreak = it->second.m_KillingSpreeRecord;
-				Account.m_PortalBattery = it->second.m_PortalBattery;
-				Account.m_PortalBlocker = it->second.m_PortalBlocker;
-				Account.m_DurakWins = it->second.m_DurakWins;
-				Account.m_DurakProfit = it->second.m_DurakProfit;
+				Account.m_PortalBattery = 0;
+				Account.m_PortalBlocker = 0;
+				Account.m_DurakWins = 0;
+				Account.m_DurakProfit = 0;
 			}
 			m_TopAccounts.push_back(Account);
 		}
@@ -396,10 +395,10 @@ void CAccounts::SetTopAccStats(int FromID)
 			m_TopAccounts[i].m_Points = m_Accounts[FromID].m_BlockPoints;
 			m_TopAccounts[i].m_Money = m_Accounts[FromID].m_Money;
 			m_TopAccounts[i].m_KillStreak = m_Accounts[FromID].m_KillingSpreeRecord;
-			m_TopAccounts[i].m_PortalBattery = m_Accounts[FromID].m_PortalBattery;
-			m_TopAccounts[i].m_PortalBlocker = m_Accounts[FromID].m_PortalBlocker;
-			m_TopAccounts[i].m_DurakWins = m_Accounts[FromID].m_DurakWins;
-			m_TopAccounts[i].m_DurakProfit = m_Accounts[FromID].m_DurakProfit;
+			m_TopAccounts[i].m_PortalBattery = 0;
+			m_TopAccounts[i].m_PortalBlocker = 0;
+			m_TopAccounts[i].m_DurakWins = 0;
+			m_TopAccounts[i].m_DurakProfit = 0;
 			str_copy(m_TopAccounts[i].m_aUsername, m_Accounts[FromID].m_aLastPlayerName, sizeof(m_TopAccounts[i].m_aUsername));
 			return;
 		}
@@ -411,10 +410,10 @@ void CAccounts::SetTopAccStats(int FromID)
 	Account.m_Points = m_Accounts[FromID].m_BlockPoints;
 	Account.m_Money = m_Accounts[FromID].m_Money;
 	Account.m_KillStreak = m_Accounts[FromID].m_KillingSpreeRecord;
-	Account.m_PortalBattery = m_Accounts[FromID].m_PortalBattery;
-	Account.m_PortalBlocker = m_Accounts[FromID].m_PortalBlocker;
-	Account.m_DurakWins = m_Accounts[FromID].m_DurakWins;
-	Account.m_DurakProfit = m_Accounts[FromID].m_DurakProfit;
+	Account.m_PortalBattery = 0;
+	Account.m_PortalBlocker = 0;
+	Account.m_DurakWins = 0;
+	Account.m_DurakProfit = 0;
 	str_copy(Account.m_aUsername, m_Accounts[FromID].m_aLastPlayerName, sizeof(Account.m_aUsername));
 	str_copy(Account.m_aAccountName, m_Accounts[FromID].m_Username, sizeof(Account.m_aAccountName));
 	m_TopAccounts.push_back(Account);
@@ -547,8 +546,6 @@ int CAccounts::AddAccount()
 	Account.m_Money = 0;
 	Account.m_Kills = 0;
 	Account.m_Deaths = 0;
-	Account.m_SurvivalKills = 0;
-	Account.m_SurvivalWins = 0;
 	Account.m_aLastMoneyTransaction[0][0] = '\0';
 	Account.m_aLastMoneyTransaction[1][0] = '\0';
 	Account.m_aLastMoneyTransaction[2][0] = '\0';
@@ -557,21 +554,11 @@ int CAccounts::AddAccount()
 	Account.m_SpookyGhost = false;
 	Account.m_VIP = 0;
 	Account.m_BlockPoints = 0;
-	Account.m_InstagibKills = 0;
-	Account.m_InstagibWins = 0;
-	Account.m_SpawnWeapon[0] = 0;
-	Account.m_SpawnWeapon[1] = 0;
-	Account.m_SpawnWeapon[2] = 0;
 	Account.m_Ninjajetpack = false;
 	Account.m_aLastPlayerName[0] = '\0';
-	Account.m_SurvivalDeaths = 0;
-	Account.m_InstagibDeaths = 0;
 	Account.m_TaserLevel = 0;
 	Account.m_KillingSpreeRecord = 0;
-	Account.m_Euros = 0;
 	Account.m_ExpireDateVIP = 0;
-	Account.m_PortalRifle = 0;
-	Account.m_ExpireDatePortalRifle = 0;
 	Account.m_Version = ACC_CURRENT_VERSION;
 	Account.m_Addr.type = -1;
 	Account.m_LastAddr.type = -1;
@@ -583,12 +570,7 @@ int CAccounts::AddAccount()
 	Account.m_RegisterDate = 0;
 	Account.m_LastLoginDate = 0;
 	Account.m_Flags = 0;
-	Account.m_aEmail[0] = '\0';
-	Account.m_PortalBattery = 0;
-	Account.m_PortalBlocker = 0;
 	Account.m_VoteMenuFlags = 0;
-	Account.m_DurakWins = 0;
-	Account.m_DurakProfit = 0;
 	Account.m_aLanguage[0] = '\0';
 	Account.m_aTimeoutCodeDate = 0;
 	Account.m_Rubles = 0;
@@ -674,8 +656,8 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_KILLS:						m_Accounts[ID].m_Kills = atoi(pData); break;
 	case ACC_DEATHS:					m_Accounts[ID].m_Deaths = atoi(pData); break;
 	case ACC_POLICE_LEVEL:				break; // legacy account police field, intentionally ignored
-	case ACC_SURVIVAL_KILLS:			m_Accounts[ID].m_SurvivalKills = atoi(pData); break;
-	case ACC_SURVIVAL_WINS:				m_Accounts[ID].m_SurvivalWins = atoi(pData); break;
+	case ACC_SURVIVAL_KILLS:			break; // legacy account field, intentionally ignored
+	case ACC_SURVIVAL_WINS:				break; // legacy account field, intentionally ignored
 	case ACC_SPOOKY_GHOST:				m_Accounts[ID].m_SpookyGhost = atoi(pData); break;
 	case ACC_LAST_MONEY_TRANSACTION_0:	str_copy(m_Accounts[ID].m_aLastMoneyTransaction[0], pData, sizeof(m_Accounts[ID].m_aLastMoneyTransaction[0])); break;
 	case ACC_LAST_MONEY_TRANSACTION_1:	str_copy(m_Accounts[ID].m_aLastMoneyTransaction[1], pData, sizeof(m_Accounts[ID].m_aLastMoneyTransaction[1])); break;
@@ -684,21 +666,21 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_LAST_MONEY_TRANSACTION_4:	str_copy(m_Accounts[ID].m_aLastMoneyTransaction[4], pData, sizeof(m_Accounts[ID].m_aLastMoneyTransaction[4])); break;
 	case ACC_VIP:						m_Accounts[ID].m_VIP = atoi(pData); break;
 	case ACC_BLOCK_POINTS:				m_Accounts[ID].m_BlockPoints = atoi(pData); break;
-	case ACC_INSTAGIB_KILLS:			m_Accounts[ID].m_InstagibKills = atoi(pData); break;
-	case ACC_INSTAGIB_WINS:				m_Accounts[ID].m_InstagibWins = atoi(pData); break;
-	case ACC_SPAWN_WEAPON_0:			m_Accounts[ID].m_SpawnWeapon[0] = atoi(pData); break;
-	case ACC_SPAWN_WEAPON_1:			m_Accounts[ID].m_SpawnWeapon[1] = atoi(pData); break;
-	case ACC_SPAWN_WEAPON_2:			m_Accounts[ID].m_SpawnWeapon[2] = atoi(pData); break;
+	case ACC_INSTAGIB_KILLS:			break; // legacy account field, intentionally ignored
+	case ACC_INSTAGIB_WINS:				break; // legacy account field, intentionally ignored
+	case ACC_SPAWN_WEAPON_0:			break; // legacy account field, intentionally ignored
+	case ACC_SPAWN_WEAPON_1:			break; // legacy account field, intentionally ignored
+	case ACC_SPAWN_WEAPON_2:			break; // legacy account field, intentionally ignored
 	case ACC_NINJAJETPACK:				m_Accounts[ID].m_Ninjajetpack = atoi(pData); break;
 	case ACC_LAST_PLAYER_NAME:			str_copy(m_Accounts[ID].m_aLastPlayerName, pData, sizeof(m_Accounts[ID].m_aLastPlayerName)); break;
-	case ACC_SURVIVAL_DEATHS:			m_Accounts[ID].m_SurvivalDeaths = atoi(pData); break;
-	case ACC_INSTAGIB_DEATHS:			m_Accounts[ID].m_InstagibDeaths = atoi(pData); break;
+	case ACC_SURVIVAL_DEATHS:			break; // legacy account field, intentionally ignored
+	case ACC_INSTAGIB_DEATHS:			break; // legacy account field, intentionally ignored
 	case ACC_TASER_LEVEL:				m_Accounts[ID].m_TaserLevel = atoi(pData); break;
 	case ACC_KILLING_SPREE_RECORD:		m_Accounts[ID].m_KillingSpreeRecord = atoi(pData); break;
-	case ACC_EUROS:						m_Accounts[ID].m_Euros = atof(pData); break;
+	case ACC_EUROS:						break; // legacy account field, intentionally ignored
 	case ACC_EXPIRE_DATE_VIP:			m_Accounts[ID].m_ExpireDateVIP = atoll(pData); break;
-	case ACC_PORTAL_RIFLE:				m_Accounts[ID].m_PortalRifle = atoi(pData); break;
-	case ACC_EXPIRE_DATE_PORTAL_RIFLE:	m_Accounts[ID].m_ExpireDatePortalRifle = atoll(pData); break;
+	case ACC_PORTAL_RIFLE:				break; // legacy account field, intentionally ignored
+	case ACC_EXPIRE_DATE_PORTAL_RIFLE:	break; // legacy account field, intentionally ignored
 	case ACC_VERSION:					m_Accounts[ID].m_Version = atoi(pData); break;
 	case ACC_ADDR:						net_addr_from_str(&m_Accounts[ID].m_Addr, pData); break;
 	case ACC_LAST_ADDR:					net_addr_from_str(&m_Accounts[ID].m_LastAddr, pData); break;
@@ -709,13 +691,13 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_REGISTER_DATE:				m_Accounts[ID].m_RegisterDate = atoll(pData); break;
 	case ACC_LAST_LOGIN_DATE:			m_Accounts[ID].m_LastLoginDate = atoll(pData); break;
 	case ACC_FLAGS:						m_Accounts[ID].m_Flags = atoi(pData); break;
-	case ACC_EMAIL:						str_copy(m_Accounts[ID].m_aEmail, pData, sizeof(m_Accounts[ID].m_aEmail)); break;
+	case ACC_EMAIL:						break; // legacy account field, intentionally ignored
 	case ACC_DESIGN:					break; // legacy account design field, intentionally ignored
-	case ACC_PORTAL_BATTERY:			m_Accounts[ID].m_PortalBattery = atoi(pData); break;
-	case ACC_PORTAL_BLOCKER:			m_Accounts[ID].m_PortalBlocker = atoi(pData); break;
+	case ACC_PORTAL_BATTERY:			break; // legacy account field, intentionally ignored
+	case ACC_PORTAL_BLOCKER:			break; // legacy account field, intentionally ignored
 	case ACC_VOTE_MENU_FLAGS:			m_Accounts[ID].m_VoteMenuFlags = atoi(pData); break;
-	case ACC_DURAK_WINS:				m_Accounts[ID].m_DurakWins = atoi(pData); break;
-	case ACC_DURAK_PROFIT:				m_Accounts[ID].m_DurakProfit = atoll(pData); break;
+	case ACC_DURAK_WINS:				break; // legacy account field, intentionally ignored
+	case ACC_DURAK_PROFIT:				break; // legacy account field, intentionally ignored
 	case ACC_LANGUAGE:					str_copy(m_Accounts[ID].m_aLanguage, pData, sizeof(m_Accounts[ID].m_aLanguage)); break;
 	case ACC_TIMEOUT_CODE_DATE:			m_Accounts[ID].m_aTimeoutCodeDate = (time_t)atoll(pData); break;
 	case ACC_RUBLES:					m_Accounts[ID].m_Rubles = atoll(pData); break;
@@ -806,8 +788,8 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_KILLS:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Kills); break;
 	case ACC_DEATHS:					str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Deaths); break;
 	case ACC_POLICE_LEVEL:				aBuf[0] = '\0'; break; // legacy account police field, not saved anymore
-	case ACC_SURVIVAL_KILLS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SurvivalKills); break;
-	case ACC_SURVIVAL_WINS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SurvivalWins); break;
+	case ACC_SURVIVAL_KILLS:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_SURVIVAL_WINS:				aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_SPOOKY_GHOST:				str_format(aBuf, sizeof(aBuf), "%d", (int)m_Accounts[ID].m_SpookyGhost); break;
 	case ACC_LAST_MONEY_TRANSACTION_0:	str_copy(aBuf, m_Accounts[ID].m_aLastMoneyTransaction[0], sizeof(aBuf)); break;
 	case ACC_LAST_MONEY_TRANSACTION_1:	str_copy(aBuf, m_Accounts[ID].m_aLastMoneyTransaction[1], sizeof(aBuf)); break;
@@ -816,21 +798,21 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_LAST_MONEY_TRANSACTION_4:	str_copy(aBuf, m_Accounts[ID].m_aLastMoneyTransaction[4], sizeof(aBuf)); break;
 	case ACC_VIP:						str_format(aBuf, sizeof(aBuf), "%d", (int)m_Accounts[ID].m_VIP); break;
 	case ACC_BLOCK_POINTS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_BlockPoints); break;
-	case ACC_INSTAGIB_KILLS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_InstagibKills); break;
-	case ACC_INSTAGIB_WINS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_InstagibWins); break;
-	case ACC_SPAWN_WEAPON_0:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SpawnWeapon[0]); break;
-	case ACC_SPAWN_WEAPON_1:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SpawnWeapon[1]); break;
-	case ACC_SPAWN_WEAPON_2:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SpawnWeapon[2]); break;
+	case ACC_INSTAGIB_KILLS:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_INSTAGIB_WINS:				aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_SPAWN_WEAPON_0:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_SPAWN_WEAPON_1:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_SPAWN_WEAPON_2:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_NINJAJETPACK:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Ninjajetpack); break;
 	case ACC_LAST_PLAYER_NAME:			str_copy(aBuf, m_Accounts[ID].m_aLastPlayerName, sizeof(aBuf)); break;
-	case ACC_SURVIVAL_DEATHS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SurvivalDeaths); break;
-	case ACC_INSTAGIB_DEATHS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_InstagibDeaths); break;
+	case ACC_SURVIVAL_DEATHS:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_INSTAGIB_DEATHS:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_TASER_LEVEL:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_TaserLevel); break;
 	case ACC_KILLING_SPREE_RECORD:		str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_KillingSpreeRecord); break;
-	case ACC_EUROS:						str_format(aBuf, sizeof(aBuf), "%.2f", m_Accounts[ID].m_Euros); break;
+	case ACC_EUROS:						aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_EXPIRE_DATE_VIP:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_ExpireDateVIP); break;
-	case ACC_PORTAL_RIFLE:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PortalRifle); break;
-	case ACC_EXPIRE_DATE_PORTAL_RIFLE:	str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_ExpireDatePortalRifle); break;
+	case ACC_PORTAL_RIFLE:				aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_EXPIRE_DATE_PORTAL_RIFLE:	aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_VERSION:					str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Version); break;
 	case ACC_ADDR:						net_addr_str(&m_Accounts[ID].m_Addr, aBuf, sizeof(aBuf), true); break;
 	case ACC_LAST_ADDR:					net_addr_str(&m_Accounts[ID].m_LastAddr, aBuf, sizeof(aBuf), true); break;
@@ -841,13 +823,13 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_REGISTER_DATE:				str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_RegisterDate); break;
 	case ACC_LAST_LOGIN_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_LastLoginDate); break;
 	case ACC_FLAGS:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Flags); break;
-	case ACC_EMAIL:						str_copy(aBuf, m_Accounts[ID].m_aEmail, sizeof(aBuf)); break;
+	case ACC_EMAIL:						aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_DESIGN:					aBuf[0] = '\0'; break; // legacy account design field, not saved anymore
-	case ACC_PORTAL_BATTERY:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PortalBattery); break;
-	case ACC_PORTAL_BLOCKER:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PortalBlocker); break;
+	case ACC_PORTAL_BATTERY:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_PORTAL_BLOCKER:			aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_VOTE_MENU_FLAGS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_VoteMenuFlags); break;
-	case ACC_DURAK_WINS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_DurakWins); break;
-	case ACC_DURAK_PROFIT:				str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_DurakProfit); break;
+	case ACC_DURAK_WINS:				aBuf[0] = '\0'; break; // legacy account field, not saved anymore
+	case ACC_DURAK_PROFIT:				aBuf[0] = '\0'; break; // legacy account field, not saved anymore
 	case ACC_LANGUAGE:					str_copy(aBuf, m_Accounts[ID].m_aLanguage, sizeof(aBuf)); break;
 	case ACC_TIMEOUT_CODE_DATE:			str_format(aBuf, sizeof(aBuf), "%lld", (int64)m_Accounts[ID].m_aTimeoutCodeDate); break;
 	case ACC_RUBLES:					str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_Rubles); break;
@@ -1264,20 +1246,6 @@ bool CAccounts::SameIP(int AccID, const NETADDR *pAddr)
 
 	return (net_addr_comp(pAddr, &m_Accounts[AccID].m_Addr, false) == 0
 		|| net_addr_comp(pAddr, &m_Accounts[AccID].m_LastAddr, false) == 0);
-}
-
-void CAccounts::WriteDonationFile(int Type, float Amount, int ID, const char *pDescription)
-{
-	const char* pFrom = Type == TYPE_DONATION ? "donation" : Type == TYPE_PURCHASE ? "purchase" : "";
-	char aBuf[256], aMsg[256];
-	time_t Now = time(0);
-	str_format(aMsg, sizeof(aMsg), "Date: %s, Euros: %.2f, Account: '%s', Description: '%s'", GameServer()->GetDate(Now, false), Amount, m_Accounts[ID].m_Username, pDescription);
-	Console()->Format(aBuf, sizeof(aBuf), pFrom, aMsg);
-
-	char aFile[256];
-	str_format(aFile, sizeof(aFile), "%s/donations.txt", Config()->m_SvDonationFilePath);
-	std::ofstream DonationsFile(aFile, std::ios_base::app | std::ios_base::out);
-	DonationsFile << aBuf << "\n";
 }
 
 void CAccounts::ReadMoneyListFile()

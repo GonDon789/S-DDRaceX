@@ -114,8 +114,6 @@ void CPickupDrop::Pickup()
 
 			if (m_Special&SPECIAL_JETPACK)
 				pChr->Jetpack();
-			if (m_Special&SPECIAL_SPREADWEAPON)
-				pChr->SpreadWeapon(m_Weapon);
 			if (m_Special&SPECIAL_TELEWEAPON)
 				pChr->TeleWeapon(m_Weapon);
 			if (m_Special&SPECIAL_DOORHAMMER)
@@ -168,7 +166,6 @@ int CPickupDrop::IsCharacterNear()
 
 			if (
 				(m_Special&SPECIAL_JETPACK && (ChrSpecial&SPECIAL_JETPACK || !pChr->GetWeaponGot(WEAPON_GUN)))
-				|| (m_Special&SPECIAL_SPREADWEAPON && (ChrSpecial&SPECIAL_SPREADWEAPON || !pChr->GetWeaponGot(m_Weapon)))
 				|| (m_Special&SPECIAL_TELEWEAPON && (ChrSpecial& SPECIAL_TELEWEAPON || !pChr->GetWeaponGot(m_Weapon)))
 				|| (m_Special&SPECIAL_DOORHAMMER && (ChrSpecial&SPECIAL_DOORHAMMER || !pChr->GetWeaponGot(WEAPON_HAMMER)))
 				|| (m_Special&SPECIAL_PPROJECTILEHAMMER && (ChrSpecial&SPECIAL_PPROJECTILEHAMMER || !pChr->GetWeaponGot(WEAPON_HAMMER)))
@@ -185,12 +182,8 @@ int CPickupDrop::IsCharacterNear()
 				)
 				continue;
 
-			if (m_Weapon == WEAPON_PORTAL_RIFLE && !pChr->CanCollectPortalRifle())
-				continue;
 		}
 		else if (m_Type == POWERUP_BATTERY && m_Weapon == WEAPON_TASER && !pChr->GetPlayer()->GiveTaserBattery(m_Bullets))
-			continue;
-		else if (m_Type == POWERUP_BATTERY && m_Weapon == WEAPON_PORTAL_RIFLE && !pChr->GetPlayer()->GivePortalBattery(m_Bullets))
 			continue;
 		else if (m_Type == POWERUP_HEALTH && !pChr->IncreaseHealth(1))
 			continue;

@@ -20,10 +20,6 @@
 
 #include "entities/character.h"
 #include "entities/interactive/money.h"
-#include "entities/map/draweditor/speedup.h"
-#include "entities/map/draweditor/button.h"
-#include "entities/map/draweditor/teleporter.h"
-#include "entities/map/draweditor/drawtile.h"
 #include "entities/map/playercounter.h"
 #include "gamemodes/DDRace.h"
 #include "teeinfo.h"
@@ -31,7 +27,6 @@
 #include "player.h"
 #include "houses/shop.h"
 #include "houses/bank.h"
-#include "houses/tavern.h"
 
 #include "entities/interactive/flag.h"
 #include <limits>
@@ -350,7 +345,7 @@ void CGameContext::CreateExplosion(vec2 Pos, int Owner, int Weapon, bool NoDamag
 
 	int64 Types = (1ULL<<CGameWorld::ENTTYPE_CHARACTER);
 	if (Config()->m_SvInteractiveDrops)
-		Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_GROG) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
+		Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
 	int Num = m_World.FindEntitiesTypes(Pos, Radius, (CEntity * *)apEnts, MAX_CLIENTS, Types);
 	Mask128 TeamMask = Mask128();
 	for (int i = 0; i < Num; i++)
@@ -447,17 +442,6 @@ void CGameContext::CreateDeath(vec2 Pos, int ClientID, Mask128 Mask)
 		pEvent->m_X = (int)Pos.x;
 		pEvent->m_Y = (int)Pos.y;
 		pEvent->m_ClientID = ClientID;
-	}
-}
-
-void CGameContext::CreateFinishConfetti(vec2 Pos, Mask128 Mask)
-{
-	// create the event
-	CNetEvent_Finish *pEvent = (CNetEvent_Finish *)m_Events.Create(NETEVENTTYPE_FINISH, sizeof(CNetEvent_Finish), Mask);
-	if(pEvent)
-	{
-		pEvent->m_X = (int)Pos.x;
-		pEvent->m_Y = (int)Pos.y;
 	}
 }
 
@@ -617,11 +601,6 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 		if (!m_apPlayers[ChatterClientID])
 			return false;
 
-		// dont trigger updating of teams twice. this means people who translate chat will probably receive the color update before their chat msg appeared
-		// CHAT_SINGLE and CHAT_SINGLE_TEAM are used for translating aswell, so they would cause that
-		if (Mode == CHAT_ALL || Mode == CHAT_ATEVERYONE)
-			m_RainbowName.OnChatMessage(ChatterClientID);
-
 		// join local or public chat
 		bool Local = Mode == CHAT_TEAM;
 		if ((Mode == CHAT_ALL || Mode == CHAT_TEAM) && m_apPlayers[ChatterClientID]->JoinChat(Local))
@@ -710,7 +689,7 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 	Msg.m_TargetID = -1;
 
 	int MsgFlags = 0;
-	if (ChatterClientID >= 0 && (!m_apPlayers[ChatterClientID]->m_ShowName || Durak()->InDurakGame(ChatterClientID)))
+	if (ChatterClientID >= 0 && !m_apPlayers[ChatterClientID]->m_ShowName)
 		MsgFlags |= MSGFLAG_NONAME;
 
 	if(Mode == CHAT_ALL)
@@ -818,7 +797,7 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 		// send to sender
 		{
 			MsgFlags = 0;
-			if (!m_apPlayers[To]->m_ShowName || Durak()->InDurakGame(To))
+			if (!m_apPlayers[To]->m_ShowName)
 				MsgFlags |= MSGFLAG_NONAME;
 
 			// reset ids bcs they got translated
@@ -900,7 +879,7 @@ void CGameContext::SendWeaponPickup(int ClientID, int Weapon)
 {
 	// dont send so the client doesnt auto switch the weapon and stops editing
 	CCharacter *pChr = GetPlayerChar(ClientID);
-	if (!pChr || pChr->m_DrawEditor.Active() || (pChr->GetActiveWeapon() == WEAPON_NINJA && !pChr->m_ScrollNinja))
+	if (!pChr || (pChr->GetActiveWeapon() == WEAPON_NINJA && !pChr->m_ScrollNinja))
 		return;
 
 	// include ninja, client doesnt auto switch to ninja on pickup, or when we have no weapon at all
@@ -1291,24 +1270,14 @@ void CGameContext::SendTuningParams(int ClientID, int Zone)
 		if ((pChr->m_Passive && !pChr->m_Super) || pChr->m_Snake.Active())
 			Tunings.m_PlayerHooking = 0.f;
 
-		bool IsActivelyPlayingDurak = Durak()->ActivelyPlaying(ClientID);
-		if (pChr->m_DrawEditor.Active() || pChr->m_pVehicle || pChr->m_Snake.Active())
+		if (pChr->m_pVehicle || pChr->m_Snake.Active())
 			Tunings.m_HookFireSpeed = 0.f;
-		if (pChr->m_pVehicle || pChr->m_Snake.Active() || IsActivelyPlayingDurak)
+		if (pChr->m_pVehicle || pChr->m_Snake.Active())
 			Tunings.m_HookDragAccel = 0.f;
-		if (pChr->m_pVehicle || pChr->m_InSnake || IsActivelyPlayingDurak)
+		if (pChr->m_pVehicle || pChr->m_InSnake)
 			Tunings.m_HookDragSpeed = 0.f;
 
-		if (pChr->m_MoveRestrictions&CANTMOVE_DOWN_SOLID_DRAWTILE)
-		{
-			Tunings.m_Gravity = 0.f;
-			Tunings.m_AirControlAccel = Tunings.m_GroundControlAccel;
-			Tunings.m_AirControlSpeed = Tunings.m_GroundControlSpeed;
-			Tunings.m_AirFriction = Tunings.m_GroundFriction;
-			Tunings.m_AirJumpImpulse = Tunings.m_GroundJumpImpulse;
-		}
-
-		if (pChr->m_DrawEditor.Active() || pChr->m_pVehicle || pChr->m_InSnake || IsActivelyPlayingDurak
+		if (pChr->m_pVehicle || pChr->m_InSnake
 			|| (!Server()->IsSevendown(ClientID) && ((pChr->m_FreezeTime && Config()->m_SvFreezePrediction) || pChr->GetPlayer()->m_TeeControllerID != -1)))
 		{
 			Tunings.m_GroundControlSpeed = 0.f;
@@ -1337,8 +1306,6 @@ void CGameContext::SendTuningParams(int ClientID, int Zone)
 
 				if (ActiveWeapon == WEAPON_TASER)
 					Tunings.m_LaserFireDelay = Tunings.m_TaserFireDelay;
-				else if (ActiveWeapon == WEAPON_PORTAL_RIFLE)
-					Tunings.m_LaserFireDelay = Tunings.m_PortalRifleFireDelay;
 				else if (ActiveWeapon == WEAPON_PLASMA_RIFLE)
 					Tunings.m_LaserFireDelay = Tunings.m_PlasmaRifleFireDelay;
 				else if (ActiveWeapon == WEAPON_PROJECTILE_RIFLE)
@@ -1358,7 +1325,7 @@ void CGameContext::SendTuningParams(int ClientID, int Zone)
 				Tunings.m_GunFireDelay = Tunings.m_HeartGunFireDelay;
 			else if (ActiveWeapon == WEAPON_LIGHTSABER)
 				Tunings.m_GunFireDelay = PreventReloadTimer;
-			else if (ActiveWeapon == WEAPON_TELEKINESIS || ActiveWeapon == WEAPON_DRAW_EDITOR)
+			else if (ActiveWeapon == WEAPON_TELEKINESIS)
 			{
 				//Tunings.m_NinjaFireDelay = PreventReloadTimer; // Avoided by not sending CHARACTERFLAG_WEAPON_NINJA at all
 				// The way everything works the client might mispredict a grenade or gun proj or a laser even though we are on ninja. prevent that
@@ -1407,15 +1374,10 @@ void CGameContext::OnTick()
 	m_pController->Tick();
 
 	for (int i = 0; i < NUM_MINIGAMES; i++)
-		m_pMinigames[i]->Tick();
+		if (m_pMinigames[i])
+			m_pMinigames[i]->Tick();
 
-	for (int i = 0; i < 2; i++)
-		if (!m_aMinigameDisabled[i == 0 ? MINIGAME_INSTAGIB_BOOMFNG : MINIGAME_INSTAGIB_FNG])
-			InstagibTick(i);
-
-	m_RainbowName.Tick();
 	m_VotingMenu.Tick();
-	m_Plots.Tick();
 	m_Accounts.Tick();
 	m_SavedTees.Tick();
 
@@ -1682,8 +1644,8 @@ void CGameContext::PreInputClients(int ClientId, bool *pClients)
 
 	// Prevent pre inputs when player cant even move. Avoid annoying mispredictions for most common cases
 	// It would be possible to only reset m_Fire for telekinesis for example, but i think it doesnt matter
-	if (pInputChr->m_DrawEditor.Active() || pInputChr->m_pVehicle || pInputChr->m_InSnake || pInputChr->GetActiveWeapon() == WEAPON_TELEKINESIS
-		|| Arenas()->IsConfiguring(ClientId) || Durak()->ActivelyPlaying(ClientId) || m_apPlayers[ClientId]->m_pControlledTee)
+	if (pInputChr->m_pVehicle || pInputChr->m_InSnake || pInputChr->GetActiveWeapon() == WEAPON_TELEKINESIS
+		|| Arenas()->IsConfiguring(ClientId) || m_apPlayers[ClientId]->m_pControlledTee)
 		return;
 
 	for(int Id = 0; Id < MAX_CLIENTS; Id++)
@@ -2541,10 +2503,6 @@ bool CGameContext::OnClientDDNetVersionKnown(int ClientID)
 	}
 
 	m_PlayerMapping.UpdateTeamsState(ClientID);
-	if (ClientVersion >= VERSION_DDNET_PLAYERFLAG_SPEC_CAM)
-	{
-		m_apPlayers[ClientID]->m_ZoomCursor = true;
-	}
 	return false;
 }
 
@@ -2809,12 +2767,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 				return;
 
 			bool Command = pMsg->m_pMessage[0] == '/';
-			if (!Command)
-			{
-				if (Durak()->TryEnterBetStake(ClientID, pMsg->m_pMessage) ||
-					(pPlayer->GetCharacter() && pPlayer->GetCharacter()->m_DrawEditor.OnChatMessage(pMsg->m_pMessage)))
-				return;
-			}
 
 			// don't allow spectators to disturb players during a running game in tournament mode
 			int Mode = pMsg->m_Mode;
@@ -3358,7 +3310,7 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 						{
 							pChr->m_pVehicle->Dismount(ClientID);
 						}
-						else if (!pChr->DropGrog() && !pChr->TryMountVehicle())
+						else if (!pChr->TryMountVehicle())
 						{
 							pChr->DropWeapon(pChr->GetActiveWeaponUnclamped(), false);
 						}
@@ -3443,8 +3395,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			if(pMsg->m_SpecMode == SPEC_PLAYER)
 			{
 				if (m_PlayerMapping.DoSeeOthers(ClientID, pMsg->m_SpectatorID))
-					return;
-				if (Durak()->OnSetSpectator(ClientID, pMsg->m_SpectatorID))
 					return;
 			}
 
@@ -3570,17 +3520,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			if (!pChr)
 				return;
 
-			if (pChr->m_DrawEditor.Active())
-			{
-				pChr->m_DrawEditor.OnPlayerKill();
-				return;
-			}
-
-			if (Durak()->ActivelyPlaying(ClientID))
-			{
-				return;
-			}
-
 			pPlayer->m_LastKill = Server()->Tick();
 
 			int Fight = Arenas()->GetClientFight(ClientID);
@@ -3617,7 +3556,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 				if (pChr->m_LastLogoutAttempt && pChr->m_LastLogoutAttempt + Server()->TickSpeed() * Config()->m_SvKillLogout > Server()->Tick())
 					m_Accounts.Logout(pPlayer->GetAccID());
 
-				pPlayer->m_ToggleSpawn = pPlayer->m_PlayerFlags&PLAYERFLAG_SCOREBOARD;
 				pPlayer->KillCharacter(WEAPON_SELF);
 				pPlayer->Respawn();
 			}
@@ -3690,10 +3628,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 		{
 			CNetMsg_Cl_ShowDistance *pMsg = (CNetMsg_Cl_ShowDistance *)pRawMsg;
 			pPlayer->m_ShowDistance = vec2(pMsg->m_X, pMsg->m_Y);
-			pPlayer->m_SentShowDistance = true;
-
-			float Aspect = pPlayer->m_ShowDistance.x / pPlayer->m_ShowDistance.y;
-			CalcScreenParams(Aspect, 1.f, &pPlayer->m_StandardShowDistance.x, &pPlayer->m_StandardShowDistance.y);
 		}
 		else if (MsgID == NETMSGTYPE_CL_CAMERAINFO)
 		{
@@ -4865,7 +4799,7 @@ void CGameContext::OnInit()
 				Index = pSwitch[y * pTileMap->m_Width + x].m_Type;
 				// TODO: Add off by default door here
 				// if (Index == TILE_DOOR_OFF)
-				if (Index > ENTITY_OFFSET || Index == TILE_DURAK_TABLE || Index == TILE_DURAK_SEAT)
+				if (Index > ENTITY_OFFSET)
 				{
 					m_pController->OnEntity(Index, Pos, LAYER_SWITCH, pSwitch[y * pTileMap->m_Width + x].m_Flags, pSwitch[y * pTileMap->m_Width + x].m_Number);
 				}
@@ -4901,24 +4835,16 @@ void CGameContext::FDDraceInitPreMapInit()
 
 	Collision()->m_vRedirectTiles.clear();
 
-	// reset plots here but load them after the map init
-	m_Plots.Init(this);
-
-	// Durak has to be initialized before the map initialization
 	for (int i = 0; i < NUM_MINIGAMES; i++)
+	{
 		if (m_pMinigames[i])
 			delete m_pMinigames[i];
-	m_pMinigames[MINIGAME_BLOCK] = new CMinigame(this, MINIGAME_BLOCK);
-	m_pMinigames[MINIGAME_SURVIVAL] = new CSurvival(this);
+		m_pMinigames[i] = 0;
+	}
 	m_pMinigames[MINIGAME_1VS1] = new CArenas(this);
-	m_pMinigames[MINIGAME_DURAK] = new CDurak(this);
-	m_pMinigames[MINIGAME_INSTAGIB_BOOMFNG] = new CMinigame(this, MINIGAME_INSTAGIB_BOOMFNG);
-	m_pMinigames[MINIGAME_INSTAGIB_FNG] = new CMinigame(this, MINIGAME_INSTAGIB_FNG);
 
 	for (int i = 0; i < NUM_MINIGAMES; i++)
-		m_aMinigameDisabled[i] = false;
-	// Validate when adding table tiles
-	m_aMinigameDisabled[MINIGAME_DURAK] = true;
+		m_aMinigameDisabled[i] = true;
 }
 
 void CGameContext::FDDraceInit()
@@ -4931,20 +4857,11 @@ void CGameContext::FDDraceInit()
 	REQUIRED_TILE(ENTITY_SPAWN_BLUE);
 	// for dummy spawns
 	REQUIRED_TILE(ENTITY_SHOP_DUMMY_SPAWN);
-	REQUIRED_TILE(ENTITY_PLOT_SHOP_DUMMY_SPAWN);
 	REQUIRED_TILE(ENTITY_BANK_DUMMY_SPAWN);
-	REQUIRED_TILE(ENTITY_TAVERN_DUMMY_SPAWN);
 	REQUIRED_TILE(TILE_SHOP);
-	REQUIRED_TILE(TILE_PLOT_SHOP);
 	REQUIRED_TILE(TILE_BANK);
-	REQUIRED_TILE(TILE_TAVERN);
 	// minigames
-	REQUIRED_TILE(TILE_MINIGAME_BLOCK);
-	REQUIRED_TILE(TILE_SURVIVAL_LOBBY);
-	REQUIRED_TILE(TILE_SURVIVAL_SPAWN);
-	REQUIRED_TILE(TILE_SURVIVAL_DEATHMATCH);
 	REQUIRED_TILE(TILE_1VS1_LOBBY);
-	REQUIRED_TILE(TILE_DURAK_LOBBY);
 	#undef REQUIRED_TILE
 	for (int i = 0; i < NUM_INDICES; i++)
 	{
@@ -4953,8 +4870,6 @@ void CGameContext::FDDraceInit()
 			Collision()->m_vTiles[i].clear();
 	}
 
-	// check if there are minigame spawns available (survival and instagib are checked in their own ticks)
-	m_aMinigameDisabled[MINIGAME_BLOCK] = !Collision()->TileUsed(TILE_MINIGAME_BLOCK);
 	m_aMinigameDisabled[MINIGAME_1VS1] = !Collision()->TileUsed(TILE_1VS1_LOBBY);
 
 	CreateFolders();
@@ -4966,9 +4881,6 @@ void CGameContext::FDDraceInit()
 	}
 
 	m_Accounts.Init(this);
-
-	// load plot data AFTER map init
-	m_Plots.LoadData();
 
 	m_PlayerMapping.Init(this);
 	m_SavedTees.Init(this);
@@ -4994,11 +4906,8 @@ void CGameContext::FDDraceInit()
 		if (m_pHouses[i])
 			delete m_pHouses[i];
 	m_pHouses[HOUSE_SHOP] = new CShop(this, HOUSE_SHOP);
-	m_pHouses[HOUSE_PLOT_SHOP] = new CShop(this, HOUSE_PLOT_SHOP);
 	m_pHouses[HOUSE_BANK] = new CBank(this);
-	m_pHouses[HOUSE_TAVERN] = new CTavern(this);
 
-	m_RainbowName.Init(this);
 	m_WhoIs.Init(this);
 
 	SetMapSpecificOptions();
@@ -5030,9 +4939,7 @@ void CGameContext::OnPreShutdown()
 		if (!pPlayer)
 			continue;
 
-		Durak()->OnPlayerLeave(i, false, true);
 		Arenas()->OnPlayerLeave(i, false, true);
-		Survival()->OnPlayerLeave(i, false, true);
 
 		if (pPlayer->GetCharacter())
 		{
@@ -5066,7 +4973,6 @@ void CGameContext::OnPreShutdown()
 	}
 
 	m_Accounts.WriteData();
-	m_Plots.WriteData();
 
 	if (Config()->m_SvBansFile[0])
 	{
@@ -5176,7 +5082,8 @@ void CGameContext::OnSnap(int ClientID)
 		m_apPlayers[ClientID]->FakeSnap();
 
 	for (int i = 0; i < NUM_MINIGAMES; i++)
-		m_pMinigames[i]->Snap(ClientID);
+		if (m_pMinigames[i])
+			m_pMinigames[i]->Snap(ClientID);
 
 	m_Events.Snap(ClientID);
 	m_World.Snap(ClientID);
@@ -5187,7 +5094,6 @@ void CGameContext::OnPostSnap()
 	// Call m_Events.Clear() before PostSnap to switch the buffer
 	m_Events.Clear();
 	m_World.PostSnap();
-	Durak()->PostSnap();
 }
 
 bool CGameContext::IsClientBot(int ClientID) const
@@ -5772,20 +5678,11 @@ void CGameContext::CreateFolders()
 {
 	char aBuf[IO_MAX_PATH_LENGTH] = { 0 };
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvAccFilePath, aBuf, sizeof(aBuf)));
-	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvDonationFilePath, aBuf, sizeof(aBuf)));
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvTopAccountsFilePath, aBuf, sizeof(aBuf)));
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvLanguagesPath, aBuf, sizeof(aBuf)));
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvCountriesFilePath, aBuf, sizeof(aBuf)));
 
 	char aPath[IO_MAX_PATH_LENGTH];
-
-	// plots
-	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvPlotFilePath, aBuf, sizeof(aBuf)));
-	str_format(aPath, sizeof(aPath), "%s/%s", Config()->m_SvPlotFilePath, Server()->GetMapName());
-	fs_makedir(Storage()->GetBinaryPath(aPath, aBuf, sizeof(aBuf)));
-
-	str_format(aPath, sizeof(aPath), "%s/presets", Config()->m_SvPlotFilePath);
-	fs_makedir(Storage()->GetBinaryPath(aPath, aBuf, sizeof(aBuf)));
 
 	// money drops
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvMoneyDropsFilePath, aBuf, sizeof(aBuf)));
@@ -6181,32 +6078,12 @@ bool CGameContext::SnapPickup(const CSnapContext &Context, int SnapId, const vec
 	}
 
 	bool Gun = (SubType == WEAPON_GUN && (Special&SPECIAL_JETPACK || Special&SPECIAL_TELEWEAPON)) || SubType == WEAPON_PROJECTILE_RIFLE || (SubType == WEAPON_HAMMER && (Special&SPECIAL_DOORHAMMER || Special&SPECIAL_PPROJECTILEHAMMER));
-	bool Plasma = SubType == WEAPON_PLASMA_RIFLE || SubType == WEAPON_LIGHTSABER || SubType == WEAPON_PORTAL_RIFLE || SubType == WEAPON_TELE_RIFLE
+	bool Plasma = SubType == WEAPON_PLASMA_RIFLE || SubType == WEAPON_LIGHTSABER || SubType == WEAPON_TELE_RIFLE
 		|| SubType == WEAPON_LIGHTNING_LASER || (SubType == WEAPON_LASER && Special&SPECIAL_TELEWEAPON) || (SubType == WEAPON_TASER && Type == POWERUP_WEAPON);
 	bool Heart = SubType == WEAPON_HEART_GUN;
 	bool Grenade = SubType == WEAPON_STRAIGHT_GRENADE || SubType == WEAPON_BALL_GRENADE || (SubType == WEAPON_GRENADE && Special&SPECIAL_TELEWEAPON);
 
 	int ExtraBulletOffset = 30;
-	int SpreadOffset = -20;
-	if (Special&SPECIAL_SPREADWEAPON && (Gun || Plasma || Heart || Grenade))
-		ExtraBulletOffset = 50;
-
-	if (Special&SPECIAL_SPREADWEAPON)
-	{
-		for (int i = 1; i < 4; i++)
-		{
-			CNetObj_Projectile* pSpreadIndicator = static_cast<CNetObj_Projectile*>(Server()->SnapNewItem(NETOBJTYPE_PROJECTILE, apExtraIds[i], sizeof(CNetObj_Projectile)));
-			if (!pSpreadIndicator)
-				return false;
-
-			pSpreadIndicator->m_X = round_to_int(Pos.x + SpreadOffset);
-			pSpreadIndicator->m_Y = round_to_int(Pos.y - 30);
-			pSpreadIndicator->m_Type = WEAPON_SHOTGUN;
-			pSpreadIndicator->m_StartTick = 0;
-
-			SpreadOffset += 20;
-		}
-	}
 
 	if (Gun)
 	{
@@ -6257,23 +6134,12 @@ void CGameContext::ConnectDummy(int DummyMode, vec2 Pos)
 	pDummy->m_ForceSpawnPos = Pos;
 	pDummy->m_Afk = false; // players are marked as afk when they first enter. dummies dont send real inputs, thats why we need to make them non-afk again
 
-	if (DummyMode == DUMMYMODE_V3_BLOCKER && Collision()->TileUsed(TILE_MINIGAME_BLOCK))
-		pDummy->m_Minigame = MINIGAME_BLOCK;
-	else if ((DummyMode == DUMMYMODE_SHOP_DUMMY && Collision()->TileUsed(ENTITY_SHOP_DUMMY_SPAWN))
-		|| (DummyMode == DUMMYMODE_PLOT_SHOP_DUMMY && Collision()->TileUsed(ENTITY_PLOT_SHOP_DUMMY_SPAWN))
+	if ((DummyMode == DUMMYMODE_SHOP_DUMMY && Collision()->TileUsed(ENTITY_SHOP_DUMMY_SPAWN))
 		|| (DummyMode == DUMMYMODE_BANK_DUMMY && Collision()->TileUsed(ENTITY_BANK_DUMMY_SPAWN))
-		|| (DummyMode == DUMMYMODE_TAVERN_DUMMY && Collision()->TileUsed(ENTITY_TAVERN_DUMMY_SPAWN))
 		)
 		pDummy->m_Minigame = MINIGAME_NONE;
 
-	if (DummyMode == DUMMYMODE_TAVERN_DUMMY)
-	{
-		pDummy->m_TeeInfos = CTeeInfo(SKIN_TWINBOP);
-	}
-	else
-	{
-		pDummy->m_TeeInfos = CTeeInfo(SKIN_DUMMY);
-	}
+	pDummy->m_TeeInfos = CTeeInfo(SKIN_DUMMY);
 
 	dbg_msg("dummy", "Dummy connected: %d, Dummymode: %d", DummyID, DummyMode);
 	OnClientEnter(DummyID);
@@ -6293,9 +6159,7 @@ bool CGameContext::IsHouseDummy(int ClientID, int Type)
 	switch (Type)
 	{
 	case HOUSE_SHOP: Mode = DUMMYMODE_SHOP_DUMMY; break;
-	case HOUSE_PLOT_SHOP: Mode = DUMMYMODE_PLOT_SHOP_DUMMY; break;
 	case HOUSE_BANK: Mode = DUMMYMODE_BANK_DUMMY; break;
-	case HOUSE_TAVERN: Mode = DUMMYMODE_TAVERN_DUMMY; break;
 	}
 	return m_apPlayers[ClientID] && m_apPlayers[ClientID]->GetDummyMode() == Mode;
 }
@@ -6411,9 +6275,7 @@ void CGameContext::ConnectHouseDummy(int Type, bool SpawnTileOnly)
 	switch (Type)
 	{
 	case HOUSE_SHOP: Index = TILE_SHOP; SpawnTile = ENTITY_SHOP_DUMMY_SPAWN; Dummymode = DUMMYMODE_SHOP_DUMMY; break;
-	case HOUSE_PLOT_SHOP: Index = TILE_PLOT_SHOP; SpawnTile = ENTITY_PLOT_SHOP_DUMMY_SPAWN; Dummymode = DUMMYMODE_PLOT_SHOP_DUMMY; break;
 	case HOUSE_BANK: Index = TILE_BANK; SpawnTile = ENTITY_BANK_DUMMY_SPAWN; Dummymode = DUMMYMODE_BANK_DUMMY; break;
-	case HOUSE_TAVERN: Index = TILE_TAVERN; SpawnTile = ENTITY_TAVERN_DUMMY_SPAWN; Dummymode = DUMMYMODE_TAVERN_DUMMY; break;
 	default: return;
 	}
 
@@ -6466,14 +6328,6 @@ void CGameContext::ConnectDefaultDummies()
 		ConnectDummy(DUMMYMODE_CHILLBLOCK5_BLOCKER);
 		ConnectDummy(DUMMYMODE_CHILLBLOCK5_RACER);
 	}
-	else if (!str_comp(Server()->GetMapName(), "blmapV3RoyalX"))
-	{
-		ConnectDummy(DUMMYMODE_V3_BLOCKER);
-	}
-
-	if (Collision()->TileUsed(TILE_MINIGAME_BLOCK))
-		ConnectDummy(DUMMYMODE_V3_BLOCKER);
-
 	for (int i = 0; i < NUM_HOUSES; i++)
 		ConnectHouseDummy(i);
 }
@@ -6608,14 +6462,10 @@ const char *CGameContext::GetWeaponName(int Weapon)
 		return "Telekinesis";
 	case WEAPON_LIGHTSABER:
 		return "Lightsaber";
-	case WEAPON_PORTAL_RIFLE:
-		return "Portal Rifle";
 	case WEAPON_PROJECTILE_RIFLE:
 		return "Projectile Rifle";
 	case WEAPON_BALL_GRENADE:
 		return "Ball Greande";
-	case WEAPON_DRAW_EDITOR:
-		return "Draw Editor";
 	case WEAPON_TELE_RIFLE:
 		return "Tele Rifle";
 	case WEAPON_LIGHTNING_LASER:
@@ -6640,14 +6490,10 @@ int CGameContext::GetWeaponType(int Weapon) const
 		return WEAPON_NINJA;
 	case WEAPON_LIGHTSABER:
 		return WEAPON_GUN;
-	case WEAPON_PORTAL_RIFLE:
-		return WEAPON_LASER;
 	case WEAPON_PROJECTILE_RIFLE:
 		return WEAPON_LASER;
 	case WEAPON_BALL_GRENADE:
 		return WEAPON_GRENADE;
-	case WEAPON_DRAW_EDITOR:
-		return WEAPON_NINJA;
 	case WEAPON_TELE_RIFLE:
 		return WEAPON_LASER;
 	case WEAPON_LIGHTNING_LASER:
@@ -6696,12 +6542,6 @@ int CGameContext::GetPickupType(int Type, int Subtype) const
 		return PICKUP_NINJA;
 	}
 	return Subtype;
-}
-
-bool CGameContext::IsValidSpreadWeapon(int Type)
-{
-	return !(Type == WEAPON_HAMMER || Type == WEAPON_NINJA || Type == WEAPON_TELEKINESIS || Type == WEAPON_LIGHTSABER || Type == WEAPON_PORTAL_RIFLE
-		|| Type == WEAPON_DRAW_EDITOR || Type == WEAPON_TELE_RIFLE || Type == WEAPON_LIGHTNING_LASER);
 }
 
 void CGameContext::SendExtraMessage(int Extra, int ToID, bool Set, int FromID, bool Silent, int Special)
@@ -6769,44 +6609,20 @@ const char *CGameContext::GetExtraName(int Extra, int Special)
 		return "Rainbow";
 	case INF_RAINBOW:
 		return "Rainbow";
-	case ATOM:
-		return "Atom";
-	case TRAIL:
-		return "Trail";
 	case SPOOKY_GHOST:
 		return "Spooky Ghost";
-	case METEOR:
-		return "Meteor";
-	case INF_METEOR:
-		return "Meteor";
 	case PASSIVE:
 		return "Passive Mode";
 	case VANILLA_MODE:
 		return "Vanilla Mode";
 	case DDRACE_MODE:
 		return "DDrace Mode";
-	case BLOODY:
-		return "Bloody";
-	case STRONG_BLOODY:
-		return "Strong Bloody";
 	case SCROLL_NINJA:
 		return "Scroll Ninja";
-	case HOOK_POWER:
-		{
-			static char aPower[64];
-			str_format(aPower, sizeof(aPower), "%s Hook", GetExtraName(Special));
-			return aPower;
-		}
 	case ENDLESS_HOOK:
 		return "Endless Hook";
 	case INFINITE_JUMPS:
 		return "Infinite Jumps";
-	case SPREAD_WEAPON:
-		{
-			static char aWeapon[64];
-			str_format(aWeapon, sizeof(aWeapon), "Spread %s", GetWeaponName(Special));
-			return aWeapon;
-		}
 	case FREEZE_HAMMER:
 		return "Freeze Hammer";
 	case INVISIBLE:
@@ -6833,20 +6649,6 @@ const char *CGameContext::GetExtraName(int Extra, int Special)
 		return "Tee Control";
 	case SNAKE:
 		return "Snake Mode";
-	case LOVELY:
-		return "Lovely";
-	case ROTATING_BALL:
-		return "Rotating Ball";
-	case EPIC_CIRCLE:
-		return "Epic Circle";
-	case STAFF_IND:
-		return "Staff Indicator";
-	case RAINBOW_NAME:
-		return "Rainbow Name";
-	case CONFETTI:
-		return "Confetti";
-	case SPARKLE:
-		return "Sparkle";
 	}
 	return "Unknown";
 }
@@ -6869,15 +6671,6 @@ int CGameContext::CountConnectedPlayers(bool CountSpectators, bool ExcludeDummie
 		}
 	}
 	return Count;
-}
-
-bool CGameContext::IsValidHookPower(int HookPower)
-{
-	return HookPower == HOOK_NORMAL
-		|| HookPower == RAINBOW
-		|| HookPower == BLOODY
-		|| HookPower == ATOM
-		|| HookPower == TRAIL;
 }
 
 const char *CGameContext::GetScoreModeName(int ScoreMode)
@@ -6918,18 +6711,8 @@ const char *CGameContext::GetMinigameName(int Minigame)
 	{
 	case MINIGAME_NONE:
 		return "None";
-	case MINIGAME_BLOCK:
-		return "Block";
-	case MINIGAME_SURVIVAL:
-		return "Survival";
-	case MINIGAME_INSTAGIB_BOOMFNG:
-		return "Instagib Boom FNG";
-	case MINIGAME_INSTAGIB_FNG:
-		return "Instagib FNG";
 	case MINIGAME_1VS1:
 		return "1vs1";
-	case MINIGAME_DURAK:
-		return "Durák";
 	}
 	return "Unknown";
 }
@@ -6940,18 +6723,8 @@ const char* CGameContext::GetMinigameCommand(int Minigame)
 	{
 	case MINIGAME_NONE:
 		return "none";
-	case MINIGAME_BLOCK:
-		return "block";
-	case MINIGAME_SURVIVAL:
-		return "survival";
-	case MINIGAME_INSTAGIB_BOOMFNG:
-		return "boomfng";
-	case MINIGAME_INSTAGIB_FNG:
-		return "fng";
 	case MINIGAME_1VS1:
 		return "1vs1";
-	case MINIGAME_DURAK:
-		return "durak";
 	}
 	return "unknown";
 }
@@ -6991,12 +6764,7 @@ void CGameContext::SetMinigame(int ClientID, int Minigame, bool Force, bool DoCh
 
 	if (!Force)
 	{
-		if (Minigame == MINIGAME_DURAK && !Collision()->TileUsed(TILE_DURAK_LOBBY))
-		{
-			SendChatTarget(ClientID, pPlayer->Localize("This map has no Durák lobby, you have to find your way to the table yourself"));
-			return;
-		}
-		else if (pPlayer->RequestMinigameChange(Minigame))
+		if (pPlayer->RequestMinigameChange(Minigame))
 		{
 			return;
 		}
@@ -7011,17 +6779,9 @@ void CGameContext::SetMinigame(int ClientID, int Minigame, bool Force, bool DoCh
 		}
 
 		//reset everything
-		if (pPlayer->m_Minigame == MINIGAME_SURVIVAL)
-		{
-			Survival()->OnPlayerLeave(ClientID);
-		}
-		else if (pPlayer->m_Minigame == MINIGAME_1VS1)
+		if (pPlayer->m_Minigame == MINIGAME_1VS1)
 		{
 			Arenas()->OnPlayerLeave(ClientID);
-		}
-		else if (pPlayer->m_Minigame == MINIGAME_DURAK)
-		{
-			Durak()->OnPlayerLeave(ClientID);
 		}
 	}
 	// join minigame
@@ -7038,16 +6798,9 @@ void CGameContext::SetMinigame(int ClientID, int Minigame, bool Force, bool DoCh
 		pPlayer->SaveMinigameTee();
 
 		//set minigame required stuff
-		if (Minigame != MINIGAME_DURAK)
-		{
-			((CGameControllerDDRace *)m_pController)->m_Teams.SetForceCharacterTeam(ClientID, 0);
-		}
+		((CGameControllerDDRace *)m_pController)->m_Teams.SetForceCharacterTeam(ClientID, 0);
 
-		if (Minigame == MINIGAME_SURVIVAL)
-		{
-			Survival()->OnPlayerJoin(ClientID);
-		}
-		else if (Minigame == MINIGAME_1VS1)
+		if (Minigame == MINIGAME_1VS1)
 		{
 			Arenas()->OnPlayerJoin(ClientID);
 		}
@@ -7068,21 +6821,4 @@ void CGameContext::SetMinigame(int ClientID, int Minigame, bool Force, bool DoCh
 
 	// Update the gameinfo, add or remove GAMEFLAG_RACE as wanted (in minigames we disable it to properly show the scores)
 	m_pController->UpdateGameInfo(ClientID);
-}
-
-void CGameContext::InstagibTick(int Type)
-{
-	Type = Type == 0 ? MINIGAME_INSTAGIB_BOOMFNG : MINIGAME_INSTAGIB_FNG;
-	m_aMinigameDisabled[Type] = true;
-
-	// if there are no spawn tiles, we cant play the game
-	if (!m_aMinigameDisabled[Type] && !Collision()->TileUsed(Type == MINIGAME_INSTAGIB_BOOMFNG ? ENTITY_SPAWN_RED : ENTITY_SPAWN_BLUE))
-	{
-		m_aMinigameDisabled[Type] = true;
-		return;
-	}
-
-	//m_apPlayers[Winner]->GiveXP(250, "for winning an instagib round");
-
-	// add instagib here
 }

@@ -229,8 +229,6 @@ void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, in
 	int Amount = (pChr->GetPlayer()->m_Gamemode == GAMEMODE_VANILLA && Weapon != WEAPON_HAMMER && Weapon != WEAPON_TELEKINESIS
 		&& Weapon != WEAPON_LIGHTSABER && Weapon != WEAPON_LIGHTNING_LASER) ? 10 : -1;
 
-	bool Spread = Remove ? false : pResult->NumArguments() > 1 + Offset ? pResult->GetInteger(1 + Offset) : Weapon >= 0 ? pChr->m_aSpreadWeapon[Weapon] : false;
-
 	if (Weapon < 0)
 	{
 		if (Weapon == -1 || Weapon == -3)
@@ -243,19 +241,12 @@ void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, in
 				pChr->GiveWeapon(WEAPON_HAMMER, Remove);
 				pChr->GiveWeapon(WEAPON_GUN, Remove, Amount);
 			}
-			for (int i = 0; i < WEAPON_NINJA; i++)
-				if (pChr->m_aSpreadWeapon[i] != Spread)
-					pChr->SpreadWeapon(i, Spread, pResult->m_ClientID);
 		}
 		if (Weapon == -2 || Weapon == -3)
 		{
 			for (int i = NUM_VANILLA_WEAPONS; i < NUM_WEAPONS; i++)
 			{
-				if (i != WEAPON_DRAW_EDITOR)
-					pChr->GiveWeapon(i, Remove, Amount);
-
-				if (pChr->m_aSpreadWeapon[i] != Spread)
-					pChr->SpreadWeapon(i, Spread, pResult->m_ClientID);
+				pChr->GiveWeapon(i, Remove, Amount);
 			}
 		}
 	}
@@ -264,9 +255,6 @@ void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, in
 		if (Weapon == WEAPON_NINJA && pChr->m_ScrollNinja && Remove)
 			pChr->ScrollNinja(false);
 		pChr->GiveWeapon(Weapon, Remove, Amount);
-
-		if (pChr->m_aSpreadWeapon[Weapon] != Spread)
-			pChr->SpreadWeapon(Weapon, Spread, pResult->m_ClientID);
 	}
 
 	pChr->m_DDRaceState = DDRACE_CHEAT;
@@ -812,18 +800,6 @@ void CGameContext::ConUnLightsaber(IConsole::IResult *pResult, void *pUserData)
 	pSelf->ModifyWeapons(pResult, pUserData, WEAPON_LIGHTSABER, true);
 }
 
-void CGameContext::ConPortalRifle(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	pSelf->ModifyWeapons(pResult, pUserData, WEAPON_PORTAL_RIFLE, false);
-}
-
-void CGameContext::ConUnPortalRifle(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	pSelf->ModifyWeapons(pResult, pUserData, WEAPON_PORTAL_RIFLE, true);
-}
-
 void CGameContext::ConProjectileRifle(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
@@ -878,18 +854,6 @@ void CGameContext::ConScrollNinja(IConsole::IResult *pResult, void *pUserData)
 	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
 	CCharacter* pChr = pSelf->GetPlayerChar(Victim);
 	if (pChr) pChr->ScrollNinja(!pChr->m_ScrollNinja, pResult->m_ClientID);
-}
-
-void CGameContext::ConDrawEditor(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	pSelf->ModifyWeapons(pResult, pUserData, WEAPON_DRAW_EDITOR, false);
-}
-
-void CGameContext::ConUnDrawEditor(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	pSelf->ModifyWeapons(pResult, pUserData, WEAPON_DRAW_EDITOR, true);
 }
 
 void CGameContext::ConLightningLaser(IConsole::IResult *pResult, void *pUserData)
@@ -979,52 +943,12 @@ void CGameContext::ConInfRainbow(IConsole::IResult *pResult, void *pUserData)
 	if (pChr) pChr->InfRainbow(!(pChr->m_Rainbow || pChr->GetPlayer()->m_InfRainbow), pResult->m_ClientID);
 }
 
-void CGameContext::ConAtom(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Atom(!pChr->m_Atom, pResult->m_ClientID);
-}
-
-void CGameContext::ConTrail(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Trail(!pChr->m_Trail, pResult->m_ClientID);
-}
-
 void CGameContext::ConSpookyGhost(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
 	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
 	CCharacter* pChr = pSelf->GetPlayerChar(Victim);
 	if (pChr) pChr->SpookyGhost(!pChr->GetPlayer()->m_HasSpookyGhost, pResult->m_ClientID);
-}
-
-void CGameContext::ConAddMeteor(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Meteor(true, pResult->m_ClientID);
-}
-
-void CGameContext::ConAddInfMeteor(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Meteor(true, pResult->m_ClientID, true);
-}
-
-void CGameContext::ConRemoveMeteors(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Meteor(false, pResult->m_ClientID);
 }
 
 void CGameContext::ConInvisible(IConsole::IResult *pResult, void *pUserData)
@@ -1074,57 +998,6 @@ void CGameContext::ConDDraceMode(IConsole::IResult *pResult, void *pUserData)
 	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
 	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
 	if (pChr) pChr->DDraceMode(pResult->m_ClientID);
-}
-
-void CGameContext::ConBloody(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Bloody(!(pChr->m_Bloody || pChr->m_StrongBloody), pResult->m_ClientID);
-}
-
-void CGameContext::ConStrongBloody(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->StrongBloody(!pChr->m_StrongBloody, pResult->m_ClientID);
-}
-
-void CGameContext::ConHookPower(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() > 1 ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	bool ShowInfo = false;
-	if (pChr)
-	{
-		int Power = -1;
-		for (int i = 0; i < NUM_EXTRAS; i++)
-		{
-			if (!str_comp_nocase(pResult->GetString(0), pSelf->GetExtraName(i)))
-				if (pSelf->IsValidHookPower(i))
-					Power = i;
-		}
-		if (Power == -1)
-			ShowInfo = true;
-		else
-		{
-			if (pChr->m_HookPower == Power)
-				Power = HOOK_NORMAL;
-			pChr->HookPower(Power, pResult->m_ClientID);
-		}
-	}
-	if (!pResult->NumArguments() || ShowInfo)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "~~~ Hook Powers ~~~");
-		for (int i = 0; i < NUM_EXTRAS; i++)
-		{
-			if (pSelf->IsValidHookPower(i))
-				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", pSelf->GetExtraName(i));
-		}
-	}
 }
 
 void CGameContext::ConFreezeHammer(IConsole::IResult *pResult, void *pUserData)
@@ -1186,11 +1059,6 @@ void CGameContext::ConPlayerInfo(IConsole::IResult *pResult, void *pUserData)
 	{
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", Info.m_pDDNetVersionStr);
 	}
-	if (pPlayer->m_SentShowDistance)
-	{
-		str_format(aBuf, sizeof(aBuf), "Zoom level/dimensions: %.2f / (%d/%d)", pPlayer->GetZoomLevel(), (int)pPlayer->m_ShowDistance.x, (int)pPlayer->m_ShowDistance.y);
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
 	str_format(aBuf, sizeof(aBuf), "Design: %s", pSelf->Server()->GetMapDesign(ID));
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
 	str_format(aBuf, sizeof(aBuf), "Language: %s", g_Localization.GetLanguageString(pPlayer->m_Language));
@@ -1210,11 +1078,6 @@ void CGameContext::ConPlayerInfo(IConsole::IResult *pResult, void *pUserData)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Account: Not logged in");
 	if (pPlayer->m_InfRainbow)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Infinite Rainbow: True");
-	if (pPlayer->m_InfMeteors > 0)
-	{
-		str_format(aBuf, sizeof(aBuf), "Infinite Meteors: %d", pPlayer->m_InfMeteors);
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
 	if (pPlayer->m_Gamemode == GAMEMODE_DDRACE)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Mode: DDrace");
 	else if (pPlayer->m_Gamemode == GAMEMODE_VANILLA)
@@ -1268,36 +1131,10 @@ void CGameContext::ConPlayerInfo(IConsole::IResult *pResult, void *pUserData)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Jetpack: True");
 	if (pChr->m_Rainbow)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Rainbow: True");
-	if (pChr->m_Atom)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Atom: True");
-	if (pChr->m_Trail)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Trail: True");
-	if (pChr->m_Bloody)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Bloody: True");
-	if (pChr->m_StrongBloody)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Strong Bloody: True");
-	if (pChr->m_Meteors > 0)
-	{
-		str_format(aBuf, sizeof(aBuf), "Meteors: %d", pChr->m_Meteors);
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
 	if (pChr->m_Passive)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Passive Mode: True");
-	for (int i = 0; i < NUM_WEAPONS; i++)
-	{
-		if (pChr->m_aSpreadWeapon[i])
-		{
-			str_format(aBuf, sizeof(aBuf), "Spread %s: True", pSelf->GetWeaponName(i));
-			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-		}
-	}
 	if (pChr->m_Invisible)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Invisibility: True");
-	if (pChr->m_HookPower != HOOK_NORMAL)
-	{
-		str_format(aBuf, sizeof(aBuf), "Hook Power: %s", pSelf->GetExtraName(pChr->m_HookPower));
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
 	if (pChr->m_Item != -3)
 	{
 		str_format(aBuf, sizeof(aBuf), "Item: %s", pSelf->GetWeaponName(pChr->m_Item));
@@ -1413,62 +1250,6 @@ void CGameContext::ConSnake(IConsole::IResult *pResult, void *pUserData)
 	if (pChr) pChr->Snake(!pChr->m_Snake.Active(), pResult->m_ClientID);
 }
 
-void CGameContext::ConLovely(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Lovely(!pChr->m_Lovely, pResult->m_ClientID);
-}
-
-void CGameContext::ConRotatingBall(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->RotatingBall(!pChr->m_RotatingBall, pResult->m_ClientID);
-}
-
-void CGameContext::ConEpicCircle(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->EpicCircle(!pChr->m_EpicCircle, pResult->m_ClientID);
-}
-
-void CGameContext::ConStaffInd(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->StaffInd(!pChr->m_StaffInd, pResult->m_ClientID);
-}
-
-void CGameContext::ConRainbowName(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->RainbowName(!pChr->GetPlayer()->m_RainbowName, pResult->m_ClientID);
-}
-
-void CGameContext::ConConfetti(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Confetti(!pChr->m_Confetti, pResult->m_ClientID);
-}
-
-void CGameContext::ConSparkle(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr) pChr->Sparkle(!pChr->GetPlayer()->m_Sparkle, pResult->m_ClientID);
-}
-
 void CGameContext::ConHideFromSpecCount(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
@@ -1535,24 +1316,6 @@ void CGameContext::ConSetDoubleXpLifes(IConsole::IResult *pResult, void *pUserDa
 	}
 }
 
-void CGameContext::ConSetTaserShield(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->GetVictim();
-	CPlayer *pPlayer = pSelf->m_apPlayers[Victim];
-	if (pPlayer)
-	{
-		pPlayer->m_TaserShield = clamp(pResult->GetInteger(1), 0, 100);
-
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Your taser shield has been set to %d%%. Use '/taser' to check later."), pPlayer->m_TaserShield);
-		pSelf->SendChatTarget(Victim, aBuf);
-
-		str_format(aBuf, sizeof(aBuf), "Set taser shield percentage of '%s' to %d%%", pSelf->Server()->ClientName(Victim), pPlayer->m_TaserShield);
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
-}
-
 void CGameContext::ConConnectDummy(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
@@ -1598,9 +1361,7 @@ void CGameContext::ConDummymode(IConsole::IResult *pResult, void *pUserData)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[23] ChillBlock5 Racer");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[29] ChillBlock5 Blocker");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[99] Shop Bot");
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[98] Plot Shop Bot");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[97] Bank Bot");
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[96] Tavern Bot");
 	}
 }
 
@@ -1871,46 +1632,6 @@ void CGameContext::ConSound(IConsole::IResult* pResult, void* pUserData)
 	pSelf->CreateSoundGlobal(pResult->GetInteger(0));
 }
 
-void CGameContext::ConAddGrog(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->NumArguments() ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr && pChr->AddGrog())
-	{
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), "Added a grog to '%s'", pSelf->Server()->ClientName(Victim));
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
-}
-
-void CGameContext::ConSetPermille(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-	int Victim = pResult->GetVictim();
-	int Permille = pResult->GetFloat(1) * 10.f;
-	CCharacter *pChr = pSelf->GetPlayerChar(Victim);
-	if (pChr)
-	{
-		pChr->GetPlayer()->m_Permille = 0;
-		pChr->m_FirstPermilleTick = 0;
-		pChr->m_GrogBalancePosX = CCharacter::GROG_BALANCE_POS_UNSET;
-		pChr->m_GrogDirDelayEnd = 0;
-
-		char aBuf[128];
-		if (Permille > 0)
-		{
-			pChr->IncreasePermille(Permille);
-			str_format(aBuf, sizeof(aBuf), "Set permille for '%s' to '%.1f'", pSelf->Server()->ClientName(Victim), Permille / 10.f);
-		}
-		else
-		{
-			str_format(aBuf, sizeof(aBuf), "Reset permille for '%s' to '0.0'", pSelf->Server()->ClientName(Victim));
-		}
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	}
-}
-
 void CGameContext::ConPlayerName(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
@@ -2048,44 +1769,6 @@ void CGameContext::ConAccInfo(IConsole::IResult *pResult, void *pUserData)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
 	}
 
-	if (!pSelf->m_Accounts.IsAccLoggedInThisPort(ID))
-		pSelf->m_Accounts.FreeAccount(ID);
-}
-
-void CGameContext::ConAccAddEuros(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	
-	int ID = pSelf->m_Accounts.GetAccount(pResult->GetString(0));
-	if (ID < ACC_START)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Invalid account");
-		return;
-	}
-
-	if (pSelf->m_Accounts.Get(ID).m_LoggedIn && pSelf->m_Accounts.Get(ID).m_Port != pSelf->Config()->m_SvPort)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Unable to edit account, logged in on another port");
-		pSelf->m_Accounts.FreeAccount(ID);
-		return;
-	}
-
-	float Euros = pResult->GetFloat(1);
-	char aBuf[256];
-	pSelf->m_Accounts.Get(ID).m_Euros += Euros;
-
-	if (pSelf->m_Accounts.Get(ID).m_ClientID >= 0)
-	{
-		str_format(aBuf, sizeof(aBuf), "You %s %.2f EUR", Euros >= 0 ? "got" : "lost", Euros);
-		pSelf->SendChatTarget(pSelf->m_Accounts.Get(ID).m_ClientID, aBuf);
-	}
-
-	str_format(aBuf, sizeof(aBuf), "%.2f EUR given to account '%s'", Euros, pSelf->m_Accounts.Get(ID).m_Username);
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-
-	pSelf->m_Accounts.WriteDonationFile(CAccounts::TYPE_DONATION, Euros, ID, "");
-
-	pSelf->m_Accounts.WriteAccountStats(ID);
 	if (!pSelf->m_Accounts.IsAccLoggedInThisPort(ID))
 		pSelf->m_Accounts.FreeAccount(ID);
 }
@@ -2570,125 +2253,6 @@ void CGameContext::ConAccSysUnban(IConsole::IResult* pResult, void* pUserData)
 
 	pSelf->m_Accounts.m_NumAccountSystemBans--;
 	pSelf->m_Accounts.m_aAccountSystemBans[Index] = pSelf->m_Accounts.m_aAccountSystemBans[pSelf->m_Accounts.m_NumAccountSystemBans];
-}
-
-void CGameContext::ConToTelePlot(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	int Victim = pResult->NumArguments() == 2 ? pResult->GetVictim() : pResult->m_ClientID;
-	CCharacter* pChr = pSelf->GetPlayerChar(Victim);
-	if (!pChr)
-		return;
-
-	int PlotID = pResult->GetInteger(0);
-	if (PlotID <= 0 || PlotID > pSelf->Collision()->m_NumPlots)
-		return;
-
-	pChr->ForceSetPos(pSelf->m_Plots.GetToTele(PlotID));
-	pChr->m_DDRaceState = DDRACE_CHEAT;
-}
-
-void CGameContext::ConClearPlot(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	int PlotID = pResult->GetInteger(0);
-	if (PlotID < 0 || PlotID > pSelf->Collision()->m_NumPlots)
-		return;
-
-	if (PlotID == 0 && pSelf->Server()->GetAuthedState(pResult->m_ClientID) < pSelf->Config()->m_SvClearFreeDrawLevel)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "plot", "No permission to clear free draw area");
-		return;
-	}
-
-	char aBuf[32];
-	str_format(aBuf, sizeof(aBuf), "Cleared plot %d", PlotID);
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "plot", aBuf);
-	pSelf->m_Plots.ClearPlot(PlotID);
-	pSelf->SendModLogMessage(pResult->m_ClientID, aBuf);
-}
-
-void CGameContext::ConPlotOwner(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-
-	int NewID = pSelf->m_Accounts.GetAccount(pResult->GetString(0));
-	if (NewID < ACC_START)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Invalid account");
-		return;
-	}
-
-	int PlotID = pResult->GetInteger(1);
-	if (PlotID <= 0 || PlotID > pSelf->Collision()->m_NumPlots)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Invalid plot id");
-		return;
-	}
-
-	if (pSelf->m_Plots.GetPlotID(NewID) != 0)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "This account owns a plot already");
-		return;
-	}
-
-	int OldID = pSelf->m_Accounts.GetAccIDByUsername(pSelf->m_Plots.GetOwner(PlotID));
-	int OldClientID = pSelf->m_Accounts.Get(OldID).m_ClientID;
-	if (OldClientID >= 0 && pSelf->m_apPlayers[OldClientID])
-		pSelf->SendChatTarget(OldClientID, pSelf->m_apPlayers[OldClientID]->Localize("You lost your plot"));
-
-	char aBuf[128];
-	int NewClientID = pSelf->m_Accounts.Get(NewID).m_ClientID;
-	if (NewClientID >= 0 && pSelf->m_apPlayers[NewClientID])
-	{
-		str_format(aBuf, sizeof(aBuf), pSelf->m_apPlayers[NewClientID]->Localize("You are now owner of plot %d"), PlotID);
-		pSelf->SendChatTarget(NewClientID, aBuf);
-	}
-
-	if (!pSelf->m_Plots.GetPlotExpireDate(PlotID)[0])
-		pSelf->m_Plots.SetPlotExpire(PlotID);
-	pSelf->m_Plots.SetPlotInfo(PlotID, NewID);
-
-	str_format(aBuf, sizeof(aBuf), "Changed owner of plot %d from '%s' to '%s'", PlotID, pSelf->m_Accounts.Get(OldID).m_Username, pSelf->m_Accounts.Get(NewID).m_Username);
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "console", aBuf);
-}
-
-void CGameContext::ConPlotInfo(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	pSelf->m_Plots.PrintPlotInfo(pResult->GetInteger(0));
-}
-
-void CGameContext::ConPresetList(IConsole::IResult *pResult, void *pUserData)
-{
-	CGameContext *pSelf = (CGameContext *)pUserData;
-
-	int Bufcnt = 0;
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "Listing all draw editor presets:");
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "presets", aBuf);
-
-	for (unsigned int i = 0; i < pSelf->m_Plots.m_vPresetList.size(); i++)
-	{
-		const char *pName = pSelf->m_Plots.m_vPresetList[i].c_str();
-		if (Bufcnt + str_length(pName) + 4 > 128)
-		{
-			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "presets", aBuf);
-			Bufcnt = 0;
-		}
-		if (Bufcnt != 0)
-		{
-			str_format(&aBuf[Bufcnt], sizeof(aBuf) - Bufcnt, ", %s", pName);
-			Bufcnt += 2 + str_length(pName);
-		}
-		else
-		{
-			str_format(&aBuf[Bufcnt], sizeof(aBuf) - Bufcnt, "%s", pName);
-			Bufcnt += str_length(pName);
-		}
-	}
-	if (Bufcnt != 0)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "presets", aBuf);
 }
 
 void CGameContext::ConReloadDesigns(IConsole::IResult *pResult, void *pUserData)

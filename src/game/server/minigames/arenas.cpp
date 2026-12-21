@@ -901,8 +901,6 @@ void CArenas::IncreaseScore(int Fight, int Index)
 
 void CArenas::ProcessPlayerWin(int ClientID, int64 Stake)
 {
-	GameServer()->m_apPlayers[ClientID]->m_ConfettiWinEffectTick = Server()->Tick();
-
 	int64 Earnings = Stake * 2;
 	if (Earnings <= 0)
 		return;

@@ -35,17 +35,13 @@ CPickup::CPickup(CGameWorld* pGameWorld, vec2 Pos, int Type, int SubType, int La
 
 	Reset();
 
-	for (int i = 0; i < 4; i++)
-		if (i == 0 || (m_Special&SPECIAL_SPREADWEAPON))
-			m_aID[i] = Server()->SnapNewID();
+	m_aID[0] = Server()->SnapNewID();
 	GameWorld()->InsertEntity(this);
 }
 
 CPickup::~CPickup()
 {
-	for (int i = 0; i < 4; i++)
-		if (i == 0 || (m_Special&SPECIAL_SPREADWEAPON))
-			Server()->SnapFreeID(m_aID[i]);
+	Server()->SnapFreeID(m_aID[0]);
 }
 
 void CPickup::Reset(bool Destroy)
@@ -79,23 +75,7 @@ void CPickup::SetRespawnTime(bool Init)
 		{
 			RespawnTime = Config()->m_SvTaserBatteryRespawnTime * 60;
 		}
-		else if (m_Subtype == WEAPON_PORTAL_RIFLE && Config()->m_SvPortalRifleAmmo)
-		{
-			if (Init)
-			{
-				// 10 minute respawn timer on initial map load
-				RespawnTime = 10 * 60;
-			}
-			else
-			{
-				// between 1 and 5 hours to respawn, and reduce time the more players are connected (1 player = 1 min)
-				int Minutes = ((rand() % (300 - 60) + 60) - GameServer()->CountConnectedPlayers(false, true));
-				RespawnTime = maximum(Minutes * 60, 30 * 60);
-			}
-		}
 	}
-	else if (m_Subtype == WEAPON_PORTAL_RIFLE) // weapon
-		RespawnTime = Config()->m_SvPortalRifleRespawnTime * 60;
 
 	if (RespawnTime >= 0)
 		m_SpawnTick = Server()->Tick() + Server()->TickSpeed() * RespawnTime;
@@ -105,9 +85,7 @@ bool CPickup::IsAffectedByPickup(CCharacter *pChr)
 {
 	if (!pChr || !pChr->IsAlive())
 		return false;
-	// avoid affecting players through a wall when pickups on plots are placed at the edge of the wall without position rounding
-	// also means pickups placed right next to the plot door are not pickable by someone that might be close enough to the pickup because they are not on the same plotid
-	return m_PlotID < PLOT_START || pChr->GetCurrentTilePlotID(true) == m_PlotID;
+	return true;
 }
 
 void CPickup::Tick()
@@ -143,7 +121,7 @@ void CPickup::Tick()
 			if(m_Type == POWERUP_WEAPON || m_Type == POWERUP_BATTERY)
 				GameServer()->CreateSound(m_Pos, SOUND_WEAPON_SPAWN);
 		}
-		else if (m_Type != POWERUP_BATTERY && (m_Subtype != WEAPON_PORTAL_RIFLE || !Config()->m_SvPortalRifleAmmo))
+		else if (m_Type != POWERUP_BATTERY)
 			return;
 	}
 
@@ -205,7 +183,7 @@ void CPickup::Tick()
 					{
 						for (int i = WEAPON_SHOTGUN; i < NUM_WEAPONS; i++)
 						{
-							if (pChr->GetWeaponGot(i) && i != WEAPON_DRAW_EDITOR)
+							if (pChr->GetWeaponGot(i))
 							{
 								pChr->SetWeaponGot(i, false);
 								pChr->SetWeaponAmmo(i, 0);
@@ -217,7 +195,7 @@ void CPickup::Tick()
 						pChr->SetNinjaCurrentMoveTime(0);
 						if (pChr->m_ScrollNinja)
 							pChr->ScrollNinja(false);
-						if (pChr->GetActiveWeapon() >= WEAPON_SHOTGUN && pChr->GetActiveWeapon() != WEAPON_DRAW_EDITOR)
+						if (pChr->GetActiveWeapon() >= WEAPON_SHOTGUN)
 							pChr->SetActiveWeapon(WEAPON_HAMMER);
 						if (Sound)
 						{
@@ -234,8 +212,6 @@ void CPickup::Tick()
 							break;
 
 						bool FightStarted = GameServer()->Arenas()->FightStarted(pChr->GetPlayer()->GetCID());
-						if (m_Subtype == WEAPON_PORTAL_RIFLE && ((Config()->m_SvPortalRifleAmmo && FightStarted) || !pChr->CanCollectPortalRifle()))
-							break;
 						if (m_Subtype == WEAPON_TASER && (GameServer()->m_Accounts.Get(pChr->GetPlayer()->GetAccID()).m_TaserLevel < 1 || FightStarted))
 							break;
 
@@ -246,8 +222,6 @@ void CPickup::Tick()
 							pChr->GiveWeapon(m_Subtype);
 						else break;
 
-						if (m_Special&SPECIAL_SPREADWEAPON)
-							pChr->SpreadWeapon(m_Subtype);
 						if (m_Special&SPECIAL_DOORHAMMER)
 							pChr->DoorHammer();
 						if (m_Special&SPECIAL_PPROJECTILEHAMMER)
@@ -304,8 +278,7 @@ void CPickup::Tick()
 					if (GameServer()->Arenas()->FightStarted(pChr->GetPlayer()->GetCID()))
 						break;
 
-					if ((m_Subtype == WEAPON_TASER && pChr->GetPlayer()->GiveTaserBattery(10))
-						|| (m_Subtype == WEAPON_PORTAL_RIFLE && Config()->m_SvPortalRifleAmmo && pChr->GetPlayer()->GivePortalBattery(1)))
+					if (m_Subtype == WEAPON_TASER && pChr->GetPlayer()->GiveTaserBattery(10))
 					{
 						Picked = true;
 						GameServer()->CreateSound(m_Pos, SOUND_HOOK_LOOP, pChr->TeamMask());
@@ -317,7 +290,7 @@ void CPickup::Tick()
 					break;
 			};
 
-			if (pChr->GetPlayer()->m_Gamemode == GAMEMODE_VANILLA || m_Type == POWERUP_BATTERY || (m_Subtype == WEAPON_PORTAL_RIFLE && Config()->m_SvPortalRifleAmmo))
+			if (pChr->GetPlayer()->m_Gamemode == GAMEMODE_VANILLA || m_Type == POWERUP_BATTERY)
 			{
 				if (Picked)
 				{
@@ -333,7 +306,7 @@ void CPickup::Tick()
 		}
 		else
 		{
-			if (m_Type == POWERUP_BATTERY || (m_Subtype == WEAPON_PORTAL_RIFLE && Config()->m_SvPortalRifleAmmo))
+			if (m_Type == POWERUP_BATTERY)
 			{
 				int ClientID = pChr->GetPlayer()->GetCID();
 				if (m_aLastRespawnMsg[ClientID] + Server()->TickSpeed() * 5 > Server()->Tick())
@@ -346,11 +319,7 @@ void CPickup::Tick()
 				if (m_Type == POWERUP_BATTERY)
 				{
 					pType = pChr->GetPlayer()->Localize("battery");
-					RespawnTimer = m_Subtype != WEAPON_PORTAL_RIFLE;
-				}
-				else if (m_Subtype == WEAPON_PORTAL_RIFLE && Config()->m_SvPortalRifleAmmo)
-				{
-					pType = pChr->GetPlayer()->Localize("portal rifle");
+					RespawnTimer = true;
 				}
 
 				if (!pType[0])
@@ -397,8 +366,6 @@ void CPickup::Snap(int SnappingClient)
 		return;
 
 	CCharacter *pChr = GameServer()->GetPlayerChar(SnappingClient);
-	if (pChr && pChr->m_DrawEditor.OnSnapPreview(this))
-		return;
 
 	if(SnappingClient > -1 && (GameServer()->m_apPlayers[SnappingClient]->GetTeam() == -1
 				|| GameServer()->m_apPlayers[SnappingClient]->IsPaused())

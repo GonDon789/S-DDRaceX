@@ -15,10 +15,5 @@ CMinigame::CMinigame(CGameContext *pGameServer, int Type)
 
 int CMinigame::SpawnIndex(int ClientID) const
 {
-	if (IsType(MINIGAME_BLOCK))
-	{
-		return TILE_MINIGAME_BLOCK;
-	}
-	// safe fallback
 	return ENTITY_SPAWN;
 }

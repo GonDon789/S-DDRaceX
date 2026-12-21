@@ -10,15 +10,12 @@
 #include <game/server/entity.h>
 #include <game/server/eventhandler.h>
 #include <game/server/player.h>
-#include <game/server/misc/character/draweditor.h>
 #include <game/server/misc/character/snake.h>
 
 #include "map/pickup.h"
 #include "misc/stable_projectile.h"
 #include "weapons/lightsaber.h"
-#include "weapons/portalblocker.h"
 #include "interactive/vehicle/helicopter.h"
-#include "interactive/grog.h"
 
 #include "dummy/dummybase.h"
 
@@ -135,7 +132,7 @@ public:
 	bool IncreaseHealth(int Amount);
 	bool IncreaseArmor(int Amount);
 
-	void GiveWeapon(int Weapon, bool Remove = false, int Ammo = -1, bool PortalRifleByAcc = false);
+	void GiveWeapon(int Weapon, bool Remove = false, int Ammo = -1);
 	void GiveNinja();
 	void RemoveNinja();
 
@@ -155,7 +152,6 @@ public:
 	void DropPickup(int Type, int Amount = 1);
 	void DropLoot(int Weapon);
 	void DropBattery(int WeaponID, int Amount, bool OnDeath = false, float Dir = -3);
-	bool DropGrog(float Dir = -3, bool OnDeath = false);
 
 	void SetAvailableWeapon(int PreferedWeapon = WEAPON_GUN);
 	int GetAimDir() { return m_Input.m_TargetX < 0 ? -1 : 1; };
@@ -163,20 +159,13 @@ public:
 	void Jetpack(bool Set = true, int FromID = -1, bool Silent = false);
 	void Rainbow(bool Set = true, int FromID = -1, bool Silent = false);
 	void InfRainbow(bool Set = true, int FromID = -1, bool Silent = false);
-	void Atom(bool Set = true, int FromID = -1, bool Silent = false);
-	void Trail(bool Set = true, int FromID = -1, bool Silent = false);
 	void SpookyGhost(bool Set = true, int FromID = -1, bool Silent = false);
-	void Meteor(bool Set = true, int FromID = -1, bool Infinite = false, bool Silent = false);
 	void Passive(bool Set = true, int FromID = -1, bool Silent = false);
 	void VanillaMode(int FromID = -1, bool Silent = false);
 	void DDraceMode(int FromID = -1, bool Silent = false);
-	void Bloody(bool Set = true, int FromID = -1, bool Silent = false);
-	void StrongBloody(bool Set = true, int FromID = -1, bool Silent = false);
 	void ScrollNinja(bool Set = true, int FromID = -1, bool Silent = false);
-	void HookPower(int Extra, int FromID = -1, bool Silent = false);
 	void EndlessHook(bool Set = true, int FromID = -1, bool Silent = false);
 	void InfiniteJumps(bool Set = true, int FromID = -1, bool Silent = false);
-	void SpreadWeapon(int Type, bool Set = true, int FromID = -1, bool Silent = false);
 	void FreezeHammer(bool Set = true, int FromID = -1, bool Silent = false);
 	void Invisible(bool Set = true, int FromID = -1, bool Silent = false);
 	void Item(int Item, int FromID = -1, bool Silent = false);
@@ -186,28 +175,10 @@ public:
 	void ProjectileHammer(bool Set = true, int FromID = -1, bool Silent = false);
 	void TeeControl(bool Set = true, int ForcedID = -1, int FromID = -1, bool Silent = false);
 	void Snake(bool Set = true, int FromID = -1, bool Silent = false);
-	void Lovely(bool Set = true, int FromID = -1, bool Silent = false);
-	void RotatingBall(bool Set = true, int FromID = -1, bool Silent = false);
-	void EpicCircle(bool Set = true, int FromID = -1, bool Silent = false);
-	void StaffInd(bool Set = true, int FromID = -1, bool Silent = false);
-	void RainbowName(bool Set = true, int FromID = -1, bool Silent = false);
-	void Confetti(bool Set = true, int FromID = -1, bool Silent = false);
-	void Sparkle(bool Set = true, int FromID = -1, bool Silent = false);
 	void SetJumps(int NewJumps, bool Silent = false);
 
 	// vip classic
 	void OnRainbowVIP();
-	void OnBloodyVIP();
-	void OnAtomVIP();
-	void OnTrailVIP();
-	void OnSpreadGunVIP();
-	// vip plus
-	void OnRainbowHookVIP();
-	void OnRotatingBallVIP();
-	void OnEpicCircleVIP();
-	void OnLovelyVIP();
-	void OnRainbowNameVIP();
-	void OnSparkleVIP();
 
 private:
 	// player controlling this character
@@ -306,7 +277,6 @@ private:
 	void DummyTick();
 	void FDDraceInit();
 	void HandleLastIndexTiles();
-	bool GrogTick();
 
 public:
 	CGameTeams* Teams();
@@ -443,21 +413,13 @@ public:
 	//spooky ghost
 	void SetSpookyGhost();
 	void UnsetSpookyGhost();
-	// for ghost and portal blocker
+	// for ghost
 	int m_TabDoubleClickCount;
-	bool m_IsPortalBlocker;
-	int m_PortalBlockerIndSnapID;
 
 	//extras
 	bool m_Rainbow;
-	bool m_Atom;
-	bool m_Trail;
-	int m_Meteors;
-	bool m_Bloody;
-	bool m_StrongBloody;
 	bool m_Invisible;
 	bool m_ScrollNinja;
-	bool m_aSpreadWeapon[NUM_WEAPONS];
 	CEntity* m_pTelekinesisEntity;
 	CLightsaber* m_pLightsaber;
 	int m_AlwaysTeleWeapon;
@@ -477,15 +439,8 @@ public:
 	};
 	int m_MoneyTile;
 	bool m_ProcessedMoneyTile;
-	bool m_ProcessedDurakSeatTile;
-	int64 m_RoomAntiSpamTick;
 	CSnake m_Snake;
 	bool m_InSnake;
-	bool m_Lovely;
-	bool m_RotatingBall;
-	bool m_EpicCircle;
-	bool m_StaffInd;
-	bool m_Confetti;
 
 	bool IsActiveProjectileHammer();
 	int m_AntiPingPreventPredictEventUntil;
@@ -493,31 +448,17 @@ public:
 	void PreventEventPrediction();
 	bool IsPreventEventPredict();
 
-	bool CanCollectPortalRifle();
-	void ResetOnlyFirstPortal();
-	int64 m_LastLinkedPortals;
-	bool m_CollectedPortalRifle;
 	int64 m_LastBatteryDrop;
-	CPortalBlocker *m_pPortalBlocker;
-
 
 	int64 m_VipPlusAntiSpamTick;
 
 	int SendDroppedFlagCooldown(int SnappingClient);
-
-	int m_HookPower;
-	bool m_IsRainbowHooked;
-	int GetPowerHooked();
-	int m_PowerHookedID;
 
 	int m_MaxJumps;
 
 	// weapon money reward
 	bool m_aHadWeapon[NUM_WEAPONS];
 	void WeaponMoneyReward(int Weapon);
-
-	// editor
-	CDrawEditor m_DrawEditor;
 
 	std::vector<int> m_vLastButtonNumbers;
 	int m_LastInOutTeleporter;
@@ -534,12 +475,11 @@ public:
 		{
 			bool NonEmpty()
 			{
-				return m_EndlessHook || m_InfiniteJumps || m_Jumps > m_NoBonusMaxJumps || m_PortalRifle;
+				return m_EndlessHook || m_InfiniteJumps || m_Jumps > m_NoBonusMaxJumps;
 			}
 			bool m_EndlessHook = false;
 			bool m_InfiniteJumps = false;
 			int m_Jumps = 0;
-			bool m_PortalRifle = false;
 			// Config()->m_SvNoBonusMaxJumps
 			int m_NoBonusMaxJumps = 0;
 		} m_SavedBonus;
@@ -557,18 +497,10 @@ public:
 	bool TryMountVehicle();
 	bool CanSwitchSeats();
 
-	int GetCurrentTilePlotID(bool CheckDoor = false);
-	void TeleOutOfPlot(int PlotID);
-
 	// returns bitwise specials on weapons
 	int GetWeaponSpecial(int Type);
 
 	float GetFireDelay(int Weapon);
-
-	//weapon indicator
-	void UpdateWeaponIndicator();
-	bool IsWeaponIndicator();
-	int64 m_LastWeaponIndTick;
 
 	// 128p
 	enum EUntranslatedMap
@@ -590,28 +522,6 @@ public:
 	std::vector< std::pair<int, int> > m_vCheckpoints;
 	void AddCheckpointList(int Port, int Checkpoint);
 	void SetCheckpointList(std::vector< std::pair<int, int> > vCheckpoints);
-
-	// Grog
-	bool AddGrog();
-	int64 m_LastGrogHoldMsg;
-	int m_NumGrogsHolding;
-	CGrog *m_pGrog;
-	//int m_Permille; // Moved to player from character
-	int64 m_FirstPermilleTick;
-	int m_GrogSpirit;
-	int DetermineGrogSpirit();
-	void IncreasePermille(int Permille);
-	int64 GetNextGrogActionTick();
-	int64 m_NextGrogEmote;
-	int64 m_NextGrogDirDelay;
-	int64 m_GrogDirDelayEnd;
-	int64 m_NextGrogBalance;
-	int m_GrogDirection;
-	float m_GrogBalancePosX;
-	enum
-	{
-		GROG_BALANCE_POS_UNSET = -200
-	};
 
 	//others
 	int HasFlag();
@@ -649,13 +559,10 @@ public:
 		bool m_InfiniteJumps = false;
 		bool m_Jetpack = false;
 		int m_Jumps = 2;
-		bool m_aSpawnWeaponActive[3] = { 0, 0, 0 };
 
 	} m_SavedInGame;
 	bool IsInSafeArea();
 	void SetInGame(bool Set);
-
-	bool TryInitializeSpawnWeapons(bool Spawn = false);
 
 	// broadcast and ddrace hud
 	bool ShowAmmoHud();
@@ -673,11 +580,6 @@ public:
 
 	// EntityEx fills up the snap quite fast, so we try to avoid sending it as much as possible
 	bool SendExtendedEntity(CEntity *pEntity);
-
-	// spawnweapons
-	bool m_InitializedSpawnWeapons;
-	bool m_aSpawnWeaponActive[3];
-	int GetSpawnWeaponIndex(int Weapon);
 
 	// cursor
 	CStableProjectile* m_pTeeControlCursor;
@@ -712,7 +614,6 @@ public:
 	// last
 	void SetLastTouchedSwitcher(int Number);
 	int m_LastTouchedSwitcher;
-	int m_LastTouchedPortalBy;
 
 	CNetObj_PlayerInput *Input() { return &m_Input; };
 	CNetObj_PlayerInput *LatestInput() { return &m_LatestInput; };

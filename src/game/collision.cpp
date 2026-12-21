@@ -331,10 +331,6 @@ static int GetMoveRestrictionsRaw(int Direction, int Tile, int Flags, CCollision
 	case TILE_STOPA:
 		return Twoway(CANTMOVE_LEFT|CANTMOVE_RIGHT|CANTMOVE_UP|CANTMOVE_DOWN);
 		// S-DDRaceX
-	case TILE_ROOM:
-		if (!Extra.m_RoomKey)
-			return Twoway(CANTMOVE_LEFT|CANTMOVE_RIGHT|CANTMOVE_UP|CANTMOVE_DOWN)|CANTMOVE_ROOM;
-		break;
 	case TILE_VIP_PLUS_ONLY:
 		if (!Extra.m_VipPlus)
 			return Twoway(CANTMOVE_LEFT|CANTMOVE_RIGHT|CANTMOVE_UP|CANTMOVE_DOWN)|CANTMOVE_VIP_PLUS_ONLY;
@@ -370,8 +366,6 @@ static int GetMoveRestrictions(int Direction, int Tile, int Flags, CCollision::S
 
 	// S-DDRaceX
 	int Extras = 0;
-	if (Tile == TILE_ROOM && !Extra.m_RoomKey)
-		Extras |= CANTMOVE_ROOM;
 	if (Tile == TILE_VIP_PLUS_ONLY && !Extra.m_VipPlus)
 		Extras |= CANTMOVE_VIP_PLUS_ONLY;
 
@@ -617,10 +611,9 @@ int CCollision::IntersectTeleProjLaser(vec2 Pos, const CTeleWeaponInfo &TeleWeap
 	{
 		const int Index = aIndices[i];
 		bool BlockedVip = Index == TILE_VIP_PLUS_ONLY && !TeleWeaponInfo.m_MoveRestrictionExtra.m_VipPlus;
-		bool BlockedRoom = Index == TILE_ROOM && !TeleWeaponInfo.m_MoveRestrictionExtra.m_RoomKey;
 		bool SafeArea = Index == TILE_INGAME_OFF || Index == TILE_INGAME_ON;
 		bool NoBonus = Index == TILE_NO_BONUS_AREA || Index == TILE_NO_BONUS_AREA_LEAVE;
-		bool LayerBlocked = BlockedVip || BlockedRoom || SafeArea || NoBonus ||
+		bool LayerBlocked = BlockedVip || SafeArea || NoBonus ||
 			Index == TILE_DFREEZE || Index == TILE_PORTAL_RIFLE_STOP || Index == TILE_REM_FIRST_PORTAL;
 		if (LayerBlocked)
 			return Index;
@@ -1234,8 +1227,6 @@ bool CCollision::TileExistsNext(int Index)
 	int TileBelow = (Index + m_Width < m_Width * m_Height) ? Index + m_Width : Index;
 	int TileAbove = (Index - m_Width > 0) ? Index - m_Width : Index;
 
-	if (m_pTiles[TileOnTheRight].m_Index == TILE_ROOM || m_pTiles[TileOnTheLeft].m_Index == TILE_ROOM || m_pTiles[TileBelow].m_Index == TILE_ROOM || m_pTiles[TileAbove].m_Index == TILE_ROOM)
-		return true;
 	if (m_pTiles[TileOnTheRight].m_Index == TILE_VIP_PLUS_ONLY || m_pTiles[TileOnTheLeft].m_Index == TILE_VIP_PLUS_ONLY || m_pTiles[TileBelow].m_Index == TILE_VIP_PLUS_ONLY || m_pTiles[TileAbove].m_Index == TILE_VIP_PLUS_ONLY)
 		return true;
 	if ((m_pTiles[TileOnTheRight].m_Index == TILE_STOP && m_pTiles[TileOnTheRight].m_Flags == ROTATION_270) || (m_pTiles[TileOnTheLeft].m_Index == TILE_STOP && m_pTiles[TileOnTheLeft].m_Flags == ROTATION_90))
@@ -1248,8 +1239,6 @@ bool CCollision::TileExistsNext(int Index)
 		return true;
 	if (m_pFront)
 	{
-		if (m_pFront[TileOnTheRight].m_Index == TILE_ROOM || m_pFront[TileOnTheLeft].m_Index == TILE_ROOM || m_pFront[TileBelow].m_Index == TILE_ROOM || m_pFront[TileAbove].m_Index == TILE_ROOM)
-			return true;
 		if (m_pFront[TileOnTheRight].m_Index == TILE_VIP_PLUS_ONLY || m_pFront[TileOnTheLeft].m_Index == TILE_VIP_PLUS_ONLY || m_pFront[TileBelow].m_Index == TILE_VIP_PLUS_ONLY || m_pFront[TileAbove].m_Index == TILE_VIP_PLUS_ONLY)
 			return true;
 		if (m_pFront[TileOnTheRight].m_Index == TILE_STOPA || m_pFront[TileOnTheLeft].m_Index == TILE_STOPA || ((m_pFront[TileOnTheRight].m_Index == TILE_STOPS || m_pFront[TileOnTheLeft].m_Index == TILE_STOPS)))
@@ -1995,42 +1984,6 @@ int CCollision::IntersectLineFlagPickup(vec2 Pos0, vec2 Pos1, vec2* pOutCollisio
 			return CheckPointRes == 1 ? GetCollisionAt(ix, iy) : GetFCollisionAt(ix, iy);
 		}
 
-		Last = Pos;
-	}
-	if (pOutCollision)
-		* pOutCollision = Pos1;
-	if (pOutBeforeCollision)
-		* pOutBeforeCollision = Pos1;
-	return 0;
-}
-
-int CCollision::IntersectLinePortalRifleStop(vec2 Pos0, vec2 Pos1, vec2* pOutCollision, vec2* pOutBeforeCollision)
-{
-	float d = distance(Pos0, Pos1);
-	vec2 Last = Pos0;
-
-	for (float f = 0; f < d; f++)
-	{
-		float a = f / d;
-		vec2 Pos = mix(Pos0, Pos1, a);
-		int Nx = clamp(round_to_int(Pos.x) / 32, 0, m_Width - 1);
-		int Ny = clamp(round_to_int(Pos.y) / 32, 0, m_Height - 1);
-		int Index = GetIndex(Nx, Ny);
-		int FIndex = GetFIndex(Nx, Ny);
-		bool GameLayerBlocked = Index == TILE_SOLID || Index == TILE_NOHOOK || Index == TILE_PORTAL_RIFLE_STOP || Index == TILE_DFREEZE || Index == TILE_VIP_PLUS_ONLY;
-		bool FrontLayerBlocked = FIndex == TILE_PORTAL_RIFLE_STOP || FIndex == TILE_DFREEZE || FIndex == TILE_VIP_PLUS_ONLY || FIndex == TILE_SOLID || FIndex == TILE_NOHOOK;
-		if (GameLayerBlocked || FrontLayerBlocked)
-		{
-			if (pOutCollision)
-				* pOutCollision = Pos;
-			if (pOutBeforeCollision)
-				* pOutBeforeCollision = Last;
-			if (FrontLayerBlocked)
-				return FIndex;
-			if (GameLayerBlocked)
-				return Index;
-			return 0;
-		}
 		Last = Pos;
 	}
 	if (pOutCollision)

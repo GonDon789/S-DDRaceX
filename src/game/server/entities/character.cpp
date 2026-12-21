@@ -14,7 +14,6 @@
 #include "weapons/custom_projectile.h"
 #include "weapons/laser.h"
 #include "weapons/lightninglaser.h"
-#include "weapons/portal.h"
 #include "weapons/projectile.h"
 #include "weapons/missile.h"
 
@@ -22,17 +21,9 @@
 #include "interactive/pickup_drop.h"
 #include "interactive/money.h"
 
-#include "effects/meteor.h"
-#include "effects/atom.h"
-#include "effects/trail.h"
-#include "effects/lovely.h"
-#include "effects/rotating_ball.h"
-#include "effects/epic_circle.h"
-#include "effects/staff_ind.h"
 #include "effects/flyingpoint.h"
 
 #include "dummy/house.h"
-#include "dummy/v3_blocker.h"
 
 #include <game/server/gamemodes/DDRace.h>
 #include <game/server/score.h>
@@ -89,7 +80,6 @@ CCharacter::~CCharacter()
 	if (m_pDummyHandle)
 		delete m_pDummyHandle;
 	Server()->SnapFreeID(m_ViewCursorSnapID);
-	Server()->SnapFreeID(m_PortalBlockerIndSnapID);
 	for (int i = 0; i < EUntranslatedMap::NUM_IDS; i++)
 		Server()->SnapFreeID(m_aUntranslatedID[i]);
 	Server()->SnapFreeID(m_PassiveSnapID);
@@ -137,8 +127,7 @@ bool CCharacter::Spawn(CPlayer *pPlayer, vec2 Pos)
 			m_pPlayer->UpdateDoubleXpLifes();
 		}
 		
-		if (Config()->m_SvSpawnAsZombie &&
-			m_pPlayer->GetDummyMode() != DUMMYMODE_TAVERN_DUMMY)
+		if (Config()->m_SvSpawnAsZombie)
 		{
 			SetZombieHuman(true, -1, true);
 		}
@@ -230,12 +219,6 @@ bool CCharacter::IsGrounded(bool CheckDoor, bool SetDrawTilePred)
 	float PosY = m_Pos.y + GetProximityRadius() / 2 + 5;
 	if (GameServer()->Collision()->CheckPoint(PosX1, PosY) || GameServer()->Collision()->CheckPoint(PosX2, PosY))
 	{
-		if (SetDrawTilePred)
-		{
-			if (GameServer()->m_Plots.HasDrawTile(GameServer()->Collision()->GetPureMapIndex(vec2(PosX1, PosY))) ||
-				GameServer()->m_Plots.HasDrawTile(GameServer()->Collision()->GetPureMapIndex(vec2(PosX2, PosY))))
-				m_MoveRestrictions |= CANTMOVE_DOWN_SOLID_DRAWTILE;
-		}
 		return true;
 	}
 
@@ -415,7 +398,7 @@ void CCharacter::DoWeaponSwitch()
 {
 	// make sure we can switch
 	if (m_ReloadTimer != 0 || m_QueuedWeapon == -1 || (m_QueuedWeapon != -2 && !m_aWeapons[m_QueuedWeapon].m_Got) || (m_aWeapons[WEAPON_NINJA].m_Got && !m_ScrollNinja)
-		|| m_DrawEditor.Selecting() || ((m_NumGrogsHolding || m_pVehicle) && !m_DrawEditor.Active()) || m_BirthdayGiftEndTick)
+		|| m_pVehicle || m_BirthdayGiftEndTick)
 		return;
 
 	if (m_QueuedWeapon == -2)
@@ -463,16 +446,6 @@ void CCharacter::HandleWeaponSwitch()
 			if(m_aWeapons[WantedWeapon].m_Got)
 				Prev--;
 		}
-	}
-
-	// S-DDRaceX
-	// client keep sending the direct weapon input, and for the draweditor this is bad because weaponswitch means you exit the editor, means it automatically switches
-	// back to the wanted weapon after you entered the editor, so we only allow setting the directly wanted weapon when its not the same as the last request
-	if (m_LatestInput.m_WantedWeapon)
-	{
-		if (m_DrawEditor.Active() && m_Input.m_WantedWeapon == m_LastWantedWeapon)
-			m_LatestInput.m_WantedWeapon = 0; // pretend we dont have a direct weapon selection
-		m_LastWantedWeapon = m_Input.m_WantedWeapon;
 	}
 
 	// Direct Weapon selection
@@ -554,13 +527,6 @@ void CCharacter::FireWeapon()
 	if(!WillFire)
 		return;
 
-	if (m_DrawEditor.Active())
-	{
-		if(ClickedFire)
-			m_DrawEditor.OnPlayerFire();
-		return;
-	}
-
 	if (m_FreezeTime)
 	{
 		if (m_PainSoundTimer <= 0)
@@ -598,7 +564,7 @@ void CCharacter::FireWeapon()
 		m_LastTaserUse = Server()->Tick();
 	}
 
-	int NumShots = !m_aSpreadWeapon[GetActiveWeapon()] ? 1 : clamp(round_to_int(Tuning()->m_NumSpreadShots), 2, 9);
+	int NumShots = 1;
 
 	float Spread[] = { 0, -0.1f, 0.1f, -0.2f, 0.2f, -0.3f, 0.3f, -0.4f, 0.4f };
 	if (NumShots % 2 == 0)
@@ -630,25 +596,6 @@ void CCharacter::FireWeapon()
 		{
 			case WEAPON_HAMMER:
 			{
-				if (m_NumGrogsHolding)
-				{
-					if (m_pGrog)
-					{
-						m_pGrog->OnSip();
-					}
-					break;
-				}
-				else if (m_IsPortalBlocker)
-				{
-					// Only process portal blocker when scoreboard is closed, as it is used for toggling so we dont place accidentally
-					if (!(m_pPlayer->m_PlayerFlags&PLAYERFLAG_SCOREBOARD) && (!pAccount->m_PortalBlocker || !m_pPortalBlocker || !m_pPortalBlocker->OnPlace()))
-					{
-						GameServer()->CreateSound(m_Pos, SOUND_WEAPON_NOAMMO, TeamMask());
-						return;
-					}
-					break;
-				}
-
 				if (Sound)
 					GameServer()->CreateSound(m_Pos, SOUND_HAMMER_FIRE, TeamMask());
 
@@ -658,8 +605,7 @@ void CCharacter::FireWeapon()
 					break;
 				}
 
-				int OwnPlotID = GameServer()->m_Plots.GetPlotID(m_pPlayer->GetAccID());
-				if (OwnPlotID >= PLOT_START || m_DoorHammer)
+				if (m_DoorHammer)
 				{
 					// 4 x 3 = 12 (reachable tiles x (game layer, front layer, switch layer))
 					CDoor *apDoors[12];
@@ -668,27 +614,16 @@ void CCharacter::FireWeapon()
 					{
 						CDoor *pDoor = apDoors[i];
 
-						// number 0 can't be opened and also functions as plot walls that can't be opened
-						// plotid -1: map objects
-						// plotid > 0: plot doors
-						bool IsPlotDrawDoor = GameServer()->Collision()->IsPlotDrawDoor(pDoor->m_Number);
-						bool CanHammerPlotDoor = pDoor->m_PlotID == OwnPlotID && GameServer()->Collision()->IsPlotDoor(pDoor->m_Number);
-						if (pDoor->m_Number == 0 || (!m_DoorHammer && (pDoor->m_PlotID == -1 || IsPlotDrawDoor || !CanHammerPlotDoor)))
+						// number 0 can't be opened
+						if (pDoor->m_Number == 0)
 							continue;
 
 						if (Team() != TEAM_SUPER && GameServer()->Collision()->m_pSwitchers)
 						{
 							bool Status = GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Status[Team()];
-							if (pDoor->m_PlotID > 0 && !IsPlotDrawDoor)
-							{
-								GameServer()->m_Plots.SetPlotDoorStatus(pDoor->m_PlotID, !Status);
-							}
-							else
-							{
-								GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Status[Team()] = !Status;
-								GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_EndTick[Team()] = 0;
-								GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Type[Team()] = Status ? TILE_SWITCHCLOSE : TILE_SWITCHOPEN;
-							}
+							GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Status[Team()] = !Status;
+							GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_EndTick[Team()] = 0;
+							GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Type[Team()] = Status ? TILE_SWITCHCLOSE : TILE_SWITCHOPEN;
 						}
 					}
 				}
@@ -705,7 +640,7 @@ void CCharacter::FireWeapon()
 				int64 Types = (1ULL<<CGameWorld::ENTTYPE_CHARACTER);
 				if (Config()->m_SvInteractiveDrops)
 				{
-					Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER) | (1ULL<<CGameWorld::ENTTYPE_GROG);
+					Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
 				}
 				bool IsProjectileHammer = IsActiveProjectileHammer();
 				if (IsProjectileHammer)
@@ -1018,7 +953,7 @@ void CCharacter::FireWeapon()
 					int Flags = CGameWorld::EFindEntFlag::IN_HELICOPTER;
 					if (!m_Passive)
 						Flags |= CGameWorld::EFindEntFlag::PASSIVE;
-					CEntity *pEntity = GameWorld()->ClosestEntityTypes(GetCursorPos(), 20.f * maximum(1.f, m_pPlayer->GetZoomLevel()), Types, this, m_pPlayer->GetCID(), Flags);
+					CEntity *pEntity = GameWorld()->ClosestEntityTypes(GetCursorPos(), 20.f * maximum(1.f, m_pPlayer->m_ShowDistance.x / 1200.0f), Types, this, m_pPlayer->GetCID(), Flags);
 
 					CCharacter *pChr = 0;
 					CFlag *pFlag = 0;
@@ -1087,90 +1022,6 @@ void CCharacter::FireWeapon()
 				{
 					m_pLightsaber->Retract();
 				}
-			} break;
-
-			case WEAPON_PORTAL_RIFLE:
-			{
-				vec2 PortalPos = GetCursorPos();
-				bool Found = true;
-				if (GameServer()->Collision()->TestBox(PortalPos, vec2(CCharacterCore::PHYS_SIZE, CCharacterCore::PHYS_SIZE)))
-					Found = GetNearestAirPos(PortalPos, m_Pos, &PortalPos);
-
-				bool PlotDoorOnly = GetCurrentTilePlotID() < PLOT_START && GameServer()->m_Plots.GetTilePlotID(PortalPos) < PLOT_START && Config()->m_SvPortalThroughDoor;
-				bool BatteryRequired = Config()->m_SvPortalRifleAmmo && !pAccount->m_PortalRifle;
-
-				int Flags = CGameWorld::EFindEntFlag::WALL | CGameWorld::EFindEntFlag::IN_HELICOPTER;
-				if (!Found
-					|| (BatteryRequired && !pAccount->m_PortalBattery)
-					|| distance(PortalPos, m_Pos) > Config()->m_SvPortalMaxDistance
-					|| (m_pPlayer->m_pPortal[PORTAL_FIRST] && m_pPlayer->m_pPortal[PORTAL_SECOND])
-					|| (m_LastLinkedPortals + Server()->TickSpeed() * Config()->m_SvPortalRifleDelay > Server()->Tick())
-					|| GameLayerClipped(PortalPos)
-					|| GameServer()->Collision()->IntersectLinePortalRifleStop(m_Pos, PortalPos, 0, 0)
-					|| GameServer()->Collision()->IntersectedLineDoor(m_Pos, PortalPos, Team(), PlotDoorOnly)
-					|| GameWorld()->ClosestCharacter(PortalPos, Config()->m_SvPortalRadius, 0, m_pPlayer->GetCID(), -1, Flags) // dont allow to place portals too close to other tees
-					)
-				{
-					GameServer()->CreateSound(m_Pos, SOUND_WEAPON_NOAMMO, TeamMask());
-					return;
-				}
-
-				vec2 IntersectedPos = vec2(-1, -1);
-				if (m_pPlayer->m_pPortal[PORTAL_FIRST] && GameWorld()->IntersectLinePortalBlocker(m_pPlayer->m_pPortal[PORTAL_FIRST]->GetPos(), PortalPos))
-					IntersectedPos = m_pPlayer->m_pPortal[PORTAL_FIRST]->GetPos();
-				else if (GameWorld()->IntersectLinePortalBlocker(m_Pos, PortalPos))
-					IntersectedPos = m_Pos;
-
-				if (IntersectedPos != vec2(-1, -1))
-				{
-					new CFlyingPoint(GameWorld(), IntersectedPos, -1, m_pPlayer->GetCID(), vec2((float)random_int(0, 400)/100.f, (float)random_int(0, 400)/100.f), PortalPos, true);
-					GameServer()->CreateSound(m_Pos, SOUND_WEAPON_NOAMMO, TeamMask());
-					return;
-				}
-
-				for (int i = 0; i < NUM_PORTALS; i++)
-				{
-					if (!m_pPlayer->m_pPortal[i])
-					{
-						int PlotDoorNumber = GameServer()->Collision()->GetPlotBySwitch(GameServer()->Collision()->IntersectedLineDoor(m_Pos, PortalPos, Team(), true, false));
-						if (i == PORTAL_SECOND)
-						{
-							if (PlotDoorNumber < PLOT_START)
-							{
-								int OtherThroughPlotDoor = m_pPlayer->m_pPortal[PORTAL_FIRST]->GetThroughPlotDoor();
-								if (OtherThroughPlotDoor >= PLOT_START)
-									PlotDoorNumber = OtherThroughPlotDoor;
-							}
-						}
-
-						bool IsPortalInNoBonusArea = m_NoBonusContext.m_InArea;
-						int NoBonusTile = GameServer()->Collision()->IntersectLineNoBonus(m_Pos, PortalPos, 0, 0, !m_NoBonusContext.m_InArea);
-						if (NoBonusTile != 0)
-							IsPortalInNoBonusArea = NoBonusTile == TILE_NO_BONUS_AREA; // else TILE_NO_BONUS_AREA_LEAVE
-
-						bool IsPortalInSafeArea = IsInSafeArea();
-						int SafeAreaTile = GameServer()->Collision()->IntersectLineSafeArea(m_Pos, PortalPos, 0, 0, !IsInSafeArea());
-						if (SafeAreaTile != 0)
-							IsPortalInSafeArea = SafeAreaTile == TILE_INGAME_OFF; // else TILE_INGAME_ON
-
-						m_pPlayer->m_pPortal[i] = new CPortal(GameWorld(), PortalPos, m_pPlayer->GetCID(), PlotDoorNumber, IsPortalInNoBonusArea, IsPortalInSafeArea);
-						if (i == PORTAL_SECOND)
-						{
-							m_pPlayer->m_pPortal[PORTAL_FIRST]->SetLinkedPortal(m_pPlayer->m_pPortal[PORTAL_SECOND]);
-							m_pPlayer->m_pPortal[PORTAL_SECOND]->SetLinkedPortal(m_pPlayer->m_pPortal[PORTAL_FIRST]);
-							m_LastLinkedPortals = Server()->Tick();
-
-							if (BatteryRequired && m_pPlayer->GetAccID() >= ACC_START)
-							{
-								pAccount->m_PortalBattery--;
-								UpdateWeaponIndicator();
-							}
-
-						}
-						break;
-					}
-				}
-
 			} break;
 
 			case WEAPON_PROJECTILE_RIFLE:
@@ -1285,17 +1136,11 @@ void CCharacter::FireWeapon()
 	if(m_aWeapons[GetActiveWeapon()].m_Ammo > 0) // -1 == unlimited
 	{
 		m_aWeapons[GetActiveWeapon()].m_Ammo--;
-
-		int W = GetSpawnWeaponIndex(GetActiveWeapon());
-		if (W != -1 && m_aSpawnWeaponActive[W] && m_aWeapons[GetActiveWeapon()].m_Ammo == 0)
-			GiveWeapon(GetActiveWeapon(), true);
 	}
 
-	// Do this here and not in the switch case so that spread taser will only take 1 battery either. Portal can't be spread, so it can be handled there
 	if (GetActiveWeapon() == WEAPON_TASER && m_pPlayer->GetAccID() >= ACC_START && pAccount->m_TaserBattery > 0)
 	{
 		pAccount->m_TaserBattery--;
-		UpdateWeaponIndicator();
 	}
 
 	bool IsTypeGun = GameServer()->GetWeaponType(GetActiveWeapon()) == WEAPON_GUN;
@@ -1311,15 +1156,6 @@ void CCharacter::FireWeapon()
 					UnsetSpookyGhost();
 				else if (pAccount->m_SpookyGhost || m_pPlayer->m_HasSpookyGhost)
 					SetSpookyGhost();
-			}
-			else if (GetActiveWeapon() == WEAPON_HAMMER)
-			{
-				m_IsPortalBlocker = m_IsPortalBlocker ? false : pAccount->m_PortalBlocker;
-				UpdateWeaponIndicator();
-
-				// Create portal blocker preview
-				if (m_IsPortalBlocker && !m_pPortalBlocker)
-					m_pPortalBlocker = new CPortalBlocker(GameWorld(), m_Pos, m_pPlayer->GetCID());
 			}
 
 			m_TabDoubleClickCount = 0;
@@ -1385,21 +1221,8 @@ void CCharacter::HandleWeapons()
 	return;
 }
 
-void CCharacter::GiveWeapon(int Weapon, bool Remove, int Ammo, bool PortalRifleByAcc)
+void CCharacter::GiveWeapon(int Weapon, bool Remove, int Ammo)
 {
-	if (m_InitializedSpawnWeapons)
-	{
-		int W = GetSpawnWeaponIndex(Weapon);
-		if (W != -1)
-			m_aSpawnWeaponActive[W] = false;
-	}
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-
-	if (Weapon == WEAPON_LASER && !Remove && !m_aWeapons[WEAPON_PORTAL_RIFLE].m_Got && !m_pPlayer->IsMinigame() && pAccount->m_PortalRifle)
-		if (CanCollectPortalRifle())
-			GiveWeapon(WEAPON_PORTAL_RIFLE, false, -1, true);
-
 	if (m_pPlayer->m_SpookyGhost && GameServer()->GetWeaponType(Weapon) != WEAPON_GUN)
 		return;
 
@@ -1411,9 +1234,6 @@ void CCharacter::GiveWeapon(int Weapon, bool Remove, int Ammo, bool PortalRifleB
 		m_aWeaponsBackupGot[Weapon][BACKUP_SPOOKY_GHOST] = !Remove;
 		m_aWeaponsBackup[Weapon][BACKUP_SPOOKY_GHOST] = Ammo;
 	}
-
-	if (Weapon == WEAPON_PORTAL_RIFLE && !PortalRifleByAcc)
-		m_CollectedPortalRifle = !Remove;
 
 	if (Weapon == WEAPON_NINJA)
 	{
@@ -1430,16 +1250,10 @@ void CCharacter::GiveWeapon(int Weapon, bool Remove, int Ammo, bool PortalRifleB
 	{
 		if (GetActiveWeapon() == Weapon)
 		{
-			// dont instantly switch weapon when we shot last shot of spawnweapons
 			if (m_ReloadTimer != 0)
 				m_QueuedWeapon = -2;
 			else
 				SetWeapon(WEAPON_GUN);
-		}
-
-		if (Weapon == WEAPON_DRAW_EDITOR)
-		{
-			m_aWeaponsBackupGot[Weapon][BACKUP_INGAME] = !Remove;
 		}
 	}
 	else
@@ -1504,16 +1318,6 @@ void CCharacter::OnPredictedInput(CNetObj_PlayerInput *pNewInput)
 	{
 		ResetInput |= 2;
 	}
-	else if (GameServer()->Durak()->OnInput(this, pNewInput))
-	{
-		ResetInput |= 1;
-		ResetInput |= 4;
-	}
-	else if (m_DrawEditor.Active())
-	{
-		m_DrawEditor.OnInput(pNewInput);
-		ResetInput |= 1;
-	}
 	else if (m_Snake.Active())
 	{
 		m_Snake.OnInput(pNewInput);
@@ -1523,14 +1327,6 @@ void CCharacter::OnPredictedInput(CNetObj_PlayerInput *pNewInput)
 	{
 		m_pVehicle->OnInput(pNewInput, this);
 		ResetInput |= 1;
-	}
-	else if (m_GrogBalancePosX != GROG_BALANCE_POS_UNSET)
-	{
-		pNewInput->m_Direction = m_GrogDirection;
-	}
-	else if (m_GrogDirDelayEnd && m_GrogDirDelayEnd >= Server()->Tick())
-	{
-		pNewInput->m_Direction = m_SavedInput.m_Direction;
 	}
 
 	if (ResetInput)
@@ -1628,9 +1424,6 @@ void CCharacter::Tick()
 
 	DummyTick();
 	FDDraceTick();
-	// process grog and permille, return if player got killed due to excessive drinking
-	if (GrogTick())
-		return;
 	HandleLastIndexTiles();
 
 	DDraceTick();
@@ -1837,7 +1630,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	if (OnArenaDie)
 		GameServer()->Arenas()->OnCharacterDie(this);
 
-	m_DrawEditor.OnPlayerDeath();
 	m_Snake.OnPlayerDeath();
 
 	// drop armor, hearts and weapons
@@ -1856,8 +1648,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 		if (GameServer()->Collision()->m_pSwitchers[m_LastTouchedSwitcher].m_ClientID[Team()] == m_Core.m_Killer.m_ClientID)
 			CountKill = false;
 	}
-	if (m_LastTouchedPortalBy == m_Core.m_Killer.m_ClientID)
-		CountKill = false;
 	if (GameServer()->m_Accounts.SameIP(m_pPlayer->GetCID(), m_Core.m_Killer.m_ClientID))
 		CountKill = false;
 
@@ -1889,7 +1679,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	if (pKiller)
 	{
 		// killing spree
-		bool IsBlock = !pKiller->IsMinigame() || pKiller->m_Minigame == MINIGAME_BLOCK;
+		bool IsBlock = !pKiller->IsMinigame();
 		CCharacter* pKillerChar = pKiller->GetCharacter();
 		if (CountKill && pKillerChar && (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking))
 		{
@@ -1900,7 +1690,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s is on a killing spree with %d blocks"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
 				else
 					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s is on a killing spree with %d kills"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
-				GameServer()->CreateFinishConfetti(pKillerChar->GetPos(), pKillerChar->TeamMask());
 			}
 		}
 
@@ -1919,7 +1708,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 			pKiller->GiveXP(250, "for ending a killing spree");
 			if (pKillerChar)
 			{
-				GameServer()->CreateFinishConfetti(pKillerChar->GetPos(), pKillerChar->TeamMask());
 			}
 		}
 
@@ -1931,40 +1719,18 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 			if (pKillerChar && pKillerChar->m_KillStreak > pKillerAccount->m_KillingSpreeRecord)
 				pKillerAccount->m_KillingSpreeRecord = pKillerChar->m_KillStreak;
 
-			if (pKiller->m_Minigame == MINIGAME_SURVIVAL && GameServer()->Survival()->IsPlaying(Killer))
-			{
-				pKillerAccount->m_SurvivalKills++;
-			}
-			else if (pKiller->m_Minigame == MINIGAME_INSTAGIB_BOOMFNG || pKiller->m_Minigame == MINIGAME_INSTAGIB_FNG)
-			{
-				pKillerAccount->m_InstagibKills++;
-			}
-			else
-			{
-				pKillerAccount->m_Kills++;
+			pKillerAccount->m_Kills++;
 
-				if (Server()->Tick() >= m_SpawnTick + Server()->TickSpeed() * Config()->m_SvBlockPointsDelay)
-					if (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking)
-						pKiller->GiveBlockPoints(1, m_pPlayer->GetCID());
-			}
+			if (Server()->Tick() >= m_SpawnTick + Server()->TickSpeed() * Config()->m_SvBlockPointsDelay)
+				if (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking)
+					pKiller->GiveBlockPoints(1, m_pPlayer->GetCID());
 		}
 
 		if (m_pPlayer->GetAccID() >= ACC_START)
 		{
 			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
 
-			if (m_pPlayer->m_Minigame == MINIGAME_SURVIVAL && GameServer()->Survival()->IsPlaying(m_pPlayer->GetCID()))
-			{
-				pAccount->m_SurvivalDeaths++;
-			}
-			else if (m_pPlayer->m_Minigame == MINIGAME_INSTAGIB_BOOMFNG || m_pPlayer->m_Minigame == MINIGAME_INSTAGIB_FNG)
-			{
-				pAccount->m_InstagibDeaths++;
-			}
-			else
-			{
-				pAccount->m_Deaths++;
-			}
+			pAccount->m_Deaths++;
 		}
 	}
 
@@ -2001,8 +1767,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 				Server()->SendPackMsg(&Msg, MSGFLAG_VITAL, i);
 	}
 
-	GameServer()->Survival()->OnCharacterDie(this, Killer);
-	
 	if (!m_IsZombie)
 	{
 		int FirstAttachedId = -1;
@@ -2159,11 +1923,8 @@ bool CCharacter::TakeDamage(vec2 Force, vec2 Source, int Dmg, int From, int Weap
 		SetEmote(EMOTE_PAIN, Server()->Tick() + 500 * Server()->TickSpeed() / 1000);
 	}
 
-	if (!GameServer()->Durak()->ActivelyPlaying(m_pPlayer->GetCID()))
-	{
-		vec2 Temp = m_Core.m_Vel + Force;
-		m_Core.m_Vel = ClampVel(m_MoveRestrictions, Temp);
-	}
+	vec2 Temp = m_Core.m_Vel + Force;
+	m_Core.m_Vel = ClampVel(m_MoveRestrictions, Temp);
 
 	return true;
 }
@@ -2229,13 +1990,8 @@ void CCharacter::Snap(int SnappingClient)
 	if (!CanSnapCharacter(SnappingClient))
 		return;
 
-	bool RainbowNameAffected = SnappingClient == m_pPlayer->GetCID() && GameServer()->m_RainbowName.IsAffected(SnappingClient);
-	if(!IsSnappingCharacterInView(SnappingClient) && !RainbowNameAffected && SendDroppedFlagCooldown(SnappingClient) == -1)
+	if(!IsSnappingCharacterInView(SnappingClient) && SendDroppedFlagCooldown(SnappingClient) == -1)
 		return;
-
-	// S-DDRaceX
-	if (SnappingClient == m_pPlayer->GetCID())
-		m_DrawEditor.Snap();
 
 	// invisibility
 	if (m_Invisible && SnappingClient != m_pPlayer->GetCID() && SnappingClient != -1)
@@ -2253,13 +2009,7 @@ void CCharacter::Snap(int SnappingClient)
 		GameServer()->SnapLaserObject(Context, m_ViewCursorSnapID, CursorPos, m_Pos, Server()->Tick() - 5, m_pPlayer->GetCID(), LASERTYPE_RIFLE, -1, -1, LASERFLAG_NO_PREDICT);
 	}
 
-	if (m_IsPortalBlocker)
-	{
-		vec2 IndPos = vec2(m_Pos.x, m_Pos.y - 80.f);
-		GameServer()->SnapLaserObject(Context, m_PortalBlockerIndSnapID, IndPos, IndPos, Server()->Tick(), m_pPlayer->GetCID(), LASERTYPE_SHOTGUN, -1, -1, LASERFLAG_NO_PREDICT);
-	}
-
-	if (m_Passive && !GameServer()->Durak()->InDurakGame(m_pPlayer->GetCID()))
+	if (m_Passive)
 	{
 		vec2 IndPos = vec2(m_Pos.x, m_Pos.y - 50.f);
 		GameServer()->SnapPickupObject(Context, m_PassiveSnapID, IndPos, POWERUP_ARMOR, 0, -1, PICKUPFLAG_NO_PREDICT);
@@ -2289,34 +2039,10 @@ void CCharacter::SnapDDNetCharacter(int SnappingClient, int ID)
 	if(!pDDNetCharacter)
 		return;
 
-	// Send ddnet info of the guy we are spectating, because rainbowname is hacky and sets spectatorid to ourselve if rainbowname is close to us
-	{
-		bool RainbowNameAffected = SnappingClient == m_pPlayer->GetCID() && GameServer()->m_RainbowName.IsAffected(SnappingClient);
-		CCharacter *pSpectating = GameServer()->GetPlayerChar(m_pPlayer->GetSpectatorID());
-		int Flags, Jumps, JumpedTotal, NinjaActivationTick;
-		if (RainbowNameAffected && pSpectating)
-		{
-			Flags = pSpectating->GetDDNetCharacterFlags(SnappingClient);
-			Jumps = pSpectating->m_Core.m_Jumps;
-			JumpedTotal = pSpectating->m_Core.m_JumpedTotal;
-			NinjaActivationTick = pSpectating->GetDDNetCharacterNinjaActivationTick();
-
-			// Add one jump when we're grounded and he isn't, remove one jump when we're not grounded but he is
-			JumpedTotal += (int)m_IsGrounded - (int)pSpectating->m_IsGrounded;
-		}
-		else
-		{
-			Flags = GetDDNetCharacterFlags(SnappingClient);
-			Jumps = m_Core.m_Jumps;
-			JumpedTotal = m_Core.m_JumpedTotal;
-			NinjaActivationTick = GetDDNetCharacterNinjaActivationTick();
-		}
-
-		pDDNetCharacter->m_Flags = Flags;
-		pDDNetCharacter->m_Jumps = Jumps;
-		pDDNetCharacter->m_JumpedTotal = JumpedTotal;
-		pDDNetCharacter->m_NinjaActivationTick = NinjaActivationTick;
-	}
+	pDDNetCharacter->m_Flags = GetDDNetCharacterFlags(SnappingClient);
+	pDDNetCharacter->m_Jumps = m_Core.m_Jumps;
+	pDDNetCharacter->m_JumpedTotal = m_Core.m_JumpedTotal;
+	pDDNetCharacter->m_NinjaActivationTick = GetDDNetCharacterNinjaActivationTick();
 
 	CPlayer *pSnap = SnappingClient >= 0 ? GameServer()->m_apPlayers[SnappingClient] : 0;
 	pDDNetCharacter->m_StrongWeakID = pSnap ? (Config()->m_SvWeakHook ? pSnap->m_aStrongWeakID[ID] : SnappingClient == m_pPlayer->GetCID() ? 1 : 0) : m_StrongWeakID;
@@ -2331,7 +2057,7 @@ void CCharacter::SnapDDNetCharacter(int SnappingClient, int ID)
 
 int CCharacter::GetDDNetCharacterNinjaActivationTick()
 {
-	bool NinjaBarFull = m_DrawEditor.Active() || (GetActiveWeapon() == WEAPON_NINJA && m_ScrollNinja) || GetActiveWeapon() == WEAPON_TELEKINESIS;
+	bool NinjaBarFull = (GetActiveWeapon() == WEAPON_NINJA && m_ScrollNinja) || GetActiveWeapon() == WEAPON_TELEKINESIS;
 	return NinjaBarFull ? Server()->Tick() : m_Ninja.m_ActivationTick;
 }
 
@@ -2404,9 +2130,6 @@ int CCharacter::GetDDNetCharacterFlags(int SnappingClient)
 		Flags |= CHARACTERFLAG_LOCK_MODE;
 	//if(Teams()->TeamLocked(Team()))
 	//	Flags |= CHARACTERFLAG_TEAM0_MODE;
-	if(m_pPlayer->m_Sparkle)
-		Flags |= CHARACTERFLAG_INVINCIBLE;
-
 	return Flags;
 }
 
@@ -2450,14 +2173,7 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 			pCharacter->m_HookTick = 0;
 	}
 
-	if (m_pPlayer->GetDummyMode() == DUMMYMODE_TAVERN_DUMMY)
-	{
-		pCharacter->m_Emote = EMOTE_HAPPY;
-	}
-	else
-	{
-		pCharacter->m_Emote = m_pPlayer->m_SpookyGhost ? EMOTE_SURPRISE : m_EmoteType;
-	}
+	pCharacter->m_Emote = m_pPlayer->m_SpookyGhost ? EMOTE_SURPRISE : m_EmoteType;
 
 	pCharacter->m_AmmoCount = 0;
 	pCharacter->m_Health = 0;
@@ -2470,14 +2186,13 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 	if (!Server()->GetHighBandwidth(SnappingClient))
 		Events |= m_TriggeredEvents[Prev];
 
-	bool RainbowNameAffected = SnappingClient == m_pPlayer->GetCID() && GameServer()->m_RainbowName.IsAffected(SnappingClient);
 	// jump is used for flying up, annoying air jump effect otherwise
 	bool Local = SnappingClient == m_pPlayer->GetCID();
 
 	CCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClient);
 	bool HelicopterPrediction = m_pVehicle && pSnapChar && pSnapChar->m_pVehicle == m_pVehicle && m_pVehicle->GetDriver() == pSnapChar;
 
-	if (HelicopterPrediction || (Local && (m_pVehicle || m_Snake.Active() || RainbowNameAffected)))
+	if (HelicopterPrediction || (Local && (m_pVehicle || m_Snake.Active())))
 	{
 		if (Local)
 		{
@@ -2492,54 +2207,18 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 			pCharacter->m_VelY = round_to_int(Vel.y * 256.0f);
 		}
 	}
-	else if (SnappingClient >= 0 && GameServer()->m_apPlayers[SnappingClient]->SilentFarmActive())
-	{
-		Events &= ~COREEVENTFLAG_GROUND_JUMP;
-		Events &= ~COREEVENTFLAG_AIR_JUMP;
-		Events &= ~COREEVENTFLAG_HOOK_ATTACH_GROUND;
-		Events &= ~COREEVENTFLAG_HOOK_HIT_NOHOOK;
-		Events &= ~COREEVENTFLAG_HOOK_ATTACH_PLAYER;
-
-		// 0.6 clients detect air jumps manually, so we pretend to never do an airjump :D
-		if (Server()->IsSevendown(SnappingClient))
-			pCharacter->m_Jumped &= ~2;
-
-		// skidding, from game/client/components/players.cpp
-		if (SnappingClient != m_pPlayer->GetCID() && m_IsGrounded && ((pCharacter->m_Direction == -1 && (pCharacter->m_VelX/256.f) > 0.f) || (pCharacter->m_Direction == 1 && (pCharacter->m_VelX/256.f) < 0.f)))
-		{
-			pCharacter->m_Direction = 0;
-			pCharacter->m_VelX = 0;
-		}
-	}
 	pCharacter->m_TriggeredEvents = Events;
 
-	if (RainbowNameAffected)
-	{
-		CCharacter *pSpectating = GameServer()->GetPlayerChar(m_pPlayer->GetSpectatorID());
-		if (pSpectating)
-		{
-			pCharacter->m_Weapon = GameServer()->GetWeaponType(pSpectating->m_ActiveWeapon);
-		}
-	}
-	else
-	{
-		pCharacter->m_Weapon = GameServer()->GetWeaponType(m_ActiveWeapon);
-	}
+	pCharacter->m_Weapon = GameServer()->GetWeaponType(m_ActiveWeapon);
 
 	if (pCharacter->m_Weapon == -1 && GameServer()->GetClientDDNetVersion(SnappingClient) < VERSION_DDNET_TEE_NO_WEAPON)
 	{
-		pCharacter->m_Weapon = m_NumGrogsHolding ? WEAPON_HAMMER : WEAPON_GUN;
+		pCharacter->m_Weapon = WEAPON_GUN;
 	}
 
 	if (Local && m_pPlayer->AntiPing() && pCharacter->m_Weapon == WEAPON_HAMMER && m_AntiPingHideHammerTicks)
 	{
 		pCharacter->m_Weapon = -1; // or WEAPON_GUN maybe?
-	}
-
-	// https://github.com/ddnet/ddnet/pull/11963, https://github.com/TaterClient/TClient/issues/195
-	if (Local && pCharacter->m_Weapon == -1 && m_pPlayer->m_NoWeaponFix)
-	{
-		pCharacter->m_Weapon = WEAPON_GUN;
 	}
 
 	pCharacter->m_AttackTick = m_AttackTick;
@@ -2552,7 +2231,7 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 
 		if (GameServer()->GetClientDDNetVersion(SnappingClient) < VERSION_DDNET_NEW_HUD)
 			pCharacter->m_Weapon = WEAPON_NINJA;
-		else if (!Config()->m_SvShowWeaponInFreeze && !m_pPlayer->m_NoWeaponFix)
+		else if (!Config()->m_SvShowWeaponInFreeze)
 			pCharacter->m_Weapon = -1; // hide equipped weapon in freeze
 	}
 
@@ -2576,19 +2255,6 @@ void CCharacter::SnapCharacter(int SnappingClient, int ID)
 		if (GetActiveWeapon() == WEAPON_TASER)
 		{
 			Ammo = GetTaserStrength();
-		}
-		else if (GetActiveWeapon() == WEAPON_PORTAL_RIFLE)
-		{
-			if (distance(GetCursorPos(), m_Pos) > Config()->m_SvPortalMaxDistance)
-			{
-				// indicate that we can't place portal right now
-				Ammo = 0;
-			}
-			else
-			{
-				int Seconds = (Server()->Tick() - m_LastLinkedPortals) / Server()->TickSpeed();
-				Ammo = (Seconds*10/maximum(Config()->m_SvPortalRifleDelay, 1));
-			}
 		}
 		pCharacter->m_AmmoCount = clamp(Ammo, -1, 10);
 
@@ -2719,35 +2385,6 @@ bool CCharacter::IsInSafeArea()
 void CCharacter::SetInGame(bool Set)
 {
 	Teams()->m_Core.SetInGame(m_pPlayer->GetCID(), Set);
-}
-
-bool CCharacter::TryInitializeSpawnWeapons(bool Spawn)
-{
-	if ((Spawn && Config()->m_SvSpawnAsZombie) || m_InitializedSpawnWeapons)
-		return false;
-	if (m_pPlayer->IsMinigame())
-		return false;
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-	if (Config()->m_SvSpawnWeapons)
-	{
-		for (int i = 0; i < 3; i++)
-		{
-			if (pAccount->m_SpawnWeapon[i])
-			{
-				m_aSpawnWeaponActive[i] = true;
-				GiveWeapon(i == 0 ? WEAPON_SHOTGUN : i == 1 ? WEAPON_GRENADE : WEAPON_LASER, false, pAccount->m_SpawnWeapon[i]);
-			}
-		}
-	}
-
-	if (pAccount->m_PortalRifle)
-	{
-		GiveWeapon(WEAPON_PORTAL_RIFLE, false, -1, true);
-	}
-		
-	m_InitializedSpawnWeapons = true;
-	return true;
 }
 
 void CCharacter::ApplyLockedTunings(bool SendTuningParams)
@@ -2945,9 +2582,8 @@ void CCharacter::HandleTiles(int Index)
 	int LastMoveRestrictions = m_MoveRestrictions;
 	m_MoveRestrictions = GameServer()->Collision()->GetMoveRestrictions(IsSwitchActiveCb, this, m_Pos, 18.0f, MapIndex, m_Core.m_MoveRestrictionExtra);
 	// update prediction
-	IsGrounded(false, true); // SetDrawTilePred: CANTMOVE_DOWN_SOLID_DRAWTILE
-	if ((m_MoveRestrictions&CANTMOVE_DOWN_LASERDOOR) != (LastMoveRestrictions&CANTMOVE_DOWN_LASERDOOR) ||
-		(m_MoveRestrictions&CANTMOVE_DOWN_SOLID_DRAWTILE) != (LastMoveRestrictions&CANTMOVE_DOWN_SOLID_DRAWTILE))
+	IsGrounded(false, true);
+	if ((m_MoveRestrictions&CANTMOVE_DOWN_LASERDOOR) != (LastMoveRestrictions&CANTMOVE_DOWN_LASERDOOR))
 		GameServer()->SendTuningParams(m_pPlayer->GetCID(), m_TuneZone);
 
 	//Sensitivity
@@ -2993,7 +2629,7 @@ void CCharacter::HandleTiles(int Index)
 
 	// 1vs1 over the whole map, we need to avoid some stuff here
 	bool FightStarted = GameServer()->Arenas()->FightStarted(m_pPlayer->GetCID());
-	if (!FightStarted && !GameServer()->Durak()->InDurakGame(m_pPlayer->GetCID()))
+	if (!FightStarted)
 	{
 		// start
 		if (((m_TileIndex == TILE_BEGIN) || (m_TileFIndex == TILE_BEGIN) || FTile1 == TILE_BEGIN || FTile2 == TILE_BEGIN || FTile3 == TILE_BEGIN || FTile4 == TILE_BEGIN || Tile1 == TILE_BEGIN || Tile2 == TILE_BEGIN || Tile3 == TILE_BEGIN || Tile4 == TILE_BEGIN) && (m_DDRaceState == DDRACE_NONE || m_DDRaceState == DDRACE_FINISHED || (m_DDRaceState == DDRACE_STARTED && !Team() && Config()->m_SvTeam != 3)))
@@ -3040,9 +2676,7 @@ void CCharacter::HandleTiles(int Index)
 			switch (i)
 			{
 			case HOUSE_SHOP: Index = TILE_SHOP; break;
-			case HOUSE_PLOT_SHOP: Index = TILE_PLOT_SHOP; break;
 			case HOUSE_BANK: Index = TILE_BANK; break;
-			case HOUSE_TAVERN: Index = TILE_TAVERN; break;
 			}
 
 			if (m_TileIndex == Index || m_TileFIndex == Index)
@@ -3080,17 +2714,11 @@ void CCharacter::HandleTiles(int Index)
 				m_MoneyTile = MONEYTILE_NORMAL;
 			}
 
-			bool Plot = GetCurrentTilePlotID() >= PLOT_START;
-			int Ticks = Server()->TickSpeed();
-			if (Plot) // every 2 seconds only on plot money tile
-				Ticks *= 2;
-
-			if (Server()->Tick() % Ticks == 0)
+			if (Server()->Tick() % Server()->TickSpeed() == 0)
 			{
 				if (m_pPlayer->GetAccID() < ACC_START)
 				{
-					if (!IsWeaponIndicator())
-						GameServer()->SendBroadcast(Localizable("You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
+					GameServer()->SendBroadcast(Localizable("You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
 					return;
 				}
 
@@ -3109,8 +2737,8 @@ void CCharacter::HandleTiles(int Index)
 					TileMoney = 2;
 				}
 
-				int AliveState = Plot ? 0 : GetAliveState(); // disallow survival bonus on plot money tile
-				int XP = AliveState + TileXP + m_GrogSpirit;
+				int AliveState = GetAliveState();
+				int XP = AliveState + TileXP;
 				int Money = TileMoney;
 
 				// premium (vip) bonus
@@ -3122,16 +2750,10 @@ void CCharacter::HandleTiles(int Index)
 
 				//flag bonus
 				bool FlagBonus = false;
-				if (!ExtraMoneyTile && !Plot && HasFlag() != -1)
+				if (!ExtraMoneyTile && HasFlag() != -1)
 				{
 					XP += 1;
 					FlagBonus = true;
-				}
-
-				//grog permille
-				if (m_pPlayer->m_Permille)
-				{
-					Money += 1;
 				}
 
 				// give money and xp
@@ -3140,40 +2762,24 @@ void CCharacter::HandleTiles(int Index)
 
 				// broadcast
 				char aSurvival[32];
-				char aSpirit[32];
 				char aPlusXP[64];
 
 				str_format(aSurvival, sizeof(aSurvival), " +%dsurvival", AliveState);
-				str_format(aSpirit, sizeof(aSpirit), " +%dspirit", m_GrogSpirit);
-				str_format(aPlusXP, sizeof(aPlusXP), " +%d%s%s%s%s%s", TileXP,
+				str_format(aPlusXP, sizeof(aPlusXP), " +%d%s%s%s%s", TileXP,
 					FlagBonus ? " +1flag" : "",
 					pAccount->m_VIP ? " +1premium" : "",
 					AliveState ? aSurvival : "",
-					m_GrogSpirit ? aSpirit : "",
 					m_IsDoubleXp ? " (x2)" : "");
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld]%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level), aPlusXP);
 
-				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
-					TileMoney, pAccount->m_VIP ? " +1premium" : "", m_pPlayer->m_Permille ? " +1grog" : "");
+				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
+					TileMoney, pAccount->m_VIP ? " +1premium" : "");
 
-				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)
 				{
 					char aMsg[512];
 					str_format(aMsg, sizeof(aMsg), "%s\n%s\nLevel [%d]", m_aLineMoney, m_aLineExp, pAccount->m_Level);
 					SendBroadcastHud(GameServer()->FormatExperienceBroadcast(aMsg, m_pPlayer->GetCID()));
 				}
-			}
-		}
-
-		// taser shield
-		if (m_TileIndex == TILE_TASER_SHIELD_PLUS || m_TileFIndex == TILE_TASER_SHIELD_PLUS)
-		{
-			if ((m_LastIndexTile != TILE_TASER_SHIELD_PLUS) && (m_LastIndexFrontTile != TILE_TASER_SHIELD_PLUS))
-			{
-				m_pPlayer->m_TaserShield = minimum(m_pPlayer->m_TaserShield + 20, 100);
-				char aBuf[128];
-				str_format(aBuf, sizeof(aBuf), m_pPlayer->Localize("Congratulations, +20%% taser shield, current: %d%%. Use '/taser' to check later."), m_pPlayer->m_TaserShield);
-				GameServer()->SendChatTarget(m_pPlayer->GetCID(), aBuf);
 			}
 		}
 
@@ -3228,7 +2834,6 @@ void CCharacter::HandleTiles(int Index)
 			m_pPlayer->GiveXP(Config()->m_SvXpForSpecialRace, "for finishing the special race");
 
 			m_HasFinishedSpecialRace = true;
-			GameServer()->CreateFinishConfetti(m_Pos, TeamMask());
 		}
 	}
 
@@ -3325,24 +2930,13 @@ void CCharacter::HandleTiles(int Index)
 	RequiredSwitchTile = RequiredSwitchTile ||
 			((m_TileIndex == TILE_SWITCH_HELICOPTER_SPAWN || m_TileFIndex == TILE_SWITCH_HELICOPTER_SPAWN) &&
 			m_LastIndexTile != TILE_SWITCH_HELICOPTER_SPAWN && m_LastIndexFrontTile != TILE_SWITCH_HELICOPTER_SPAWN);
-	RequiredSwitchTile = RequiredSwitchTile ||
-			((m_TileIndex == TILE_SWITCH_HOOKPOWER || m_TileFIndex == TILE_SWITCH_HOOKPOWER) &&
-			m_LastIndexTile != TILE_SWITCH_HOOKPOWER && m_LastIndexFrontTile != TILE_SWITCH_HOOKPOWER);
-	RequiredSwitchTile = RequiredSwitchTile ||
-			((m_TileIndex == TILE_DURAK_SEAT || m_TileFIndex == TILE_DURAK_SEAT) &&
-			m_LastIndexTile != TILE_DURAK_SEAT && m_LastIndexFrontTile != TILE_DURAK_SEAT);
-	RequiredSwitchTile = RequiredSwitchTile ||
-			((m_TileIndex == TILE_DURAK_TABLE || m_TileFIndex == TILE_DURAK_TABLE) &&
-			m_LastIndexTile != TILE_DURAK_TABLE && m_LastIndexFrontTile != TILE_DURAK_TABLE);
 	if (RequiredSwitchTile && !Config()->m_SvHideTileWarnings)
 	{
 		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("[WARNING] Place this tile from switch layer"));
 	}
 
 	// tell the user about mask tiles with missing feature tile
-	int aMaskableTiles[] = { TILE_SPARKLE, TILE_LOVELY, TILE_EPICCIRCLE, TILE_ROTATINGBALL,
-						TILE_RAINBOWNAME, TILE_RAINBOW, TILE_ATOM, TILE_TRAIL,
-						TILE_SPOOKY_GHOST, TILE_BLOODY };
+	int aMaskableTiles[] = { TILE_RAINBOW, TILE_SPOOKY_GHOST };
 	size_t NumMaskTiles = std::size(aMaskableTiles);
 
 	if (((m_TileIndex == TILE_TOGGLE_MASK_ON || m_TileFIndex == TILE_TOGGLE_MASK_ON) && m_LastIndexTile != TILE_TOGGLE_MASK_ON && m_LastIndexFrontTile != TILE_TOGGLE_MASK_ON) ||
@@ -3370,45 +2964,15 @@ void CCharacter::HandleTiles(int Index)
 	for (int &Tile : aMaskableTiles)
 	{
 		bool CurrentState =
-			Tile == TILE_SPARKLE ? m_pPlayer->m_Sparkle :
-			Tile == TILE_LOVELY ? m_Lovely :
-			Tile == TILE_EPICCIRCLE ? m_EpicCircle :
-			Tile == TILE_ROTATINGBALL ? m_RotatingBall :
-			Tile == TILE_RAINBOWNAME ? m_pPlayer->m_RainbowName :
 			Tile == TILE_RAINBOW ? (m_Rainbow || m_pPlayer->m_InfRainbow) :
-			Tile == TILE_ATOM ? m_Atom :
-			Tile == TILE_TRAIL ? m_Trail :
-			Tile == TILE_SPOOKY_GHOST ? m_pPlayer->m_HasSpookyGhost :
-			Tile == TILE_BLOODY ? (m_Bloody || m_StrongBloody) : false;
+			Tile == TILE_SPOOKY_GHOST ? m_pPlayer->m_HasSpookyGhost : false;
 
 		int TileMaskState = CheckMaskableTile(Tile, CurrentState);
 		if ((int)CurrentState == TileMaskState)
 			continue;
 
-		if (Tile == TILE_SPARKLE) Sparkle(TileMaskState);
-		else if (Tile == TILE_LOVELY) Lovely(TileMaskState);
-		else if (Tile == TILE_EPICCIRCLE) EpicCircle(TileMaskState);
-		else if (Tile == TILE_ROTATINGBALL) RotatingBall(TileMaskState);
-		else if (Tile == TILE_RAINBOWNAME) RainbowName(TileMaskState);
-		else if (Tile == TILE_RAINBOW) Rainbow(TileMaskState);
-		else if (Tile == TILE_ATOM) Atom(TileMaskState);
-		else if (Tile == TILE_TRAIL) Trail(TileMaskState);
+		if (Tile == TILE_RAINBOW) Rainbow(TileMaskState);
 		else if (Tile == TILE_SPOOKY_GHOST) SpookyGhost(TileMaskState);
-		else if (Tile == TILE_BLOODY) Bloody(TileMaskState);
-	}
-
-	//add meteor
-	if ((m_TileIndex == TILE_ADD_METEOR) || (m_TileFIndex == TILE_ADD_METEOR))
-	{
-		if ((m_LastIndexTile != TILE_ADD_METEOR) && (m_LastIndexFrontTile != TILE_ADD_METEOR))
-			Meteor();
-	}
-
-	//remove meteors
-	if ((m_TileIndex == TILE_REMOVE_METEORS) || (m_TileFIndex == TILE_REMOVE_METEORS))
-	{
-		if ((m_LastIndexTile != TILE_REMOVE_METEORS) && (m_LastIndexFrontTile != TILE_REMOVE_METEORS))
-			Meteor(false);
 	}
 
 	//vanilla mode
@@ -3470,13 +3034,6 @@ void CCharacter::HandleTiles(int Index)
 		}
 	}
 
-	// vip plus only
-	if ((m_TileIndex == TILE_VIP_PLUS_ONLY) || (m_TileFIndex == TILE_VIP_PLUS_ONLY) || (m_TileIndex == TILE_REM_FIRST_PORTAL) || (m_TileFIndex == TILE_REM_FIRST_PORTAL))
-	{
-		// only reset portal if we have only shot the first one. if both are there already it means they are either both inside, or both outside.
-		ResetOnlyFirstPortal();
-	}
-
 	// gets checked in flag.cpp already, but in case a flag stop tile is placed in a teleporter, we wanna drop it
 	if ((m_TileIndex == TILE_FLAG_STOP) || (m_TileFIndex == TILE_FLAG_STOP))
 	{
@@ -3491,12 +3048,6 @@ void CCharacter::HandleTiles(int Index)
 	// TILE_PASSIVE: drop the flag when a carrier touches it
 	if ((m_TileIndex == TILE_PASSIVE) || (m_TileFIndex == TILE_PASSIVE))
 		DropFlag(0);
-
-	int PlotDoor = GameServer()->Collision()->GetPlotBySwitch(GameServer()->Collision()->CheckPointDoor(m_Pos, Team(), true, false));
-	if (PlotDoor >= PLOT_START && m_pPlayer->m_pPortal[PORTAL_FIRST] && !m_pPlayer->m_pPortal[PORTAL_SECOND])
-	{
-		m_pPlayer->m_pPortal[PORTAL_FIRST]->SetThroughPlotDoor(PlotDoor);
-	}
 
 	if ((m_TileIndex == TILE_NO_BONUS_AREA) || (m_TileFIndex == TILE_NO_BONUS_AREA))
 		OnNoBonusArea(true);
@@ -3593,8 +3144,6 @@ void CCharacter::HandleTiles(int Index)
 		if (TransformHuman)
 		{
 			SetZombieHuman(false);
-			// Try to add spawn weapons delayed due to spawn as zombie
-			TryInitializeSpawnWeapons();
 		}
 	}
 
@@ -3663,12 +3212,6 @@ void CCharacter::HandleTiles(int Index)
 	{
 		m_HasTeleLaser = false;
 		GameServer()->SendChatTarget(GetPlayer()->GetCID(), m_pPlayer->Localize("Teleport laser disabled"));
-	}
-
-	if ((m_MoveRestrictions&CANTMOVE_ROOM) && m_RoomAntiSpamTick < Server()->Tick())
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You need a key to enter this room, buy one in the shop"));
-		m_RoomAntiSpamTick = Server()->Tick() + Server()->TickSpeed() * 5;
 	}
 
 	if ((m_MoveRestrictions&CANTMOVE_VIP_PLUS_ONLY) && m_VipPlusAntiSpamTick < Server()->Tick())
@@ -3877,33 +3420,6 @@ void CCharacter::HandleTiles(int Index)
 		if (!TrySafelyRedirectClient(Port))
 			LoadRedirectTile(Port);
 		return;
-	}
-	else if (GameServer()->Collision()->IsSwitch(MapIndex) == TILE_DURAK_SEAT && SwitchNumber > 0 && GameServer()->Collision()->GetMapIndex(m_Pos) == MapIndex) // check for mapindex so m_Pos..m_PrevPos intersection doesnt trigger
-	{
-		if (FightStarted)
-		{
-			return;
-		}
-
-		int Delay = GameServer()->Collision()->GetSwitchDelay(MapIndex);
-		GameServer()->Durak()->OnCharacterSeat(m_pPlayer->GetCID(), SwitchNumber, Delay-1);
-	}
-	else if (GameServer()->Collision()->IsSwitch(MapIndex) == TILE_SWITCH_HOOKPOWER)
-	{
-		int SwitchHookPower = GameServer()->Collision()->GetSwitchDelay(MapIndex);
-		// Map switch delay to hookpower
-		for (int i = 0; i < NUM_EXTRAS; i++)
-		{
-			if (GameServer()->IsValidHookPower(i))
-			{
-				if (SwitchHookPower	== 0)
-				{
-					HookPower(i);
-					break;
-				}
-				SwitchHookPower--;
-			}
-		}
 	}
 
 	if (GameServer()->Collision()->IsSwitch(MapIndex) != TILE_PENALTY)
@@ -4497,17 +4013,7 @@ void CCharacter::FDDraceInit()
 
 	m_Invisible = false;
 	m_Rainbow = false;
-	m_Atom = false;
-	m_Trail = false;
-	m_Meteors = 0;
-	m_Bloody = false;
-	m_StrongBloody = false;
 	m_ScrollNinja = false;
-	m_HookPower = HOOK_NORMAL;
-	m_PowerHookedID = -1;
-	m_IsRainbowHooked = false;
-	for (int i = 0; i < NUM_WEAPONS; i++)
-		m_aSpreadWeapon[i] = false;
 	m_FakeTuneCollision = false;
 	m_OldFakeTuneCollision = false;
 	m_Passive = false;
@@ -4539,16 +4045,7 @@ void CCharacter::FDDraceInit()
 	m_Armor = m_pPlayer->m_Gamemode == GAMEMODE_VANILLA ? 0 : 10;
 
 	m_TabDoubleClickCount = 0;
-	m_IsPortalBlocker = false;
-	m_PortalBlockerIndSnapID = Server()->SnapNewID();
-
-	m_CollectedPortalRifle = false;
 	m_LastBatteryDrop = 0;
-
-	m_InitializedSpawnWeapons = false;
-	for (int i = 0; i < 3; i++)
-		m_aSpawnWeaponActive[i] = false;
-	TryInitializeSpawnWeapons(true);
 
 	int64 Now = Server()->Tick();
 
@@ -4556,10 +4053,6 @@ void CCharacter::FDDraceInit()
 	if (pAccount->m_VIP == VIP_PLUS)
 		m_Core.m_MoveRestrictionExtra.m_VipPlus = true;
 	m_VipPlusAntiSpamTick = Now;
-
-	if (m_pPlayer->m_HasRoomKey)
-		m_Core.m_MoveRestrictionExtra.m_RoomKey = true;
-	m_RoomAntiSpamTick = Now;
 
 	m_HasFinishedSpecialRace = false;
 	m_GotMoneyXPBomb = false;
@@ -4572,10 +4065,7 @@ void CCharacter::FDDraceInit()
 	m_pTeeControlCursor = 0;
 
 	m_LastTouchedSwitcher = -1;
-	m_LastTouchedPortalBy = -1;
 
-	m_LastLinkedPortals = Now;
-	m_LastWantedWeapon = 0;
 	m_LastLogoutAttempt = 0;
 	m_MaxJumps = m_Core.m_Jumps;
 
@@ -4594,41 +4084,20 @@ void CCharacter::FDDraceInit()
 	m_DynamicCamera = false;
 	m_CameraMaxLength = 0.f;
 
-	m_LastWeaponIndTick = 0;
 	m_LastInOutTeleporter = 0;
 
-	m_DrawEditor.Init(this);
 	m_Snake.Init(this);
 	m_InSnake = false;
-	m_Lovely = false;
-	m_RotatingBall = false;
-	m_EpicCircle = false;
-	m_StaffInd = false;
-	m_Confetti = false;
 
 	for (int i = 0; i < EUntranslatedMap::NUM_IDS; i++)
 		m_aUntranslatedID[i] = Server()->SnapNewID();
 
-	m_pPortalBlocker = 0;
 	m_LastNoBonusTick = 0;
 	m_RedirectTilePort = 0;
 	m_PassiveEndTick = 0;
 	m_IsGrounded = false;
 	m_aLineExp[0] = '\0';
 	m_aLineMoney[0] = '\0';
-
-	m_pPlayer->m_Permille = 0;
-	m_pGrog = 0;
-	m_LastGrogHoldMsg = 0;
-	m_NumGrogsHolding = 0;
-	m_FirstPermilleTick = 0;
-	m_GrogSpirit = 0;
-	m_NextGrogEmote = 0;
-	m_NextGrogBalance = 0;
-	m_NextGrogDirDelay = 0;
-	m_GrogDirDelayEnd = 0;
-	m_GrogBalancePosX = GROG_BALANCE_POS_UNSET;
-	m_GrogDirection = -1;
 
 	m_BirthdayGiftEndTick = 0;
 	m_LastBirthdayMsg = 0;
@@ -4660,10 +4129,7 @@ void CCharacter::CreateDummyHandle(int Dummymode)
 	{
 	case DUMMYMODE_IDLE: m_pDummyHandle = new CDummyBase(this, DUMMYMODE_IDLE); break;
 	case DUMMYMODE_SHOP_DUMMY: // fallthrough
-	case DUMMYMODE_PLOT_SHOP_DUMMY: // fallthrough
-	case DUMMYMODE_TAVERN_DUMMY: // fallthrough
 	case DUMMYMODE_BANK_DUMMY: m_pDummyHandle = new CDummyHouse(this, Dummymode); break;
-	case DUMMYMODE_V3_BLOCKER: m_pDummyHandle = new CDummyV3Blocker(this); break;
 	}
 }
 
@@ -4706,7 +4172,8 @@ void CCharacter::CalculateCursorPosZoomed()
 			float OffsetAmount = maximum(l - m_pPlayer->m_CameraInfo.m_Deadzone, 0.0f) * FollowFactor;
 
 			TargetCameraOffset = normalize(MousePos) * OffsetAmount;
-			Pos -= TargetCameraOffset * (m_pPlayer->GetZoomLevel() - 1.f);
+			float ZoomLevel = m_pPlayer->m_ShowDistance.x / 1200.0f;
+			Pos -= TargetCameraOffset * (ZoomLevel - 1.f);
 		}
 	}
 
@@ -4714,17 +4181,16 @@ void CCharacter::CalculateCursorPosZoomed()
 	float TargetY = m_Input.m_TargetY;
 	if (DDNetVersion < VERSION_DDNET_ZOOM_CURSOR)
 	{
-		TargetX *= m_pPlayer->GetZoomLevel();
-		TargetY *= m_pPlayer->GetZoomLevel();
+		float ZoomLevel = m_pPlayer->m_ShowDistance.x / 1200.0f;
+		TargetX *= ZoomLevel;
+		TargetY *= ZoomLevel;
 	}
 	m_CursorPosZoomed = vec2(Pos.x + TargetX, Pos.y + TargetY);
 }
 
 vec2 CCharacter::GetCursorPos()
 {
-	if (m_pPlayer->m_ZoomCursor && !m_pPlayer->RestrictZoom())
-		return m_CursorPosZoomed;
-	return m_CursorPos;
+	return m_CursorPosZoomed;
 }
 
 void CCharacter::FDDraceTick()
@@ -4803,7 +4269,7 @@ void CCharacter::FDDraceTick()
 
 				int AliveState = GetAliveState();
 				int XP = 0;
-				XP += AliveState + 1 + m_GrogSpirit;
+				XP += AliveState + 1;
 
 				if (pAccount->m_VIP)
 					XP += 1;
@@ -4811,15 +4277,11 @@ void CCharacter::FDDraceTick()
 				m_pPlayer->GiveXP(XP);
 
 				char aSurvival[32];
-				char aSpirit[32];
 				str_format(aSurvival, sizeof(aSurvival), " +%dsurvival", AliveState);
-				str_format(aSpirit, sizeof(aSpirit), " +%dspirit", m_GrogSpirit);
-				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld] +1flag%s%s%s%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level),
+				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld] +1flag%s%s%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level),
 					pAccount->m_VIP ? " +1premium" : "",
 					AliveState ? aSurvival : "",
-					m_GrogSpirit ? aSpirit : "",
 					m_IsDoubleXp ? " (x2)" : "");
-				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)
 				{
 					SendBroadcastHud(GameServer()->FormatExperienceBroadcast(m_aLineExp, m_pPlayer->GetCID()));
 				}
@@ -4841,28 +4303,6 @@ void CCharacter::FDDraceTick()
 			m_pTeeControlCursor->SetPos(pControlledTee->m_CursorPos); // explicitly use m_CursorPos, as thats the real and normal position
 	}
 
-	if (m_IsRainbowHooked && !m_pPlayer->m_InfRainbow && !m_Rainbow && GetPowerHooked() != RAINBOW)
-	{
-		m_IsRainbowHooked = false;
-		m_pPlayer->ResetSkin();
-	}
-
-	if (m_StrongBloody)
-	{
-		GameServer()->CreateDeath(m_Pos, m_pPlayer->GetCID(), TeamMask());
-	}
-	else if (m_Bloody || GetPowerHooked() == BLOODY)
-	{
-		if (Server()->Tick() % 7 == 0)
-			GameServer()->CreateDeath(m_Pos, m_pPlayer->GetCID(), TeamMask());
-	}
-
-	if (m_Confetti || (m_pPlayer->m_ConfettiWinEffectTick && m_pPlayer->m_ConfettiWinEffectTick > Server()->Tick() - Server()->TickSpeed() * 5))
-	{
-		if (Server()->Tick() % (Server()->TickSpeed() / 3) == 0)
-			GameServer()->CreateFinishConfetti(m_Pos, TeamMask());
-	}
-
 	if (m_PassiveEndTick && m_PassiveEndTick < Server()->Tick())
 	{
 		m_PassiveEndTick = 0;
@@ -4881,7 +4321,6 @@ void CCharacter::FDDraceTick()
 	}
 
 	// update
-	m_DrawEditor.Tick();
 	if (m_pDummyHandle)
 		m_pDummyHandle->Tick();
 }
@@ -4894,9 +4333,7 @@ void CCharacter::HandleLastIndexTiles()
 		switch (i)
 		{
 		case HOUSE_SHOP: Index = TILE_SHOP; break;
-		case HOUSE_PLOT_SHOP: Index = TILE_PLOT_SHOP; break;
 		case HOUSE_BANK: Index = TILE_BANK; break;
-		case HOUSE_TAVERN: Index = TILE_TAVERN; break;
 		}
 
 		if (m_TileIndex != Index && m_TileFIndex != Index)
@@ -4941,55 +4378,10 @@ bool CCharacter::HasTeleWeapon(int Type)
 
 bool CCharacter::ShouldRemoveTeleProjLaser(bool IsTeleWeapon, bool InitialTeleWeapon, bool InitialSafeArea, bool InitialNoBonusArea)
 {
-	bool IsPlotEdit = m_DrawEditor.Active();
 	bool EnabledTeleWeapon = IsTeleWeapon && !InitialTeleWeapon;
 	bool SwitchedSafeArea = IsTeleWeapon && ((IsInSafeArea() && !InitialSafeArea) || (!IsInSafeArea() && InitialSafeArea));
 	bool SwitchedNoBonusArea = IsTeleWeapon && ((m_NoBonusContext.m_InArea && !InitialNoBonusArea) || (!m_NoBonusContext.m_InArea && InitialNoBonusArea));
-	return IsPlotEdit || EnabledTeleWeapon || SwitchedSafeArea || SwitchedNoBonusArea;
-}
-
-int CCharacter::GetPowerHooked()
-{
-	if (m_PowerHookedID == -1)
-		return HOOK_NORMAL;
-
-	CCharacter *pHooker = GameServer()->GetPlayerChar(m_PowerHookedID);
-	if (!pHooker || pHooker->Core()->m_HookedPlayer != m_pPlayer->GetCID())
-	{
-		m_PowerHookedID = -1;
-		return HOOK_NORMAL;
-	}
-
-	return pHooker->m_HookPower;
-}
-
-int CCharacter::GetCurrentTilePlotID(bool CheckDoor)
-{
-	return GameServer()->m_Plots.GetTilePlotID(m_Pos, CheckDoor);
-}
-
-void CCharacter::TeleOutOfPlot(int PlotID)
-{
-	if (PlotID < PLOT_START)
-		return;
-
-	if (m_pPlayer->IsMinigame() && m_pPlayer->m_SavedMinigameTee)
-	{
-		vec2 SavedPos = m_pPlayer->m_MinigameTee.GetPos();
-		int SavedTilePlotID = GameServer()->m_Plots.GetTilePlotID(SavedPos, true);
-
-		if (SavedTilePlotID == PlotID)
-			m_pPlayer->m_MinigameTee.TeleOutOfPlot(GameServer()->m_Plots.GetToTele(PlotID));
-	}
-
-	if (GetCurrentTilePlotID(true) == PlotID)
-	{
-		ForceSetPos(GameServer()->m_Plots.GetToTele(PlotID));
-		GiveWeapon(WEAPON_DRAW_EDITOR, true);
-
-		// in case there is a safearea tile on the plot and owner starts editing, we dont want people being outside with safe area
-		SetSafeArea(false, true);
-	}
+	return EnabledTeleWeapon || SwitchedSafeArea || SwitchedNoBonusArea;
 }
 
 void CCharacter::BackupWeapons(int Type)
@@ -5030,7 +4422,7 @@ void CCharacter::SetAvailableWeapon(int PreferedWeapon)
 
 	for (int i = 0; i < NUM_WEAPONS; i++)
 	{
-		if (i == WEAPON_NINJA || (i == WEAPON_DRAW_EDITOR && m_DrawEditor.Active()))
+		if (i == WEAPON_NINJA)
 			continue;
 
 		if (GetWeaponGot(i))
@@ -5067,96 +4459,9 @@ void CCharacter::SetLastTouchedSwitcher(int Number)
 	}
 }
 
-void CCharacter::IncreasePermille(int Permille)
-{
-	if (Permille <= 0)
-		return;
-
-	if (!m_FirstPermilleTick)
-	{
-		m_FirstPermilleTick = Server()->Tick();
-	}
-
-	m_pPlayer->m_Permille += Permille;
-	GameServer()->CreateDeath(m_Pos, m_pPlayer->GetCID(), TeamMask());
-
-	if (m_pPlayer->m_Permille <= Config()->m_SvGrogPermillePassiveLimit)
-	{
-		// 10 minutes passive, if you dont drink in this time, ur gonna have a ratio of 2/3, cuz 1 drink = passive + 0.3, so 15 min to decrease 0.3, but 10 min passive
-		UpdatePassiveEndTick(Server()->Tick() + Server()->TickSpeed() * 60 * 10);
-	}
-	else
-	{
-		// Disable when we drank more than allowed
-		if (m_PassiveEndTick)
-		{
-			m_PassiveEndTick = 0;
-			Passive(false, -1, true);
-		}
-	}
-}
-
-int CCharacter::DetermineGrogSpirit()
-{
-	int GrogSpirit = 0;
-	if (m_pPlayer->m_Permille >= 5) // 0.5
-		GrogSpirit++;
-	if (m_pPlayer->m_Permille >= 10) // 1.0
-		GrogSpirit++;
-	if (m_pPlayer->m_Permille >= 20) // 2.0
-		GrogSpirit++;
-	if (m_pPlayer->m_Permille >= 30) // 3.0
-		GrogSpirit++;
-	return GrogSpirit;
-}
-
-bool CCharacter::AddGrog()
-{
-	if (m_pVehicle)
-		return false;
-
-	if (m_NumGrogsHolding >= Config()->m_SvGrogHoldLimit)
-	{
-		if (m_LastGrogHoldMsg + Server()->TickSpeed() * 3 < Server()->Tick())
-		{
-			char aBuf[64];
-			str_format(aBuf, sizeof(aBuf), m_pPlayer->Localize("You can not hold more than %d grogs at once"), Config()->m_SvGrogHoldLimit);
-			GameServer()->SendChatTarget(m_pPlayer->GetCID(), aBuf);
-			m_LastGrogHoldMsg = Server()->Tick();
-		}
-		return false;
-	}
-
-	m_NumGrogsHolding++;
-	UpdateWeaponIndicator();
-	if (!m_pGrog)
-		m_pGrog = new CGrog(GameWorld(), m_Pos, m_pPlayer->GetCID());
-
-	if (!m_ScrollNinja)
-		RemoveNinja();
-
-	if (Config()->m_SvGrogForceHammer)
-	{
-		// Force hammer while holding grog
-		GiveWeapon(WEAPON_HAMMER);
-		SetWeapon(WEAPON_HAMMER);
-	}
-	else
-	{
-		// re-implement bug-behaviour which works in Config()->m_SvGrogForceHammer because SetWeapon(WEAPON_HAMMER) does nothing, because spookyghost doesnt have hammer.
-		// so this if-catch will literally do the same as the behaviour above. used to get jetpack with grog, for transportation, etc.
-		if (!m_pPlayer->m_SpookyGhost)
-		{
-			// DDNet client allows showing no weapon now.
-			SetWeapon(-1);
-		}
-	}
-	return true;
-}
-
 void CCharacter::DropMoney(int64 Amount, int Dir, bool GlobalPickupDelay, bool OnDeath)
 {
-	if (Amount <= 0 || m_pPlayer->GetAccID() < ACC_START || Amount > m_pPlayer->GetUsableMoney() || GameServer()->Durak()->OnDropMoney(m_pPlayer->GetCID(), Amount, OnDeath))
+	if (Amount <= 0 || m_pPlayer->GetAccID() < ACC_START || Amount > m_pPlayer->GetUsableMoney())
 		return;
 
 	if (Dir == -3)
@@ -5187,18 +4492,14 @@ bool CCharacter::CanDropWeapon(int Type)
 	// Dissallow weapon drop while jetpack 45sec
 	if (m_BirthdayGiftEndTick || IsInSafeArea())
 		return false;
-	// Do not drop spawnweapons
-	int W = GetSpawnWeaponIndex(Type);
-	if (W != -1 && m_aSpawnWeaponActive[W])
-		return false;
-	if (Type == -1 || !m_aWeapons[Type].m_Got || Type == WEAPON_DRAW_EDITOR || (Type == WEAPON_NINJA && !m_ScrollNinja) || (Type == WEAPON_PORTAL_RIFLE && !m_CollectedPortalRifle))
+	if (Type == -1 || !m_aWeapons[Type].m_Got || (Type == WEAPON_NINJA && !m_ScrollNinja))
 		return false;
 	return true;
 }
 
 void CCharacter::DropWeapon(int WeaponID, bool OnDeath, float Dir)
 {
-	if (!CanDropWeapon(WeaponID) || Config()->m_SvMaxWeaponDrops == 0 || (!OnDeath && (m_FreezeTime || !Config()->m_SvDropWeapons)) || m_pPlayer->m_Minigame == MINIGAME_1VS1 || m_NumGrogsHolding)
+	if (!CanDropWeapon(WeaponID) || Config()->m_SvMaxWeaponDrops == 0 || (!OnDeath && (m_FreezeTime || !Config()->m_SvDropWeapons)) || m_pPlayer->m_Minigame == MINIGAME_1VS1)
 		return;
 
 	if (!Config()->m_SvAllowEmptyInventory)
@@ -5206,11 +4507,7 @@ void CCharacter::DropWeapon(int WeaponID, bool OnDeath, float Dir)
 		int Count = 0;
 		for (int i = 0; i < NUM_WEAPONS; i++)
 		{
-			int W = GetSpawnWeaponIndex(i);
-			if (W != -1 && m_aSpawnWeaponActive[W])
-				continue;
-
-			if (i != WEAPON_NINJA && (i != WEAPON_PORTAL_RIFLE || m_CollectedPortalRifle) && i != WEAPON_DRAW_EDITOR && m_aWeapons[i].m_Got)
+			if (i != WEAPON_NINJA && m_aWeapons[i].m_Got)
 				Count++;
 		}
 		if (Count < 2)
@@ -5231,8 +4528,6 @@ void CCharacter::DropWeapon(int WeaponID, bool OnDeath, float Dir)
 		GiveWeapon(WeaponID, true);
 		SetWeapon(WEAPON_GUN);
 	}
-	if (Special&SPECIAL_SPREADWEAPON)
-		SpreadWeapon(WeaponID, false, -1, OnDeath);
 	if (Special&SPECIAL_JETPACK)
 		Jetpack(false, -1, OnDeath);
 	if (Special&SPECIAL_TELEWEAPON)
@@ -5274,24 +4569,12 @@ void CCharacter::DropBattery(int WeaponID, int Amount, bool OnDeath, float Dir)
 		if (!m_pPlayer->GiveTaserBattery(-Amount))
 			return;
 	}
-	else if (WeaponID == WEAPON_PORTAL_RIFLE)
-	{
-		if (!m_pPlayer->GivePortalBattery(-Amount))
-			return;
-	}
 	else
 		return;
-
-	UpdateWeaponIndicator();
 
 	GameServer()->CreateSound(m_Pos, SOUND_WEAPON_NOAMMO, TeamMask());
 	new CPickupDrop(GameWorld(), m_Pos, POWERUP_BATTERY, m_pPlayer->GetCID(), Dir == -3 ? GetAimDir() : Dir, 300, WeaponID, Amount);
 	m_LastBatteryDrop = Server()->Tick();
-}
-
-bool CCharacter::DropGrog(float Dir, bool OnDeath)
-{
-	return m_NumGrogsHolding && m_pGrog && m_pGrog->Drop(Dir, OnDeath);
 }
 
 void CCharacter::DropLoot(int Weapon)
@@ -5304,8 +4587,7 @@ void CCharacter::DropLoot(int Weapon)
 	if (Weapon == WEAPON_GAME || Weapon == WEAPON_MINIGAME_CHANGE)
 		return;
 
-	if ((m_pPlayer->m_Minigame == MINIGAME_SURVIVAL && GameServer()->Survival()->IsPlaying(m_pPlayer->GetCID()))
-		|| (m_pPlayer->m_Minigame != MINIGAME_SURVIVAL && m_pPlayer->m_Gamemode == GAMEMODE_VANILLA))
+	if (m_pPlayer->m_Gamemode == GAMEMODE_VANILLA)
 	{
 		// drop 0 to 5 armor and hearts
 		DropPickup(POWERUP_HEALTH, rand() % 6);
@@ -5356,14 +4638,6 @@ void CCharacter::DropLoot(int Weapon)
 					DropBattery(WEAPON_TASER, 0, true, Dir);
 			}
 		}
-
-		// m_NumGrogsHolding will update when grog got dropped
-		int NumGrogs = m_NumGrogsHolding;
-		for (int i = 0; i < NumGrogs; i++)
-		{
-			float Dir = ((rand() % 50 - 25 + 1) * 0.1); // in a range of -2.5 to +2.5
-			DropGrog(Dir, true);
-		}
 	}
 }
 
@@ -5372,8 +4646,6 @@ int CCharacter::GetWeaponSpecial(int Type)
 	int Special = 0;
 	if (Type == WEAPON_GUN && m_Jetpack)
 		Special |= SPECIAL_JETPACK;
-	if (m_aSpreadWeapon[Type])
-		Special |= SPECIAL_SPREADWEAPON;
 	if (HasTeleWeapon(Type))
 		Special |= SPECIAL_TELEWEAPON;
 	if (Type == WEAPON_HAMMER && m_DoorHammer)
@@ -5412,22 +4684,10 @@ void CCharacter::UnsetSpookyGhost()
 
 void CCharacter::SetActiveWeapon(int Weapon)
 {
-	int GrogWeapon = Config()->m_SvGrogForceHammer ? WEAPON_HAMMER : -1;
-	if (m_NumGrogsHolding && Weapon != GrogWeapon && Weapon != WEAPON_DRAW_EDITOR)
-	{
-		if (GrogWeapon == WEAPON_HAMMER && !GetWeaponGot(WEAPON_HAMMER))
-			GiveWeapon(WEAPON_HAMMER);
-		SetActiveWeapon(GrogWeapon);
-		return;
-	}
-
 	if (Weapon != -1 && !GetWeaponGot(Weapon))
 		return;
 
 	m_ActiveWeapon = Weapon;
-	m_IsPortalBlocker = false;
-	UpdateWeaponIndicator();
-	m_DrawEditor.OnWeaponSwitch();
 }
 
 int CCharacter::GetWeaponAmmo(int Type)
@@ -5464,7 +4724,7 @@ bool CCharacter::ShowAmmoHud()
 	CCharacter *pChr = this;
 	if ((m_pPlayer->GetTeam() == TEAM_SPECTATORS || m_pPlayer->IsPaused()) && m_pPlayer->GetSpectatorID() >= 0 && GameServer()->GetPlayerChar(m_pPlayer->GetSpectatorID()))
 		pChr = GameServer()->GetPlayerChar(m_pPlayer->GetSpectatorID());
-	return pChr->GetWeaponAmmo(pChr->GetActiveWeapon()) != -1 || pChr->GetActiveWeapon() == WEAPON_TASER || pChr->GetActiveWeapon() == WEAPON_PORTAL_RIFLE;
+	return pChr->GetWeaponAmmo(pChr->GetActiveWeapon()) != -1 || pChr->GetActiveWeapon() == WEAPON_TASER;
 }
 
 int CCharacter::NumDDraceHudRows()
@@ -5509,93 +4769,6 @@ void CCharacter::SendBroadcastHud(const char *pMessage)
 	GameServer()->SendBroadcast(aBuf, m_pPlayer->GetCID(), false);
 }
 
-bool CCharacter::IsWeaponIndicator()
-{
-	// 2 seconds of showing weapon indicator instead of money broadcast
-	return m_LastWeaponIndTick > Server()->Tick() - Server()->TickSpeed() * 2;
-}
-
-int CCharacter::GetSpawnWeaponIndex(int Weapon)
-{
-	switch (Weapon)
-	{
-	case WEAPON_SHOTGUN: return 0;
-	case WEAPON_GRENADE: return 1;
-	case WEAPON_LASER: return 2;
-	}
-	return -1;
-}
-
-void CCharacter::UpdateWeaponIndicator()
-{
-	if (!m_pPlayer->m_WeaponIndicator || (m_pPlayer->m_Minigame == MINIGAME_SURVIVAL && GameServer()->Survival()->HideWeaponIndicator()))
-		return;
-	for (int i = 0; i < NUM_HOUSES; i++)
-		if (GameServer()->m_pHouses[i]->IsInside(m_pPlayer->GetCID()))
-			return;
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-
-	char aAmmo[32] = "";
-	const char *pName = GameServer()->GetWeaponName(GetActiveWeapon());
-	if (GetActiveWeapon() == WEAPON_TASER && pAccount->m_TaserLevel)
-	{
-		str_format(aAmmo, sizeof(aAmmo), " [%d]", pAccount->m_TaserBattery);
-	}
-	else if (GetActiveWeapon() == WEAPON_PORTAL_RIFLE)
-	{
-		if (!pAccount->m_PortalRifle && Config()->m_SvPortalRifleAmmo)
-			str_format(aAmmo, sizeof(aAmmo), " [%d]", pAccount->m_PortalBattery);
-	}
-	else if (m_IsPortalBlocker)
-	{
-		pName = "Portal Blocker";
-		str_format(aAmmo, sizeof(aAmmo), " [%d]", pAccount->m_PortalBlocker);
-	}
-	else if (m_NumGrogsHolding)
-	{
-		pName = "Grog";
-		str_format(aAmmo, sizeof(aAmmo), " [%d]", m_NumGrogsHolding);
-	}
-
-	char aBuf[256] = "";
-	if (Server()->IsSevendown(m_pPlayer->GetCID()))
-	{
-		if (GameServer()->GetClientDDNetVersion(m_pPlayer->GetCID()) < VERSION_DDNET_NEW_HUD)
-		{
-			str_format(aBuf, sizeof(aBuf), "%s: %s%s", m_pPlayer->Localize("Weapon"), pName, aAmmo);
-		}
-		else
-		{
-			if (GetActiveWeapon() >= NUM_VANILLA_WEAPONS || m_IsPortalBlocker || m_NumGrogsHolding)
-				str_format(aBuf, sizeof(aBuf), "> %s%s", pName, aAmmo);
-		}
-	}
-	else
-	{
-		str_format(aBuf, sizeof(aBuf), "> %s%s <", pName, aAmmo);
-	}
-
-	// dont update, when we change between vanilla weapons, so that no "" is being sent to remove another broadcast, for example a money broadcast
-	if (aBuf[0] || IsWeaponIndicator())
-		SendBroadcastHud(aBuf);
-
-	// dont update when vanilla weapon got triggered and we have new hud
-	if (aBuf[0])
-		m_LastWeaponIndTick = Server()->Tick();
-}
-
-void CCharacter::ResetOnlyFirstPortal()
-{
-	if (m_pPlayer->m_pPortal[PORTAL_FIRST] && !m_pPlayer->m_pPortal[PORTAL_SECOND])
-		m_pPlayer->m_pPortal[PORTAL_FIRST]->Reset();
-}
-
-bool CCharacter::CanCollectPortalRifle()
-{
-	return !Config()->m_SvNoBonusPunishPortal || !m_NoBonusContext.m_InArea;
-}
-
 int CCharacter::HasFlag()
 {
 	return ((CGameControllerDDRace*)GameServer()->m_pController)->HasFlag(this);
@@ -5620,8 +4793,7 @@ bool CCharacter::SendExtendedEntity(CEntity *pEntity)
 {
 	int ClientVersion = GameServer()->GetClientDDNetVersion(m_pPlayer->GetCID());
 	return ClientVersion >= VERSION_DDNET_SWITCH && ClientVersion < VERSION_DDNET_ENTITY_NETOBJS
-		&& !m_pPlayer->IsPaused() && m_pPlayer->GetTeam() != TEAM_SPECTATORS && !pEntity->NetworkClipped(m_pPlayer->GetCID(), false, true)
-		&& (pEntity->m_PlotID < PLOT_START || pEntity->m_PlotID == GetCurrentTilePlotID() || pEntity->IsPlotDoor());
+		&& !m_pPlayer->IsPaused() && m_pPlayer->GetTeam() != TEAM_SPECTATORS && !pEntity->NetworkClipped(m_pPlayer->GetCID(), false, true);
 }
 
 void CCharacter::CheckMoved()
@@ -5634,10 +4806,6 @@ void CCharacter::CheckMoved()
 
 void CCharacter::ForceSetPos(vec2 Pos)
 {
-	int CurrentPlotID = GetCurrentTilePlotID(true);
-	if (CurrentPlotID >= PLOT_START && CurrentPlotID != GameServer()->m_Plots.GetTilePlotID(Pos))
-		m_pPlayer->StopPlotEditing();
-
 	m_Core.m_Pos = m_Pos = m_PrevPos = Pos;
 
 	int Flag = HasFlag();
@@ -5660,8 +4828,6 @@ bool CCharacter::OnNoBonusArea(bool Enter, bool Silent)
 	m_NoBonusContext.m_SavedBonus.m_NoBonusMaxJumps = Config()->m_SvNoBonusMaxJumps;
 	m_LastNoBonusTick = Server()->Tick();
 
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-
 	// Save or load previous bonuses
 	if (Enter)
 	{
@@ -5671,25 +4837,15 @@ bool CCharacter::OnNoBonusArea(bool Enter, bool Silent)
 		EndlessHook(false, -1, Silent);
 		InfiniteJumps(false, -1, Silent);
 		SetJumps(minimum(m_Core.m_Jumps, Config()->m_SvNoBonusMaxJumps), Silent);
-		if (Config()->m_SvNoBonusPunishPortal)
-		{
-			m_NoBonusContext.m_SavedBonus.m_PortalRifle = GetWeaponGot(WEAPON_PORTAL_RIFLE);
-			GiveWeapon(WEAPON_PORTAL_RIFLE, true, -1, pAccount->m_PortalRifle);
-		}
 	}
 	else
 	{
 		EndlessHook(m_NoBonusContext.m_SavedBonus.m_EndlessHook, -1, Silent);
 		InfiniteJumps(m_NoBonusContext.m_SavedBonus.m_InfiniteJumps, -1, Silent);
 		SetJumps(m_NoBonusContext.m_SavedBonus.m_Jumps, Silent);
-		if (m_NoBonusContext.m_SavedBonus.m_PortalRifle)
-		{
-			GiveWeapon(WEAPON_PORTAL_RIFLE, false, -1, pAccount->m_PortalRifle);
-		}
 		m_NoBonusContext.m_SavedBonus.m_EndlessHook = false;
 		m_NoBonusContext.m_SavedBonus.m_InfiniteJumps = false;
 		m_NoBonusContext.m_SavedBonus.m_Jumps = 0;
-		m_NoBonusContext.m_SavedBonus.m_PortalRifle = false;
 	}
 
 	return true;
@@ -5894,147 +5050,6 @@ int CCharacter::GetAliveState()
 	return 0;
 }
 
-bool CCharacter::GrogTick()
-{
-	int64 Now = Server()->Tick();
-	if (m_FirstPermilleTick)
-	{
-		// Decrease by 0.1 permille every 5 minutes
-		int64 StartTickDiff = Now - m_FirstPermilleTick;
-		if (StartTickDiff % (Server()->TickSpeed() * 60 * 5) == 0)
-		{
-			m_pPlayer->m_Permille--;
-			if (m_pPlayer->m_Permille <= 0)
-			{
-				m_FirstPermilleTick = 0;
-				m_NextGrogEmote = 0;
-			}
-		}
-		else
-		{
-			// Random grog actions
-			if (!m_NextGrogEmote || m_NextGrogEmote - Now < 0)
-			{
-				int Random = random_int(0, 2);
-				GameServer()->SendEmoticon(m_pPlayer->GetCID(), Random == 0 ? EMOTICON_HEARTS : Random == 1 ? EMOTICON_EYES : EMOTICON_MUSIC);
-				SetEmote(EMOTE_HAPPY, Now + Server()->TickSpeed() * 2);
-				m_NextGrogEmote = Now + Server()->TickSpeed() * random_int(5, 60);
-			}
-
-			// Balance impaired
-			if (m_pPlayer->m_Permille >= 8) // 0.8
-			{
-				if (!m_NextGrogBalance)
-				{
-					m_NextGrogBalance = GetNextGrogActionTick();
-				}
-
-				if (m_NextGrogBalance - Now < 0)
-				{
-					// 3/4 second
-					if (Now - m_NextGrogBalance > Server()->TickSpeed() / 4*3)
-					{
-						m_NextGrogBalance = 0;
-						if (m_GrogBalancePosX != GROG_BALANCE_POS_UNSET)
-						{
-							// Reset, so GrogDirDelay below is not triggered
-							m_SavedInput.m_Direction = m_PrevInput.m_Direction = m_Input.m_Direction = 0;
-						}
-						m_GrogBalancePosX = GROG_BALANCE_POS_UNSET;
-					}
-					else
-					{
-						if (m_GrogBalancePosX == GROG_BALANCE_POS_UNSET && m_Input.m_Direction == 0 && m_IsGrounded)
-						{
-							m_GrogBalancePosX = m_Pos.x;
-							int Emoticon = EMOTICON_SPLATTEE + random_int(0, 2); // one of the three angry emotes
-							GameServer()->SendEmoticon(m_pPlayer->GetCID(), Emoticon);
-							SetEmote(EMOTE_ANGRY, Now + Server()->TickSpeed() * 2);
-						}
-
-						int Dir = m_Pos.x > m_GrogBalancePosX+1 ? -1 : m_Pos.x < m_GrogBalancePosX-1 ? 1 : 0;
-						if (Dir != m_GrogDirection && Dir != 0)
-							m_GrogDirection = Dir;
-					}
-				}
-			}
-			else
-			{
-				// Reset so we don't take weird values and keep an input or smth
-				m_NextGrogBalance = 0;
-				if (m_GrogBalancePosX != GROG_BALANCE_POS_UNSET)
-				{
-					// Reset, so GrogDirDelay below is not triggered
-					m_SavedInput.m_Direction = m_PrevInput.m_Direction = m_Input.m_Direction = 0;
-				}
-				m_GrogBalancePosX = GROG_BALANCE_POS_UNSET;
-			}
-
-			// Input delayed
-			if (m_pPlayer->m_Permille >= 15) // 1.5
-			{
-				if (!m_NextGrogDirDelay)
-				{
-					m_NextGrogDirDelay = GetNextGrogActionTick();
-				}
-
-				if (m_NextGrogDirDelay - Now < 0)
-				{
-					if (m_GrogDirDelayEnd && m_GrogDirDelayEnd < Server()->Tick())
-					{
-						m_NextGrogDirDelay = 0;
-						m_GrogDirDelayEnd = 0;
-					}
-					else if (m_SavedInput.m_Direction != m_PrevInput.m_Direction)
-					{
-						// Don't set yet when we're stil balancing
-						if (!m_GrogDirDelayEnd && m_GrogBalancePosX == GROG_BALANCE_POS_UNSET)
-						{
-							int Emoticon = EMOTICON_SPLATTEE + random_int(0, 2); // one of the three angry emotes
-							GameServer()->SendEmoticon(m_pPlayer->GetCID(), Emoticon);
-							SetEmote(EMOTE_ANGRY, Now + Server()->TickSpeed() * 2);
-							// 1/3 second delayed
-							m_GrogDirDelayEnd = Now + Server()->TickSpeed() / 3;
-							// keep previous input for now
-							m_SavedInput.m_Direction = m_PrevInput.m_Direction;
-						}
-					}
-				}
-			}
-			else
-			{
-				// Reset so we don't take weird values and keep an input or smth
-				m_NextGrogDirDelay = 0;
-				m_GrogDirDelayEnd = 0;
-			}
-		}
-	}
-
-	// Grog spirit xp boost for wise men
-	int GrogSpirit = DetermineGrogSpirit();
-	// little confetti when we reached a higher grogspirit lvl :)
-	if (GrogSpirit > m_GrogSpirit)
-		GameServer()->CreateFinishConfetti(m_Pos, TeamMask());
-	m_GrogSpirit = GrogSpirit;
-
-	// After 3 seconds of freeze, disable passive
-	if (m_pPlayer->m_Permille && m_PassiveEndTick && m_FirstFreezeTick && m_FirstFreezeTick + Server()->TickSpeed() * 3 < Server()->Tick())
-	{
-		m_PassiveEndTick = 0;
-		Passive(false, -1, true);
-	}
-
-	return false;
-}
-
-int64 CCharacter::GetNextGrogActionTick()
-{
-	int Seconds = random_int(20, 60);
-	float Multiplier = random_int(5, 10) / 10.f;
-	int DecreaseSeconds = minimum((int)(m_pPlayer->m_Permille * 3 * Multiplier), Seconds - 1);
-	return Server()->Tick() + Server()->TickSpeed() * (Seconds - DecreaseSeconds);
-}
-
 bool CCharacter::SetZombieHuman(bool Zombie, int HitHumanID, bool Silent)
 {
 	if (m_IsZombie == Zombie)
@@ -6126,11 +5141,6 @@ bool CCharacter::TryHumanTransformation(CCharacter *pTarget)
 			{
 				Jetpack(true, -1, true);
 				pTarget->Jetpack(false, -1, true);
-			}
-			if (Special & SPECIAL_SPREADWEAPON)
-			{
-				SpreadWeapon(i, true, -1, true);
-				pTarget->SpreadWeapon(i, false, -1, true);
 			}
 			if (Special & SPECIAL_TELEWEAPON)
 			{
@@ -6225,7 +5235,6 @@ bool CCharacter::SetSafeArea(bool Enter, bool Silent)
 			pFlag->Reset();
 		}
 
-		mem_copy(m_SavedInGame.m_aSpawnWeaponActive, m_aSpawnWeaponActive, sizeof(m_SavedInGame.m_aSpawnWeaponActive));
 		BackupWeapons(BACKUP_INGAME);
 		GiveWeapon(WEAPON_HAMMER);
 		GiveWeapon(WEAPON_GUN);
@@ -6247,7 +5256,6 @@ bool CCharacter::SetSafeArea(bool Enter, bool Silent)
 	else
 	{
 		SetZombieHuman(m_SavedInGame.m_IsZombie);
-		mem_copy(m_aSpawnWeaponActive, m_SavedInGame.m_aSpawnWeaponActive, sizeof(m_aSpawnWeaponActive));
 		LoadWeaponBackup(BACKUP_INGAME);
 		EndlessHook(m_SavedInGame.m_EndlessHook || m_EndlessHook, -1, Silent);
 		InfiniteJumps(m_SavedInGame.m_InfiniteJumps || m_SuperJump, -1, Silent);
@@ -6258,7 +5266,6 @@ bool CCharacter::SetSafeArea(bool Enter, bool Silent)
 		m_SavedInGame.m_Jetpack = false;
 		m_SavedInGame.m_Jumps = 2;
 		m_SavedInGame.m_IsZombie = false;
-		mem_zero(m_SavedInGame.m_aSpawnWeaponActive, sizeof(m_SavedInGame.m_aSpawnWeaponActive));
 	}
 	return true;
 }
@@ -6286,14 +5293,6 @@ void CCharacter::OnPlayerHook()
 	if (!pHookedTee)
 		return;
 
-	if (m_HookPower != HOOK_NORMAL)
-		pHookedTee->m_PowerHookedID = m_pPlayer->GetCID();
-
-	// set hook extra stuff
-	if (m_HookPower == ATOM && !pHookedTee->m_Atom)
-		new CAtom(GameWorld(), pHookedTee->m_Pos, m_Core.m_HookedPlayer);
-	if (m_HookPower == TRAIL && !pHookedTee->m_Trail)
-		new CTrail(GameWorld(), pHookedTee->m_Pos, m_Core.m_HookedPlayer);
 }
 
 void CCharacter::ReleaseHook(bool Other)
@@ -6341,55 +5340,12 @@ void CCharacter::InfRainbow(bool Set, int FromID, bool Silent)
 	GameServer()->SendExtraMessage(INF_RAINBOW, m_pPlayer->GetCID(), Set, FromID, Silent);
 }
 
-void CCharacter::Atom(bool Set, int FromID, bool Silent)
-{
-	m_Atom = Set;
-	if (Set)
-		new CAtom(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(ATOM, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::Trail(bool Set, int FromID, bool Silent)
-{
-	m_Trail = Set;
-	if (Set)
-		new CTrail(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(TRAIL, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
 void CCharacter::SpookyGhost(bool Set, int FromID, bool Silent)
 {
 	m_pPlayer->m_HasSpookyGhost = Set;
 	GameServer()->SendExtraMessage(SPOOKY_GHOST, m_pPlayer->GetCID(), Set, FromID, Silent);
 	if (!Silent && Set)
 		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("For more info, say '/helptoggle'"));
-}
-
-void CCharacter::Meteor(bool Set, int FromID, bool Infinite, bool Silent)
-{
-	if (Set)
-	{
-		if (m_pPlayer->m_InfMeteors + m_Meteors >= 50)
-		{
-			GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You already have the maximum of 50 meteors"));
-			return;
-		}
-
-		vec2 Direction = normalize(vec2(m_LatestInput.m_TargetX, m_LatestInput.m_TargetY));
-		vec2 ProjStartPos = m_Pos + Direction * GetProximityRadius()*0.75f;
-
-		Infinite ? m_pPlayer->m_InfMeteors++ : m_Meteors++;
-		new CMeteor(GameWorld(), ProjStartPos, m_pPlayer->GetCID(), Infinite);
-	}
-	else
-	{
-		if (!m_Meteors && !m_pPlayer->m_InfMeteors)
-			return;
-
-		m_Meteors = 0;
-		m_pPlayer->m_InfMeteors = 0;
-	}
-	GameServer()->SendExtraMessage(Infinite ? INF_METEOR : METEOR, m_pPlayer->GetCID(), Set, FromID, Silent);
 }
 
 void CCharacter::Passive(bool Set, int FromID, bool Silent)
@@ -6452,20 +5408,6 @@ void CCharacter::DDraceMode(int FromID, bool Silent)
 	GameServer()->SendExtraMessage(DDRACE_MODE, m_pPlayer->GetCID(), true, FromID, Silent);
 }
 
-void CCharacter::Bloody(bool Set, int FromID, bool Silent)
-{
-	m_Bloody = Set;
-	m_StrongBloody = false;
-	GameServer()->SendExtraMessage(BLOODY, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::StrongBloody(bool Set, int FromID, bool Silent)
-{
-	m_StrongBloody = Set;
-	m_Bloody = false;
-	GameServer()->SendExtraMessage(STRONG_BLOODY, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
 void CCharacter::ScrollNinja(bool Set, int FromID, bool Silent)
 {
 	if (m_ScrollNinja == Set)
@@ -6476,14 +5418,6 @@ void CCharacter::ScrollNinja(bool Set, int FromID, bool Silent)
 	else
 		RemoveNinja();
 	GameServer()->SendExtraMessage(SCROLL_NINJA, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::HookPower(int Extra, int FromID, bool Silent)
-{
-	if (m_HookPower == Extra)
-		return;
-	m_HookPower = Extra;
-	GameServer()->SendExtraMessage(HOOK_POWER, m_pPlayer->GetCID(), true, FromID, Silent, Extra);
 }
 
 void CCharacter::EndlessHook(bool Set, int FromID, bool Silent)
@@ -6500,16 +5434,6 @@ void CCharacter::InfiniteJumps(bool Set, int FromID, bool Silent)
 		return;
 	m_SuperJump = Set;
 	GameServer()->SendExtraMessage(INFINITE_JUMPS, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::SpreadWeapon(int Type, bool Set, int FromID, bool Silent)
-{
-	if (!GameServer()->IsValidSpreadWeapon(Type))
-		return;
-	if (m_aSpreadWeapon[Type] == Set)
-		return;
-	m_aSpreadWeapon[Type] = Set;
-	GameServer()->SendExtraMessage(SPREAD_WEAPON, m_pPlayer->GetCID(), Set, FromID, Silent, Type);
 }
 
 void CCharacter::FreezeHammer(bool Set, int FromID, bool Silent)
@@ -6585,58 +5509,6 @@ void CCharacter::Snake(bool Set, int FromID, bool Silent)
 		GameServer()->SendExtraMessage(SNAKE, m_pPlayer->GetCID(), Set, FromID, Silent);
 }
 
-void CCharacter::Lovely(bool Set, int FromID, bool Silent)
-{
-	m_Lovely = Set;
-	if (m_Lovely)
-		new CLovely(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(LOVELY, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::RotatingBall(bool Set, int FromID, bool Silent)
-{
-	m_RotatingBall = Set;
-	if (m_RotatingBall)
-		new CRotatingBall(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(ROTATING_BALL, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::EpicCircle(bool Set, int FromID, bool Silent)
-{
-	if (m_EpicCircle == Set)
-		return;
-	m_EpicCircle = Set;
-	if (m_EpicCircle)
-		new CEpicCircle(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(EPIC_CIRCLE, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::StaffInd(bool Set, int FromID, bool Silent)
-{
-	m_StaffInd = Set;
-	if (m_StaffInd)
-		new CStaffInd(GameWorld(), m_Pos, m_pPlayer->GetCID());
-	GameServer()->SendExtraMessage(STAFF_IND, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::RainbowName(bool Set, int FromID, bool Silent)
-{
-	m_pPlayer->m_RainbowName = Set;
-	GameServer()->SendExtraMessage(RAINBOW_NAME, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::Confetti(bool Set, int FromID, bool Silent)
-{
-	m_Confetti = Set;
-	GameServer()->SendExtraMessage(CONFETTI, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
-void CCharacter::Sparkle(bool Set, int FromID, bool Silent)
-{
-	m_pPlayer->m_Sparkle = Set;
-	GameServer()->SendExtraMessage(SPARKLE, m_pPlayer->GetCID(), Set, FromID, Silent);
-}
-
 void CCharacter::SetJumps(int NewJumps, bool Silent)
 {
 	if (NewJumps == m_Core.m_Jumps)
@@ -6672,130 +5544,4 @@ void CCharacter::OnRainbowVIP()
 	}
 
 	Rainbow(!(m_Rainbow || m_pPlayer->m_InfRainbow), m_pPlayer->GetCID());
-}
-
-void CCharacter::OnBloodyVIP()
-{
-	if (!GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP"));
-		return;
-	}
-
-	Bloody(!(m_Bloody || m_StrongBloody), m_pPlayer->GetCID());
-	Atom(false, -1, true);
-	Trail(false, -1, true);
-	RotatingBall(false, -1, true);
-	EpicCircle(false, -1, true);
-}
-
-void CCharacter::OnAtomVIP()
-{
-	if (!GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP"));
-		return;
-	}
-
-	Atom(!m_Atom, m_pPlayer->GetCID());
-	Bloody(false, -1, true);
-	Trail(false, -1, true);
-	RotatingBall(false, -1, true);
-	EpicCircle(false, -1, true);
-}
-
-void CCharacter::OnTrailVIP()
-{
-	if (!GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP"));
-		return;
-	}
-
-	Trail(!m_Trail, m_pPlayer->GetCID());
-	Atom(false, -1, true);
-	Bloody(false, -1, true);
-	EpicCircle(false, -1, true);
-}
-
-void CCharacter::OnSpreadGunVIP()
-{
-	if (!GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP"));
-		return;
-	}
-
-	SpreadWeapon(WEAPON_GUN, !m_aSpreadWeapon[WEAPON_GUN], m_pPlayer->GetCID());
-}
-
-void CCharacter::OnRainbowHookVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	HookPower(m_HookPower == RAINBOW ? HOOK_NORMAL : RAINBOW, m_pPlayer->GetCID());
-}
-
-void CCharacter::OnRotatingBallVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	RotatingBall(!m_RotatingBall, m_pPlayer->GetCID());
-	Atom(false, -1, true);
-	Bloody(false, -1, true);
-}
-
-void CCharacter::OnEpicCircleVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	EpicCircle(!m_EpicCircle, m_pPlayer->GetCID());
-	Atom(false, -1, true);
-	Bloody(false, -1, true);
-	Trail(false, -1, true);
-}
-
-void CCharacter::OnLovelyVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	Lovely(!m_Lovely, m_pPlayer->GetCID());
-}
-
-void CCharacter::OnRainbowNameVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	RainbowName(!m_pPlayer->m_RainbowName, m_pPlayer->GetCID());
-}
-
-void CCharacter::OnSparkleVIP()
-{
-	if (GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP != VIP_PLUS)
-	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP+"));
-		return;
-	}
-
-	Sparkle(!m_pPlayer->m_Sparkle, m_pPlayer->GetCID());
 }

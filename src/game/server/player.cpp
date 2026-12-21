@@ -153,15 +153,9 @@ void CPlayer::Reset()
 
 	m_RainbowSpeed = GameServer()->Config()->m_SvRainbowSpeedDefault;
 	m_RainbowColor = 0;
-	m_RainbowName = false;
-	m_Sparkle = false;
 	m_InfRainbow = false;
-	m_InfMeteors = 0;
-
-	m_InstagibScore = 0;
 
 	m_ForceSpawnPos = vec2(-1, -1);
-	m_WeaponIndicator = GameServer()->Config()->m_SvWeaponIndicatorDefault;
 
 	m_SavedMinigameTee = false;
 	m_Minigame = MINIGAME_NONE;
@@ -169,10 +163,7 @@ void CPlayer::Reset()
 	m_SpookyGhost = false;
 	m_HasSpookyGhost = false;
 
-	m_ConfettiWinEffectTick = 0;
-
 	m_ScoreMode = GameServer()->Config()->m_SvDefaultScoreMode;
-	m_HasRoomKey = false;
 	m_HasProjectileHammer = false;
 
 	m_ForcedSkin = SKIN_NONE;
@@ -194,23 +185,13 @@ void CPlayer::Reset()
 	m_TeeControlForcedID = -1;
 	m_ClanProtectionPunished = false;
 
-	for (int i = 0; i < NUM_PORTALS; i++)
-		m_pPortal[i] = 0;
-
-	m_PlotAuctionPrice = 0;
-	m_aPlotSwapUsername[0] = '\0';
-	m_PlotSpawn = false;
-	m_ToggleSpawn = false;
 	m_CheckedSavePlayer = false;
 	m_LoadedSavedPlayer = false;
 	m_LastMoneyXPBomb = 0;
 	m_LastVote = 0;
-	m_LastPlotAuction = 0;
-	m_LastPlotSwap = 0;
 	m_aSecurityPin[0] = '\0';
 	m_LocalChat = false;
 
-	m_SilentFarm = 0;
 	m_SkipSetViewPos = 0;
 
 	m_BotDetected = false;
@@ -222,15 +203,11 @@ void CPlayer::Reset()
 	m_ViewCursorID = -2;
 	m_ViewCursorZoomed = false;
 
-	m_ZoomCursor = true;
-	m_StandardShowDistance = m_ShowDistance;
-	m_SentShowDistance = false;
 	m_CameraInfo.Reset();
 
 	for (int i = 0; i < VANILLA_MAX_CLIENTS; i++)
 		m_aStrongWeakID[i] = 0;
 
-	m_HideDrawings = false;
 	m_LastMovementTick = 0;
 
 	m_VoteQuestionRunning = false;
@@ -241,28 +218,22 @@ void CPlayer::Reset()
 	m_aDesignSuggestion[0] = '\0';
 	m_LastRedirectTryTick = 0;
 	m_LastMoneyPay = 0;
-	m_HideBroadcasts = false;
 
 	m_IsBirthdayGift = false;
 	m_LastCustomColorsCheckTick = 0;
 	m_DisableCustomColorsTick = 0;
 
-	m_TaserShield = 0;
 	m_DoubleXpLifesLeft = 0;
 
 	m_HideFromSpecCount = false;
 	m_aDelayedJoinMsg[0] = '\0';
 	m_LockSpecPosUntil = 0;
-	m_Permille = 0;
 	m_Language = g_Localization.GetLanguage(GameServer()->Config()->m_SvDefaultLanguage);
 	m_LanguageExplicit = false;
 
 	m_GotImmunityFlagMessage = false;
 	m_LastHumanTryTick = 0;
 
-	Server()->SetHighBandwidth(m_ClientID, GameServer()->Config()->m_SvHighBandwidth);
-	m_SavePlayerDisconnect = false;
-	m_NoWeaponFix = false;
 	m_BanPicker = false;
 }
 
@@ -564,18 +535,7 @@ void CPlayer::Snap(int SnappingClient)
 		CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
 
 		// check for minigames first, then normal score modes, as minigames of course overwrite the wanted scoremodes
-		if (pSnapping->m_Minigame == MINIGAME_BLOCK)
-			Score = pAccount->m_Kills;
-		else if (pSnapping->m_Minigame == MINIGAME_SURVIVAL)
-			Score = pAccount->m_SurvivalKills;
-		else if (pSnapping->m_Minigame == MINIGAME_DURAK || GameServer()->Durak()->IsPlayerOnSeat(SnappingClient))
-			Score = pAccount->m_DurakWins;
-		else if (pSnapping->m_Minigame == MINIGAME_INSTAGIB_BOOMFNG || pSnapping->m_Minigame == MINIGAME_INSTAGIB_FNG)
-		{
-			Score = m_InstagibScore;
-			AccUsed = false;
-		}
-		else if (pSnapping->m_Minigame == MINIGAME_1VS1 || (m_Minigame == MINIGAME_1VS1 && GameServer()->Arenas()->FightStarted(m_ClientID) && pSnapping->m_ScoreMode != SCORE_TIME)) // 1vs1 broadcasts 1vs1 score to everyone
+		if (pSnapping->m_Minigame == MINIGAME_1VS1 || (m_Minigame == MINIGAME_1VS1 && GameServer()->Arenas()->FightStarted(m_ClientID) && pSnapping->m_ScoreMode != SCORE_TIME)) // 1vs1 broadcasts 1vs1 score to everyone
 		{
 			Score = GameServer()->Arenas()->GetClientScore(m_ClientID);
 			AccUsed = false;
@@ -656,12 +616,6 @@ void CPlayer::Snap(int SnappingClient)
 			else
 			{
 				m_LockSpecPosUntil = 0;
-			}
-			// when we are spectating while being affected by rainbowname people we dont wanna focus on one player, so that no tee gets transparent due to IsOtherTeam
-			// its now actually only activated when we spec someone who has rainbowname, rest is handled in the update function
-			if (SpecMode == SPEC_PLAYER && GameServer()->m_RainbowName.IsAffected(m_ClientID))
-			{
-				SpectatorID = m_ClientID;
 			}
 		}
 
@@ -847,7 +801,7 @@ void CPlayer::Snap(int SnappingClient)
 		bool ShowTeam = pSnapping->GetSpectatorID() >= 0 && GameServer()->GetDDRaceTeam(pSnapping->GetSpectatorID()) == GameServer()->GetDDRaceTeam(m_ClientID);
 		bool IsSpectating = IsPaused && (pSnapping->GetSpectatorID() == m_ClientID || ShowTeam);
 		int ClientID = IsSpectating ? m_ClientID : SnappingClient;
-		if (GameServer()->Arenas()->FightStarted(ClientID) || GameServer()->Durak()->InDurakGame(ClientID))
+		if (GameServer()->Arenas()->FightStarted(ClientID))
 		{
 			ShowSpec = pSnapping->m_ShowOthers == 1;
 		}
@@ -1000,7 +954,7 @@ int CPlayer::GetHidePlayerTeam(int Asker)
 {
 	CPlayer *pAsker = GameServer()->m_apPlayers[Asker];
 	if (m_TeeControllerID != Asker && m_Team != TEAM_SPECTATORS && ((GameServer()->Config()->m_SvHideDummies && m_IsDummy)
-		|| (GameServer()->Config()->m_SvHideMinigamePlayers && !GameServer()->Durak()->InDurakGame(m_ClientID) && !GameServer()->Arenas()->FightStarted(m_ClientID) && pAsker->m_Minigame != m_Minigame)))
+		|| (GameServer()->Config()->m_SvHideMinigamePlayers && !GameServer()->Arenas()->FightStarted(m_ClientID) && pAsker->m_Minigame != m_Minigame)))
 		return TEAM_BLUE;
 	return m_Team;
 }
@@ -1015,17 +969,6 @@ int CPlayer::GetAuthedHighlighted()
 	if (GameServer()->Config()->m_SvLocalChat)
 		return m_LocalChat ? AUTHED_HELPER : AUTHED_NO;
 	return GameServer()->Config()->m_SvAuthedHighlighted ? Server()->GetAuthedState(m_ClientID) : AUTHED_NO;
-}
-
-bool CPlayer::RestrictZoom()
-{
-	// allow zoom in block and 1vs1
-	return IsMinigame() && m_Minigame != MINIGAME_BLOCK && m_Minigame != MINIGAME_1VS1 && m_Minigame != MINIGAME_DURAK;
-}
-
-float CPlayer::GetZoomLevel()
-{
-	return m_ShowDistance.x / m_StandardShowDistance.x;
 }
 
 void CPlayer::SetViewPos(vec2 Pos)
@@ -1050,16 +993,9 @@ bool CPlayer::JoinChat(bool Local)
 
 void CPlayer::OnDisconnect()
 {
-	if (m_SavePlayerDisconnect && GameServer()->Config()->m_SvDisconnectSaveTees)
-	{
-		GameServer()->m_SavedTees.SaveCharacter(m_ClientID, SAVE_DISCONNECT, GameServer()->Config()->m_SvDisconnectSaveTeeExpire);
-	}
-
 	KillCharacter();
 
 	GameServer()->Arenas()->OnPlayerLeave(m_ClientID, true);
-	GameServer()->Durak()->OnPlayerLeave(m_ClientID, true);
-	GameServer()->Survival()->OnPlayerLeave(m_ClientID, true);
 	GameServer()->m_Accounts.Logout(GetAccID());
 
 	CGameControllerDDRace* Controller = (CGameControllerDDRace*)GameServer()->m_pController;
@@ -1223,9 +1159,7 @@ void CPlayer::OnDirectInput(CNetObj_PlayerInput *NewInput, bool TeeControlled)
 	if(!m_pCharacter && m_Team != TEAM_SPECTATORS && !GameServer()->Arenas()->FightStarted(m_ClientID) && (NewInput->m_Fire&1))
 		m_Spawning = true;
 
-	if(((!m_pCharacter && m_Team == TEAM_SPECTATORS) || m_Paused) && (NewInput->m_Fire&1)
-		// to prevent clicking after you got killed and immediately unspectate your killer on accident
-		&& GameServer()->Survival()->AllowClickToSpectate(m_ClientID))
+	if(((!m_pCharacter && m_Team == TEAM_SPECTATORS) || m_Paused) && (NewInput->m_Fire&1))
 	{
 		if(!m_ActiveSpecSwitch)
 		{
@@ -1402,8 +1336,6 @@ void CPlayer::SetTeam(int Team, bool DoChatMsg)
 	if (Team == TEAM_SPECTATORS)
 	{
 		GameServer()->Arenas()->OnPlayerLeave(m_ClientID);
-		GameServer()->Durak()->OnPlayerLeave(m_ClientID);
-		GameServer()->Survival()->OnPlayerLeave(m_ClientID);
 
 		CGameControllerDDRace* Controller = (CGameControllerDDRace*)GameServer()->m_pController;
 		Controller->m_Teams.SetForceCharacterTeam(m_ClientID, 0);
@@ -1470,33 +1402,9 @@ void CPlayer::TryRespawn()
 	{
 		Index = TILE_SHOP;
 	}
-	else if (m_DummyMode == DUMMYMODE_PLOT_SHOP_DUMMY)
-	{
-		Index = TILE_PLOT_SHOP;
-	}
 	else if (m_DummyMode == DUMMYMODE_BANK_DUMMY)
 	{
 		Index = TILE_BANK;
-	}
-	else if (m_DummyMode == DUMMYMODE_TAVERN_DUMMY)
-	{
-		Index = TILE_TAVERN;
-	}
-	else if (m_Minigame == MINIGAME_BLOCK || m_DummyMode == DUMMYMODE_V3_BLOCKER)
-	{
-		Index = GameServer()->BlockMg()->SpawnIndex(m_ClientID);
-	}
-	else if (m_Minigame == MINIGAME_SURVIVAL)
-	{
-		Index = GameServer()->Survival()->SpawnIndex(m_ClientID);
-	}
-	else if (m_Minigame == MINIGAME_INSTAGIB_BOOMFNG)
-	{
-		Index = ENTITY_SPAWN_RED;
-	}
-	else if (m_Minigame == MINIGAME_INSTAGIB_FNG)
-	{
-		Index = ENTITY_SPAWN_BLUE;
 	}
 	else if (m_Minigame == MINIGAME_1VS1)
 	{
@@ -1504,17 +1412,6 @@ void CPlayer::TryRespawn()
 			SpawnPos = GameServer()->Arenas()->GetSpawnPos(m_ClientID);
 		else
 			Index = GameServer()->Arenas()->SpawnIndex(m_ClientID);
-	}
-	else if (m_Minigame == MINIGAME_DURAK)
-	{
-		// overriden by m_ForceSpawnPos while in an active game
-		Index = GameServer()->Durak()->SpawnIndex(m_ClientID);
-	}
-	else if ((m_PlotSpawn && !m_ToggleSpawn) || (!m_PlotSpawn && m_ToggleSpawn))
-	{
-		int PlotID = GameServer()->m_Plots.GetPlotID(GetAccID());
-		if (PlotID > 0)
-			SpawnPos = GameServer()->m_Plots.GetToTele(PlotID);
 	}
 
 	// its gonna be loaded in CCharacter::Spawn()
@@ -1532,7 +1429,6 @@ void CPlayer::TryRespawn()
 
 	CGameControllerDDRace* Controller = (CGameControllerDDRace*)GameServer()->m_pController;
 
-	m_ToggleSpawn = false;
 	m_WeakHookSpawn = false;
 	m_Spawning = false;
 	m_pCharacter = new(m_ClientID) CCharacter(&GameServer()->m_World);
@@ -1803,11 +1699,8 @@ void CPlayer::RainbowTick()
 	if (Server()->Tick() % 2 != 0)
 		return;
 
-	if (!m_InfRainbow && (!m_pCharacter || (!m_pCharacter->m_Rainbow && m_pCharacter->GetPowerHooked() != RAINBOW)))
+	if (!m_InfRainbow && (!m_pCharacter || !m_pCharacter->m_Rainbow))
 		return;
-
-	if (m_pCharacter && m_pCharacter->GetPowerHooked() == RAINBOW)
-		m_pCharacter->m_IsRainbowHooked = true;
 
 	m_RainbowColor = (m_RainbowColor + m_RainbowSpeed) % 256;
 
@@ -1854,20 +1747,6 @@ void CPlayer::ShowNameShort()
 int CPlayer::GetAccID()
 {
 	return GameServer()->m_Accounts.GetAccIdByClientId(m_ClientID);
-}
-
-void CPlayer::BankCurrTransaction(float Amount, const char *pDescription)
-{
-	if (GetAccID() < ACC_START || Amount == 0)
-		return;
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
-	pAccount->m_Euros += Amount;
-
-	char aDescription[256];
-	str_format(aDescription, sizeof(aDescription), "%.2f %s", Amount, pDescription);
-	GameServer()->m_Accounts.WriteDonationFile(CAccounts::TYPE_PURCHASE, Amount, GetAccID(), aDescription);
-	ApplyMoneyHistoryMsg(Amount, pDescription);
 }
 
 bool CPlayer::BankTransaction(int64 Amount, const char *pDescription)
@@ -1930,48 +1809,6 @@ void CPlayer::ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription)
 	}
 }
 
-void CPlayer::ApplyMoneyHistoryMsg(float Amount, const char *pDescription)
-{
-	if (!pDescription[0] || GetAccID() < ACC_START)
-		return;
-
-	const char *pType = "WALLET";
-	char aDescription[256];
-	str_format(aDescription, sizeof(aDescription), "[%s] %s%.2f %s", pType, Amount > 0 ? "+" : "", Amount, pDescription);
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
-	str_copy(pAccount->m_aLastMoneyTransaction[4], pAccount->m_aLastMoneyTransaction[3], sizeof(pAccount->m_aLastMoneyTransaction[4]));
-	str_copy(pAccount->m_aLastMoneyTransaction[3], pAccount->m_aLastMoneyTransaction[2], sizeof(pAccount->m_aLastMoneyTransaction[3]));
-	str_copy(pAccount->m_aLastMoneyTransaction[2], pAccount->m_aLastMoneyTransaction[1], sizeof(pAccount->m_aLastMoneyTransaction[2]));
-	str_copy(pAccount->m_aLastMoneyTransaction[1], pAccount->m_aLastMoneyTransaction[0], sizeof(pAccount->m_aLastMoneyTransaction[1]));
-	str_copy(pAccount->m_aLastMoneyTransaction[0], aDescription, sizeof(pAccount->m_aLastMoneyTransaction[0]));
-
-	char aFilename[IO_MAX_PATH_LENGTH];
-	char aBuf[1024];
-	char aTimestamp[256];
-	str_timestamp_format(aTimestamp, sizeof(aTimestamp), FORMAT_DATE);
-	str_format(aFilename, sizeof(aFilename), "dumps/%s/money_%s.txt", GameServer()->Config()->m_SvMoneyHistoryFilePath, aTimestamp);
-	str_timestamp_format(aTimestamp, sizeof(aTimestamp), FORMAT_SPACE);
-	str_format(aBuf, sizeof(aBuf),
-		"[%s][%s] account='%s' msg='%s%.2f %s' name='%s'",
-		aTimestamp, pType,
-		GameServer()->m_Accounts.Get(GetAccID()).m_Username,
-		Amount > 0 ? "+" : "", Amount, pDescription,
-		Server()->ClientName(m_ClientID)
-	);
-	IOHANDLE File = GameServer()->Storage()->OpenFile(aFilename, IOFLAG_APPEND, IStorage::TYPE_SAVE);
-	if(File)
-	{
-		io_write(File, aBuf, str_length(aBuf));
-		io_write_newline(File);
-		io_close(File);
-	}
-	else
-	{
-		dbg_msg("money", "error: failed to open '%s' for writing", aFilename);
-	}
-}
-
 void CPlayer::GiveXP(int64 Amount, const char *pMessage)
 {
 	if (GetAccID() < ACC_START)
@@ -1998,7 +1835,6 @@ void CPlayer::GiveXP(int64 Amount, const char *pMessage)
 		str_format(aBuf, sizeof(aBuf), Localize("You are now level %d!"), pAccount->m_Level);
 		GameServer()->SendChatTarget(m_ClientID, aBuf);
 
-		GameServer()->CreateFinishConfetti(m_pCharacter->GetPos(), m_pCharacter->TeamMask());
 	}
 }
 
@@ -2052,39 +1888,6 @@ bool CPlayer::GiveTaserBattery(int Amount)
 		str_format(aBuf, sizeof(aBuf), "%c%d", Symbol, absolute(Amount));
 		GameServer()->m_World.CreateLaserText(m_pCharacter->GetPos(), m_ClientID, aBuf, 3);
 
-		if (m_pCharacter->GetActiveWeapon() == WEAPON_TASER)
-			m_pCharacter->UpdateWeaponIndicator();
-	}
-
-	return true;
-}
-
-bool CPlayer::GivePortalBattery(int Amount)
-{
-	if (GetAccID() < ACC_START || Amount == 0)
-		return false;
-
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
-	if (pAccount->m_PortalRifle) // disallow people who have bought portal rifle to pickup or drop any portal battery
-		return false;
-
-	char Symbol = '+';
-	if (Amount < 0)
-	{
-		if (pAccount->m_PortalBattery <= 0 || pAccount->m_PortalBattery+Amount < 0)
-			return false;
-		Symbol = '-';
-	}
-
-	pAccount->m_PortalBattery += Amount;
-	if (m_pCharacter)
-	{
-		char aBuf[16];
-		str_format(aBuf, sizeof(aBuf), "%c%d", Symbol, absolute(Amount));
-		GameServer()->m_World.CreateLaserText(m_pCharacter->GetPos(), m_ClientID, aBuf, 3);
-
-		if (m_pCharacter->GetActiveWeapon() == WEAPON_PORTAL_RIFLE)
-			m_pCharacter->UpdateWeaponIndicator();
 	}
 
 	return true;
@@ -2124,12 +1927,6 @@ void CPlayer::OnLogin(bool AutoLogin)
 	{
 		if (pAccount->m_VIP == VIP_PLUS)
 			m_pCharacter->Core()->m_MoveRestrictionExtra.m_VipPlus = true;
-
-		if (!IsMinigame())
-		{
-			if (pAccount->m_PortalRifle && m_pCharacter->CanCollectPortalRifle())
-				m_pCharacter->GiveWeapon(WEAPON_PORTAL_RIFLE, false, -1, true);
-		}
 	}
 
 	if (pAccount->m_aContact[0] == '\0')
@@ -2138,26 +1935,10 @@ void CPlayer::OnLogin(bool AutoLogin)
 		GameServer()->SendChatTarget(m_ClientID, Localize("Set a contact with '/contact' to hide this message and for a free reward."));
 	}
 
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_ZOOMCURSOR)
-		m_ZoomCursor = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_PLOTSPAWN)
-		m_PlotSpawn = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_SILENTFARM)
-		m_SilentFarm = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_HIDEDRAWINGS)
-		m_HideDrawings = true;
 	if (pAccount->m_Flags&CAccounts::ACCFLAG_RESUMEMOVED)
 		m_ResumeMoved = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_HIDEBROADCASTS)
-		m_HideBroadcasts = true;
 	if (pAccount->m_Flags&CAccounts::ACCFLAG_ANTIPING)
 		m_AntiPing = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_HIGHBANDWIDTH)
-		Server()->SetHighBandwidth(m_ClientID, true);
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_SAVEPLAYERDISCONNECT)
-		m_SavePlayerDisconnect = true;
-	if (pAccount->m_Flags&CAccounts::ACCFLAG_NOWEAPONFIX)
-		m_NoWeaponFix = true;
 
 	GameServer()->m_VotingMenu.ApplyFlags(m_ClientID, pAccount->m_VoteMenuFlags);
 
@@ -2176,17 +1957,7 @@ void CPlayer::OnLogout()
 			m_pCharacter->Core()->m_MoveRestrictionExtra.m_VipPlus = false;
 
 		m_pCharacter->UnsetSpookyGhost();
-		m_pCharacter->GiveWeapon(WEAPON_PORTAL_RIFLE, true, -1, true);
-		if (pAccount->m_PortalRifle && m_pCharacter->m_NoBonusContext.m_InArea)
-			m_pCharacter->m_NoBonusContext.m_SavedBonus.m_PortalRifle = false;
 	}
-
-	if (pAccount->m_VIP == VIP_PLUS)
-		m_RainbowName = false;
-
-	StopPlotEditing();
-	CancelPlotAuction();
-	CancelPlotSwap();
 
 	if (m_TimeoutCode[0] != '\0')
 	{
@@ -2198,26 +1969,10 @@ void CPlayer::OnLogout()
 	m_aSecurityPin[0] = '\0';
 
 	pAccount->m_Flags = 0;
-	if (m_ZoomCursor)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_ZOOMCURSOR;
-	if (m_PlotSpawn)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_PLOTSPAWN;
-	if (m_SilentFarm)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_SILENTFARM;
-	if (m_HideDrawings)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_HIDEDRAWINGS;
 	if (m_ResumeMoved)
 		pAccount->m_Flags |= CAccounts::ACCFLAG_RESUMEMOVED;
-	if (m_HideBroadcasts)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_HIDEBROADCASTS;
 	if (m_AntiPing)
 		pAccount->m_Flags |= CAccounts::ACCFLAG_ANTIPING;
-	if (Server()->GetHighBandwidth(m_ClientID))
-		pAccount->m_Flags |= CAccounts::ACCFLAG_HIGHBANDWIDTH;
-	if (m_SavePlayerDisconnect)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_SAVEPLAYERDISCONNECT;
-	if (m_NoWeaponFix)
-		pAccount->m_Flags |= CAccounts::ACCFLAG_NOWEAPONFIX;
 	pAccount->m_VoteMenuFlags = GameServer()->m_VotingMenu.GetFlags(m_ClientID);
 
 	if (m_Language >= 0 && m_Language < (int)g_Localization.Languages().size())
@@ -2361,35 +2116,6 @@ void CPlayer::OnEndVoteQuestion(int Result)
 	}
 }
 
-void CPlayer::StopPlotEditing()
-{
-	if (IsMinigame() && m_SavedMinigameTee)
-		m_MinigameTee.StopPlotEditing();
-
-	if (m_pCharacter && m_pCharacter->m_DrawEditor.Active())
-		m_pCharacter->GiveWeapon(WEAPON_DRAW_EDITOR, true);
-}
-
-void CPlayer::CancelPlotAuction()
-{
-	if (m_PlotAuctionPrice == 0)
-		return;
-
-	m_PlotAuctionPrice = 0;
-	char aBuf[64];
-	str_format(aBuf, sizeof(aBuf), Localize("The plot auction by '%s' is cancelled"), Server()->ClientName(m_ClientID));
-	GameServer()->SendChat(-1, CHAT_ALL, -1, aBuf);
-}
-
-void CPlayer::CancelPlotSwap()
-{
-	if (m_aPlotSwapUsername[0] == 0)
-		return;
-
-	m_aPlotSwapUsername[0] = 0;
-	GameServer()->SendChatTarget(m_ClientID, Localize("Your plot swap offer got cancelled"));
-}
-
 void CPlayer::ExpireItems()
 {
 	for (int i = 0; i < NUM_ITEMS_SHOP; i++)
@@ -2416,9 +2142,6 @@ void CPlayer::SetExpireDate(int Item)
 	case ITEM_VIP:
 			GameServer()->SetExpireDateDays(&pAccount->m_ExpireDateVIP, Item == ITEM_VIP_PLUS ? ITEM_EXPIRE_VIP_PLUS : ITEM_EXPIRE_VIP);
 			break;
-	case ITEM_PORTAL_RIFLE:
-			GameServer()->SetExpireDateDays(&pAccount->m_ExpireDatePortalRifle, ITEM_EXPIRE_PORTAL_RIFLE);
-			break;
 	}
 }
 
@@ -2438,7 +2161,6 @@ bool CPlayer::IsExpiredItem(int Item)
 	{
 	case ITEM_VIP_PLUS:
 	case ITEM_VIP: pVariable = &pAccount->m_VIP; pDate = &pAccount->m_ExpireDateVIP; break;
-	case ITEM_PORTAL_RIFLE: pVariable = &pAccount->m_PortalRifle; pDate = &pAccount->m_ExpireDatePortalRifle; break;
 	default: return false;
 	}
 
@@ -2631,11 +2353,6 @@ bool CPlayer::CheckClanProtection()
 	return true;
 }
 
-bool CPlayer::SilentFarmActive()
-{
-	return m_SilentFarm && m_pCharacter && m_pCharacter->m_MoneyTile && !m_Paused && m_Team != TEAM_SPECTATORS;
-}
-
 void CPlayer::OnSetAfk()
 {
 	// leave current minigame
@@ -2645,12 +2362,6 @@ void CPlayer::OnSetAfk()
 		GameServer()->SendChatTarget(m_ClientID, Localize("You automatically left the minigame because you were afk for too long"));
 	}
 
-	// exit plot editor
-	if (m_pCharacter && m_pCharacter->m_DrawEditor.Active())
-	{
-		m_pCharacter->SetAvailableWeapon();
-		GameServer()->SendChatTarget(m_ClientID, Localize("You automatically exited the plot editor because you were afk for too long"));
-	}
 }
 
 void CPlayer::SaveMinigameTee()
@@ -2751,7 +2462,7 @@ bool CPlayer::MinigameRequestTick()
 
 void CPlayer::MinigameAfkCheck()
 {
-	if (!IsMinigame() || !GameServer()->Config()->m_SvMinigameAfkAutoLeave || m_IsDummy || GameServer()->Durak()->InDurakGame(m_ClientID))
+	if (!IsMinigame() || !GameServer()->Config()->m_SvMinigameAfkAutoLeave || m_IsDummy)
 		return;
 
 	int TimeLeft = ((m_LastMovementTick + Server()->TickSpeed() * GameServer()->Config()->m_SvMinigameAfkAutoLeave) - Server()->Tick()) / Server()->TickSpeed();
@@ -2777,7 +2488,7 @@ bool CPlayer::ShowDDraceHud()
 	CPlayer *pPlayer = this;
 	if ((m_Team == TEAM_SPECTATORS || m_Paused) && m_SpectatorID >= 0 && GameServer()->m_apPlayers[m_SpectatorID])
 		pPlayer = GameServer()->m_apPlayers[m_SpectatorID];
-	return !pPlayer->IsMinigame() || pPlayer->m_Minigame == MINIGAME_BLOCK || pPlayer->m_Minigame == MINIGAME_1VS1 || pPlayer->m_Minigame == MINIGAME_DURAK;
+	return !pPlayer->IsMinigame() || pPlayer->m_Minigame == MINIGAME_1VS1;
 }
 
 bool CPlayer::PassedFloodChatDelay()
@@ -2895,42 +2606,6 @@ void CPlayer::UpdateDoubleXpLifes()
 	m_pCharacter->m_IsDoubleXp = true;
 }
 
-void CPlayer::SetSilentFarm(bool Set)
-{
-	if (m_SilentFarm == Set)
-		return;
-	m_SilentFarm = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will not receive sounds from the server while farming on a moneytile"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will receive all sounds again"));
-}
-
-void CPlayer::SetHideDrawings(bool Set)
-{
-	if (m_HideDrawings == Set)
-		return;
-	m_HideDrawings = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer see drawings"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will now see drawings again"));
-}
-
-void CPlayer::SetHideBroadcasts(bool Set)
-{
-	if (m_HideBroadcasts == Set)
-		return;
-	m_HideBroadcasts = Set;
-	if (Set)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer see money broadcasts"));
-		GameServer()->SendBroadcast("", m_ClientID);
-	}
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will now see all broadcasts again"));
-}
-
 void CPlayer::SetAntiPing(bool Set, bool Silent)
 {
 	if (m_AntiPing == Set)
@@ -2947,73 +2622,6 @@ void CPlayer::SetAntiPing(bool Set, bool Silent)
 		GameServer()->SendChatTarget(m_ClientID, Localize("AntiPing disabled"));
 }
 
-void CPlayer::SetHighBandwidth(bool Value, bool Silent)
-{
-	if (Server()->GetHighBandwidth(m_ClientID) == Value)
-		return;
-	Server()->SetHighBandwidth(m_ClientID, Value);
-
-	if (Silent)
-		return;
-
-	if (Value)
-		GameServer()->SendChatTarget(m_ClientID, Localize("High Bandwidth mode enabled (full 50 snapshots instead of 25 per second)"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("High Bandwidth mode disabled"));
-}
-
-void CPlayer::SetSavePlayerDisconnect(bool Set)
-{
-	if (m_SavePlayerDisconnect == Set)
-		return;
-
-	if (Set && !GameServer()->Config()->m_SvDisconnectSaveTees)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("Saving player sessions is currently disabled by an admin"));
-		return;
-	}
-
-	m_SavePlayerDisconnect = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("Saving player session on disconnect enabled"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("Saving player session on disconnect disabled"));
-}
-
-void CPlayer::SetNoWeaponFix(bool Set)
-{
-	if (m_NoWeaponFix == Set)
-		return;
-
-	m_NoWeaponFix = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("No weapon fix enabled (only for clients without patch)"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("No weapon fix disabled"));
-}
-
-void CPlayer::SetWeaponIndicator(bool Set)
-{
-	if (m_WeaponIndicator == Set)
-		return;
-	m_WeaponIndicator = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("Weapon indicator enabled"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("Weapon indicator disabled"));
-}
-
-void CPlayer::SetZoomCursor(bool Set)
-{
-	if (m_ZoomCursor == Set || (!Set && GameServer()->GetClientDDNetVersion(m_ClientID) >= VERSION_DDNET_PLAYERFLAG_SPEC_CAM))
-		return;
-	m_ZoomCursor = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("Your cursor will now zoom. WARNING: Does not work with dynamic camera if deadzone or follow factor are non-default."));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("You cursor will no longer be zoomed"));
-}
-
 void CPlayer::SetNinjaJetpack(bool Set)
 {
 	if (!GameServer()->m_Accounts.Get(GetAccID()).m_Ninjajetpack)
@@ -3028,17 +2636,6 @@ void CPlayer::SetNinjaJetpack(bool Set)
 		GameServer()->SendChatTarget(m_ClientID, Localize("Ninjajetpack disabled"));
 }
 
-void CPlayer::SetPlotSpawn(bool Set)
-{
-	if (m_PlotSpawn == Set)
-		return;
-	m_PlotSpawn = Set;
-	if (Set)
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will now respawn at your plot (TAB+kill to join at normal spawn)"));
-	else
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer respawn at your plot (TAB+kill to join at plot spawn)"));
-}
-
 void CPlayer::SetResumeMoved(bool Set)
 {
 	if (m_ResumeMoved == Set)
@@ -3048,49 +2645,6 @@ void CPlayer::SetResumeMoved(bool Set)
 		GameServer()->SendChatTarget(m_ClientID, Localize("You will now resume from pause if your tee gets moved"));
 	else
 		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer resume from pause if your tee gets moved"));
-}
-
-void CPlayer::ClearPlot()
-{
-	int PlotID = GameServer()->m_Plots.GetPlotID(GetAccID());
-	if (PlotID < PLOT_START)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You need a plot to use this command"));
-		return;
-	}
-	GameServer()->m_Plots.ClearPlot(PlotID);
-	GameServer()->SendChatTarget(m_ClientID, Localize("All objects of your plot have been removed"));
-}
-
-void CPlayer::StartPlotEdit()
-{
-	CCharacter *pChr = GetCharacter();
-	int PlotID = GameServer()->m_Plots.GetPlotID(GetAccID());
-	if (PlotID < PLOT_START)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You need a plot to use this command"));
-		return;
-	}
-	if (!pChr)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You have to be alive to edit your plot"));
-		return;
-	}
-	else if (pChr->GetCurrentTilePlotID() != PlotID)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You have to be inside your plot to edit your plot"));
-		return;
-	}
-	if (GameServer()->Arenas()->FightStarted(m_ClientID) || pChr->m_InSnake)
-		return;
-
-	GameServer()->SendChatTarget(m_ClientID, Localize("You are now editing your plot, switch to another weapon to exit the editor"));
-	pChr->UnsetSpookyGhost();
-	pChr->GiveWeapon(WEAPON_DRAW_EDITOR);
-	pChr->SetActiveWeapon(WEAPON_DRAW_EDITOR);
-	pChr->Core()->m_Vel = vec2(0, 0);
-	if (!pChr->m_ScrollNinja)
-		pChr->RemoveNinja();
 }
 
 void CPlayer::ChangeScoreMode(int ScoreMode)

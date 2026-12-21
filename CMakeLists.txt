@@ -1507,32 +1507,12 @@ set_src(GAME_SERVER GLOB_RECURSE src/game/server
   entities/dummy/house.cpp
   entities/dummy/house.h
   entities/dummy/macros.h
-  entities/dummy/v3_blocker.cpp
-  entities/dummy/v3_blocker.h
-  entities/effects/atom.cpp
-  entities/effects/atom.h
-  entities/effects/epic_circle.cpp
-  entities/effects/epic_circle.h
   entities/effects/flyingpoint.cpp
   entities/effects/flyingpoint.h
-  entities/effects/lovely.cpp
-  entities/effects/lovely.h
-  entities/effects/meteor.cpp
-  entities/effects/meteor.h
-  entities/effects/rotating_ball.cpp
-  entities/effects/rotating_ball.h
-  entities/effects/staff_ind.cpp
-  entities/effects/staff_ind.h
-  entities/effects/taser_shield.cpp
-  entities/effects/taser_shield.h
-  entities/effects/trail.cpp
-  entities/effects/trail.h
   entities/interactive/advanced_entity.cpp
   entities/interactive/advanced_entity.h
   entities/interactive/flag.cpp
   entities/interactive/flag.h
-  entities/interactive/grog.cpp
-  entities/interactive/grog.h
   entities/interactive/money.cpp
   entities/interactive/money.h
   entities/interactive/pickup_drop.cpp
@@ -1553,14 +1533,6 @@ set_src(GAME_SERVER GLOB_RECURSE src/game/server
   entities/map/door.h
   entities/map/dragger.cpp
   entities/map/dragger.h
-  entities/map/draweditor/button.cpp
-  entities/map/draweditor/button.h
-  entities/map/draweditor/drawtile.cpp
-  entities/map/draweditor/drawtile.h
-  entities/map/draweditor/speedup.cpp
-  entities/map/draweditor/speedup.h
-  entities/map/draweditor/teleporter.cpp
-  entities/map/draweditor/teleporter.h
   entities/map/gun.cpp
   entities/map/gun.h
   entities/map/light.cpp
@@ -1595,10 +1567,6 @@ set_src(GAME_SERVER GLOB_RECURSE src/game/server
   entities/weapons/lightsaber.h
   entities/weapons/missile.cpp
   entities/weapons/missile.h
-  entities/weapons/portal.cpp
-  entities/weapons/portal.h
-  entities/weapons/portalblocker.cpp
-  entities/weapons/portalblocker.h
   entities/weapons/projectile.cpp
   entities/weapons/projectile.h
   entity.cpp
@@ -1620,30 +1588,18 @@ set_src(GAME_SERVER GLOB_RECURSE src/game/server
   houses/house.h
   houses/shop.cpp
   houses/shop.h
-  houses/tavern.cpp
-  houses/tavern.h
   minigames/arenas.cpp
   minigames/arenas.h
-  minigames/durak.cpp
-  minigames/durak.h
   minigames/minigame.cpp
   minigames/minigame.h
-  minigames/survival.cpp
-  minigames/survival.h
   misc/accounts.cpp
   misc/accounts.h
-  misc/character/draweditor.cpp
-  misc/character/draweditor.h
   misc/character/snake.cpp
   misc/character/snake.h
   misc/flood_detector.h
   misc/mask128.h
   misc/playermapping.cpp
   misc/playermapping.h
-  misc/plots.cpp
-  misc/plots.h
-  misc/rainbowname.cpp
-  misc/rainbowname.h
   misc/savedtees.cpp
   misc/savedtees.h
   misc/votingmenu.cpp

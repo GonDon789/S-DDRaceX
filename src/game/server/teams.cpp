@@ -481,14 +481,6 @@ void CGameTeams::SendTeamsState(int ClientID)
 			}
 		}
 
-		// durak handling
-		int DurakTeam = GameServer()->Durak()->GetTeam(ClientID, i);
-		if (DurakTeam != -1)
-		{
-			Msg.AddInt(DurakTeam);
-			continue;
-		}
-
 		// see others selector
 		int Indicator = GameServer()->m_PlayerMapping.GetSeeOthersInd(ClientID, i);
 		if (Indicator != -1)
@@ -519,25 +511,6 @@ void CGameTeams::SendTeamsState(int ClientID)
 				Msg.AddInt(SafeAreaTeam);
 				continue;
 			}
-		}
-
-		// Rainbow name
-		int Color = m_pGameContext->m_RainbowName.GetColor(ClientID, i);
-		if (Color != -1)
-		{
-			int Team = LegacyTeams ? s_aLegacyTeams[Color] : Color;
-
-			// If color is >= 56 we simply use the previous color, so that the spectate menu won't change order all the time.
-			bool IsSpec = LegacyTeams && Team >= 56 && Team < VANILLA_MAX_CLIENTS && (GameServer()->m_apPlayers[ClientID]->GetTeam() == TEAM_SPECTATORS || GameServer()->m_apPlayers[ClientID]->IsPaused());
-			bool IsSafeAreaTeam = LegacyTeams && Team == SafeAreaTeam; // if player is in safe area and someone who isnt has rainbowname prevent blink
-			if (Team == -2 || IsSpec || IsSafeAreaTeam) // TEAM_SUPER
-			{
-				// keep the previous color
-				Team = s_aLegacyTeams[Color - 1];
-			}
-
-			Msg.AddInt(Team);
-			continue;
 		}
 
 		// Else -> Normal teams
@@ -754,9 +727,6 @@ void CGameTeams::OnFinish(CPlayer* Player, float Time, const char *pTimestamp)
 	// S-DDRaceX
 	Player->m_Score = GameServer()->Score()->PlayerData(Player->GetCID())->m_BestTime;
 
-	// Confetti
-	CCharacter *pChar = Player->GetCharacter();
-	m_pGameContext->CreateFinishConfetti(pChar->GetPos(), pChar->TeamMask());
 }
 
 void CGameTeams::OnCharacterSpawn(int ClientID)
@@ -764,7 +734,7 @@ void CGameTeams::OnCharacterSpawn(int ClientID)
 	m_Core.SetSolo(ClientID, false);
 
 	if ((m_Core.Team(ClientID) >= TEAM_SUPER || !m_TeamLocked[m_Core.Team(ClientID)])
-		&& !GameServer()->Arenas()->FightStarted(ClientID) && !GameServer()->Durak()->InDurakGame(ClientID))
+		&& !GameServer()->Arenas()->FightStarted(ClientID))
 		// Important to only set a new team here, don't remove from an existing
 		// team since a newly joined player does by definition not have an old team
 		// to remove from. Doing so would destroy the count in m_MembersCount.
@@ -776,7 +746,7 @@ void CGameTeams::OnCharacterDeath(int ClientID, int Weapon)
 	m_Core.SetSolo(ClientID, false);
 
 	// we don't need team updating on every kill
-	if (GameServer()->Arenas()->FightStarted(ClientID) || GameServer()->Durak()->InDurakGame(ClientID))
+	if (GameServer()->Arenas()->FightStarted(ClientID))
 		return;
 
 	int Team = m_Core.Team(ClientID);

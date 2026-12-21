@@ -6,7 +6,6 @@
 #include "alloc.h"
 
 #include "entities/interactive/pickup_drop.h"
-#include "entities/weapons/portal.h"
 #include <vector>
 
 #include "teeinfo.h"
@@ -23,13 +22,6 @@ enum Gamemode
 {
 	GAMEMODE_DDRACE = 0,
 	GAMEMODE_VANILLA
-};
-
-enum Portals
-{
-	PORTAL_FIRST,
-	PORTAL_SECOND,
-	NUM_PORTALS
 };
 
 enum
@@ -290,17 +282,11 @@ public:
 	int m_RainbowSpeed;
 	int m_RainbowColor;
 	void RainbowTick();
-	bool m_RainbowName;
-	bool m_Sparkle;
 
 	bool m_InfRainbow;
-	int m_InfMeteors;
 	bool m_HasSpookyGhost;
 
 	bool m_HasProjectileHammer;
-
-	CPortal *m_pPortal[NUM_PORTALS];
-	int64 m_ConfettiWinEffectTick;
 
 	//teecontrol
 	void SetTeeControl(CPlayer *pVictim);
@@ -317,54 +303,26 @@ public:
 	void GiveXP(int64 Amount, const char *pMessage = "");
 	void GiveBlockPoints(int Amount, int Victim);
 	bool GiveTaserBattery(int Amount);
-	bool GivePortalBattery(int Amount);
 	void OnLogin(bool AutoLogin = false);
 	void OnLogout();
 	void SetExpireDate(int Item);
 	bool IsExpiredItem(int Item);
 	void ExpireItems();
 
-	void BankCurrTransaction(float Amount, const char* pDescription);
 	bool BankTransaction(int64 Amount, const char *pDescription = "");
 	void ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription);
-	void ApplyMoneyHistoryMsg(float Amount, const char *pDescription);
 	int64 GetUsableMoney();
 
 	char m_aSecurityPin[5];
 
-	// plot
-	void CancelPlotAuction();
-	void CancelPlotSwap();
-	void StopPlotEditing();
-	int m_PlotAuctionPrice;
-	char m_aPlotSwapUsername[32];
-	bool m_PlotSpawn;
-	bool m_ToggleSpawn;
-
-	bool m_HideDrawings;
-
-	//room key
-	bool m_HasRoomKey;
-
 	//score
 	int m_ScoreMode;
-	int m_InstagibScore;
-
-	//weapon indicator
-	bool m_WeaponIndicator;
 
 	//others
 	void SetPlaying();
 	bool m_ResumeMoved;
 
-	bool m_HideBroadcasts;
-
-	bool m_SilentFarm;
-	bool SilentFarmActive();
-
 	int64 m_LastVote;
-	int64 m_LastPlotAuction;
-	int64 m_LastPlotSwap;
 	int64 m_LastMoneyXPBomb;
 	int64 m_LastMoneyPay;
 
@@ -380,7 +338,6 @@ public:
 	int64 m_LastCustomColorsCheckTick;
 	int64 m_DisableCustomColorsTick;
 
-	int m_TaserShield;
 	int m_DoubleXpLifesLeft;
 	void UpdateDoubleXpLifes();
 
@@ -399,31 +356,10 @@ public:
 	int m_Language;
 	bool m_LanguageExplicit;
 
-	// Moved to player from character
-	int m_Permille;
-
 	// Voting Menu calls, used when executing the chat command aswell
-	void SetSilentFarm(bool Set);
-	void SetHideDrawings(bool Set);
-	void SetHideBroadcasts(bool Set);
-	void SetWeaponIndicator(bool Set);
-	void SetZoomCursor(bool Set);
 	void SetNinjaJetpack(bool Set);
-	void SetPlotSpawn(bool Set);
 	void SetResumeMoved(bool Set);
-	void ClearPlot();
-	void StartPlotEdit();
 	void ChangeScoreMode(int ScoreMode);
-	void SetNoWeaponFix(bool Set);
-
-	bool m_NoWeaponFix;
-
-	// zoom cursor
-	bool m_ZoomCursor;
-	vec2 m_StandardShowDistance;
-	bool m_SentShowDistance;
-	float GetZoomLevel();
-	bool RestrictZoom();
 
 	// view cursor
 	bool m_ViewCursorZoomed;
@@ -492,10 +428,6 @@ public:
 	bool m_CheckedSavePlayer;
 	bool m_LoadedSavedPlayer;
 
-	// save disconnect
-	bool m_SavePlayerDisconnect;
-	void SetSavePlayerDisconnect(bool Set);
-
 	// redirect tile
 	int64 m_LastRedirectTryTick;
 
@@ -520,8 +452,6 @@ public:
 	// AntiPing
 	void SetAntiPing(bool Set, bool Silent = false);
 	bool AntiPing() { return m_AntiPing; }
-
-	void SetHighBandwidth(bool Value, bool Silent = false);
 
 	bool PassedFloodChatDelay();
 

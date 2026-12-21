@@ -129,25 +129,15 @@ public:
 		int64 m_Money;
 		int m_Kills;
 		int m_Deaths;
-		int m_SurvivalKills;
-		int m_SurvivalWins;
 		bool m_SpookyGhost;
 		char m_aLastMoneyTransaction[5][128];
 		int m_VIP;
 		int m_BlockPoints;
-		int m_InstagibKills;
-		int m_InstagibWins;
-		int m_SpawnWeapon[3];
 		bool m_Ninjajetpack;
 		char m_aLastPlayerName[32];
-		int m_SurvivalDeaths;
-		int m_InstagibDeaths;
 		int m_TaserLevel;
 		int m_KillingSpreeRecord;
-		float m_Euros;
 		time_t m_ExpireDateVIP;
-		int m_PortalRifle;
-		time_t m_ExpireDatePortalRifle;
 		int m_Version;
 		NETADDR m_Addr;
 		NETADDR m_LastAddr;
@@ -158,12 +148,7 @@ public:
 		time_t m_RegisterDate;
 		time_t m_LastLoginDate;
 		int m_Flags;
-		char m_aEmail[128];
-		int m_PortalBattery;
-		int m_PortalBlocker;
 		int m_VoteMenuFlags;
-		int m_DurakWins;
-		int64 m_DurakProfit;
 		char m_aLanguage[32];
 		time_t m_aTimeoutCodeDate;
 		int64 m_Rubles;
@@ -278,13 +263,6 @@ public:
 
 	int m_aTaserPrice[NUM_TASER_LEVELS];
 	int64 GetNeededXP(int Level);
-
-	enum
-	{
-		TYPE_DONATION,
-		TYPE_PURCHASE
-	};
-	void WriteDonationFile(int Type, float Amount, int ID, const char *pDescription);
 
 	// flags for specific ingame variables that will be saved on logout and loaded on login again
 	enum AccountFlags

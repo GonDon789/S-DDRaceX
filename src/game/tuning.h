@@ -70,7 +70,6 @@ MACRO_TUNING_PARAM(GroundElasticityY, ground_elasticity_y, 0, "Ground/ceiling el
 // when adding a new tune here, make sure to update CCharacter::GetFireDelay(int)
 
 MACRO_TUNING_PARAM(TaserFireDelay, taser_fire_delay, 800, "Delay of firing taser")
-MACRO_TUNING_PARAM(PortalRifleFireDelay, portalrifle_fire_delay, 125, "Delay of using portal rifle")
 MACRO_TUNING_PARAM(PlasmaRifleFireDelay, plasma_rifle_fire_delay, 500, "Delay of firing plasma rifle")
 MACRO_TUNING_PARAM(ProjectileRifleFireDelay, projectile_rifle_fire_delay, 100, "Delay of firing projectile rifle")
 MACRO_TUNING_PARAM(TeleRifleFireDelay, telerifle_fire_delay, 250, "Delay of using tele rifle")
@@ -81,7 +80,6 @@ MACRO_TUNING_PARAM(HeartGunFireDelay, heart_gun_fire_delay, 125, "Delay of firin
 MACRO_TUNING_PARAM(LightsaberFireDelay, lightsaber_fire_delay, 500, "Delay of using lightsaber")
 MACRO_TUNING_PARAM(TelekinesisFireDelay, telekinesis_fire_delay, 125, "Delay of using telekinesis")
 MACRO_TUNING_PARAM(EditorFireDelay, editor_fire_delay, 0, "UNUSED") // unused, just to not break the order here
-MACRO_TUNING_PARAM(PortalBlockerFireDelay, portal_blocker_fire_delay, 125, "Delay of using portal blocker")
 
 MACRO_TUNING_PARAM(StraightGrenadeSpeed, straight_grenade_speed, 750.0f, "Straight grenade speed")
 MACRO_TUNING_PARAM(StraightGrenadeLifetime, straight_grenade_lifetime, 5.0f, "Straight grenade lifetime")

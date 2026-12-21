@@ -76,16 +76,6 @@ void CEventHandler::SnapBuffer(int SnappingClient, int Buf)
 			if(!NetworkClipped(GameServer(), SnappingClient, EventPos))
 			{
 				int Type = m_aTypes[Buf][i];
-				if (Type == NETEVENTTYPE_SOUNDWORLD || Type == NETEVENTTYPE_HAMMERHIT || Type == NETEVENTTYPE_SPAWN)
-				{
-					CPlayer *pSnap = SnappingClient >= 0 ? GameServer()->m_apPlayers[SnappingClient] : 0;
-					CCharacter *pChr = pSnap ? pSnap->GetCharacter() : 0;
-					if (Type == NETEVENTTYPE_HAMMERHIT && pChr && pChr->m_pGrog && pChr->m_pGrog->m_LastNudgePos == EventPos)
-						pChr->m_pGrog->m_LastNudgePos = vec2(-1, -1);
-					else if (pSnap && pSnap->SilentFarmActive())
-						continue;
-				}
-
 				const auto &&SnapEvent = [&]() {
 					// offset: dont overlap ids, start where m_CurrentBuffer stopped and append previously missed events
 					int SnapID = i;

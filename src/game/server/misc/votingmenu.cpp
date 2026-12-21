@@ -18,28 +18,12 @@ static const char *PLACEHOLDER_DESC = " ";
 // Acc
 static const char *COLLAPSE_HEADER_ACC_INFO = Localizable("Account Info", "vote-header");
 static const char *COLLAPSE_HEADER_ACC_STATS = Localizable("Account Stats", "vote-header");
-static const char *COLLAPSE_HEADER_PLOT_INFO = Localizable("Plot", "vote-header");
 // Acc Misc
-static const char *ACC_MISC_SILENTFARM = Localizable("Silent Farm");
 static const char *ACC_MISC_NINJAJETPACK = Localizable("Ninjajetpack");
-// Acc Plot
-static const char *ACC_PLOT_SPAWN = Localizable("Plot Spawn");
-static const char *ACC_PLOT_EDIT = Localizable("Edit Plot");
-static const char *ACC_PLOT_CLEAR = Localizable("Clear Plot");
 // VIP
 static const char *ACC_VIP_RAINBOW = Localizable("Rainbow");
-static const char *ACC_VIP_BLOODY = Localizable("Bloody");
-static const char *ACC_VIP_ATOM = Localizable("Atom");
-static const char *ACC_VIP_TRAIL = Localizable("Trail");
-static const char *ACC_VIP_SPREADGUN = Localizable("Spread Gun");
 // VIP Plus
-static const char *ACC_VIP_PLUS_RAINBOWHOOK = Localizable("Rainbow Hook");
-static const char *ACC_VIP_PLUS_ROTATINGBALL = Localizable("Rotating Ball");
-static const char *ACC_VIP_PLUS_EPICCIRCLE = Localizable("Epic Circle");
-static const char *ACC_VIP_PLUS_LOVELY = Localizable("Lovely");
-static const char *ACC_VIP_PLUS_RAINBOWNAME = Localizable("Rainbow Name");
 static const char *ACC_VIP_PLUS_RAINBOWSPEED = Localizable("Rainbow Speed");
-static const char *ACC_VIP_PLUS_SPARKLE = Localizable("Sparkle");
 
 void CVotingMenu::Init(CGameContext *pGameServer)
 {
@@ -74,7 +58,6 @@ void CVotingMenu::Reset(int ClientID)
 	m_aClients[ClientID].m_LastVoteMsg = 0;
 	m_aClients[ClientID].m_NextVoteSendTick = 0;
 	m_aClients[ClientID].m_ShowAccountInfo = true;
-	m_aClients[ClientID].m_ShowPlotInfo = false;
 	m_aClients[ClientID].m_ShowAccountStats = true;
 }
 
@@ -233,39 +216,9 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 
 	if (GetPage(ClientID) == PAGE_ACCOUNT)
 	{
-		// Acc info and stats are always shown and cannot be collapsed
-		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_PLOT_INFO))
-		{
-			m_aClients[ClientID].m_ShowPlotInfo = !m_aClients[ClientID].m_ShowPlotInfo;
-			return true;
-		}
-
-		// Acc Misc
-		if (IsOption(pDesc, ACC_MISC_SILENTFARM))
-		{
-			pPlayer->SetSilentFarm(!pPlayer->m_SilentFarm);
-			return true;
-		}
 		if (IsOption(pDesc, ACC_MISC_NINJAJETPACK))
 		{
 			pPlayer->SetNinjaJetpack(!pPlayer->m_NinjaJetpack);
-			return true;
-		}
-
-		// Plot
-		if (IsOption(pDesc, ACC_PLOT_SPAWN))
-		{
-			pPlayer->SetPlotSpawn(!pPlayer->m_PlotSpawn);
-			return true;
-		}
-		if (IsOption(pDesc, ACC_PLOT_EDIT))
-		{
-			pPlayer->StartPlotEdit();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_PLOT_CLEAR))
-		{
-			pPlayer->ClearPlot();
 			return true;
 		}
 
@@ -273,57 +226,6 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 		if (IsOption(pDesc, ACC_VIP_RAINBOW))
 		{
 			if (pChr) pChr->OnRainbowVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_BLOODY))
-		{
-			if (pChr) pChr->OnBloodyVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_ATOM))
-		{
-			if (pChr) pChr->OnAtomVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_TRAIL))
-		{
-			if (pChr) pChr->OnTrailVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_SPREADGUN))
-		{
-			if (pChr) pChr->OnSpreadGunVIP();
-			return true;
-		}
-		// VIP Plus
-		if (IsOption(pDesc, ACC_VIP_PLUS_RAINBOWHOOK))
-		{
-			if (pChr) pChr->OnRainbowHookVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_PLUS_ROTATINGBALL))
-		{
-			if (pChr) pChr->OnRotatingBallVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_PLUS_EPICCIRCLE))
-		{
-			if (pChr) pChr->OnEpicCircleVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_PLUS_LOVELY))
-		{
-			if (pChr) pChr->OnLovelyVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_PLUS_RAINBOWNAME))
-		{
-			if (pChr) pChr->OnRainbowNameVIP();
-			return true;
-		}
-		if (IsOption(pDesc, ACC_VIP_PLUS_SPARKLE))
-		{
-			if (pChr) pChr->OnSparkleVIP();
 			return true;
 		}
 		if (IsOptionWithSuffix(pDesc, ACC_VIP_PLUS_RAINBOWSPEED))
@@ -386,18 +288,6 @@ int CVotingMenu::PrepareTempDescriptions(int ClientID)
 	bool DoAnnouncement = false;
 	char aBuf[VOTE_DESC_LENGTH];
 
-	if (pPlayer->GetCharacter() && pPlayer->m_Permille)
-	{
-		DoAnnouncement = true;
-		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Grog permille: %.1f‰"), pPlayer->m_Permille / 10.f);
-		DoLineText(Page, &NumOptions, aBuf, BULLET_POINT);
-	}
-
-	if (DoAnnouncement)
-	{
-		DoLineSeperator(Page, &NumOptions);
-	}
-
 	if (GetPage(ClientID) == PAGE_ACCOUNT)
 	{
 		DoPageAccount(ClientID, &NumOptions);
@@ -433,8 +323,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		return;
 	}
 
-	bool ShowEuros = GameServer()->Config()->m_SvEuroMode || pAccount->m_Euros > 0;
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5 + (int)ShowEuros, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Account Name"), pAccount->m_Username);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -448,12 +337,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		else
 		{
 			str_format(aBuf, sizeof(aBuf), "%s: before April 9th 2021", pPlayer->Localize("Registered"));
-			DoLineText(Page, pNumOptions, aBuf);
-		}
-
-		if (ShowEuros)
-		{
-			str_format(aBuf, sizeof(aBuf), "EUR: %.2f", pAccount->m_Euros);
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
@@ -480,8 +363,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		DoLineSeperator(Page, pNumOptions);
 	}
 
-	int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 11, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 9, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -507,8 +389,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Collectables", "vote-header"));
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Taser battery"), pAccount->m_TaserBattery);
 		DoLineText(Page, pNumOptions, aBuf);
-		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Portal Battery"), pAccount->m_PortalBattery);
-		DoLineText(Page, pNumOptions, aBuf);
 
 		DoLineTextSubheader(Page, pNumOptions, "Block");
 		str_format(aBuf, sizeof(aBuf), "%s: %d", pPlayer->Localize("Points"), pAccount->m_BlockPoints);
@@ -518,32 +398,10 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		str_format(aBuf, sizeof(aBuf), "%s: %d", pPlayer->Localize("Deaths"), pAccount->m_Deaths);
 		DoLineText(Page, pNumOptions, aBuf);
 
-		// only when we have the next category below
-		if (PlotID >= PLOT_START)
-		{
-			// This does not count to NumEntries anymore, s_NumCollapseEntries is 0 by now again. We wanna add a seperator only if this thing is opened
-			DoLineSeperator(Page, pNumOptions);
-		}
-	}
-
-	if (PlotID >= PLOT_START)
-	{
-		char aPlotHeader[32];
-		str_format(aPlotHeader, sizeof(aPlotHeader), "%s %d", pPlayer->Localize(COLLAPSE_HEADER_PLOT_INFO, "vote-header"), PlotID);
-		if (DoLineCollapse(Page, pNumOptions, aPlotHeader, m_aClients[ClientID].m_ShowPlotInfo, 4))
-		{
-			str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Rented until"), GameServer()->m_Plots.GetPlotExpireDate(PlotID));
-			DoLineText(Page, pNumOptions, aBuf, BULLET_POINT);
-
-			DoLineToggleOption(Page, pNumOptions, ACC_PLOT_SPAWN, pPlayer->m_PlotSpawn);
-			DoLineText(Page, pNumOptions, ACC_PLOT_EDIT, BULLET_ARROW);
-			DoLineText(Page, pNumOptions, ACC_PLOT_CLEAR, BULLET_ARROW);
-		}
 	}
 
 	DoLineSeperator(Page, pNumOptions);
 	DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Options", "vote-header"));
-	DoLineToggleOption(Page, pNumOptions, ACC_MISC_SILENTFARM, pPlayer->m_SilentFarm);
 	if (pAccount->m_Ninjajetpack)
 	{
 		DoLineToggleOption(Page, pNumOptions, ACC_MISC_NINJAJETPACK, pPlayer->m_NinjaJetpack);
@@ -559,20 +417,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		{
 			// let's put it here, next to rainbow which is influenced by it, not somewhere close to rainbowname i guess
 			DoLineValueOption(Page, pNumOptions, ACC_VIP_PLUS_RAINBOWSPEED, pPlayer->m_RainbowSpeed, 20, BULLET_ARROW);
-		}
-		DoLineToggleOption(Page, pNumOptions, ACC_VIP_BLOODY, pChr && (pChr->m_Bloody || pChr->m_StrongBloody));
-		DoLineToggleOption(Page, pNumOptions, ACC_VIP_ATOM, pChr && pChr->m_Atom);
-		DoLineToggleOption(Page, pNumOptions, ACC_VIP_TRAIL, pChr && pChr->m_Trail);
-		DoLineToggleOption(Page, pNumOptions, ACC_VIP_SPREADGUN, pChr && pChr->m_aSpreadWeapon[WEAPON_GUN]);
-
-		if (pAccount->m_VIP == VIP_PLUS)
-		{
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_RAINBOWHOOK, pChr && pChr->m_HookPower == RAINBOW);
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_ROTATINGBALL, pChr && pChr->m_RotatingBall);
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_EPICCIRCLE, pChr && pChr->m_EpicCircle);
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_LOVELY, pChr && pChr->m_Lovely);
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_RAINBOWNAME, pPlayer->m_RainbowName);
-			DoLineToggleOption(Page, pNumOptions, ACC_VIP_PLUS_SPARKLE, pPlayer->m_Sparkle);
 		}
 	}
 }
@@ -711,57 +555,21 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		{
 			if ((pChr && pChr->m_Rainbow) || pPlayer->m_InfRainbow)
 				Flags |= PREVFLAG_ACC_VIP_RAINBOW;
-			if (pChr && (pChr->m_Bloody || pChr->m_StrongBloody))
-				Flags |= PREVFLAG_ACC_VIP_BLOODY;
-			if (pChr && pChr->m_Atom)
-				Flags |= PREVFLAG_ACC_VIP_ATOM;
-			if (pChr && pChr->m_Trail)
-				Flags |= PREVFLAG_ACC_VIP_TRAIL;
-			if (pChr && pChr->m_aSpreadWeapon[WEAPON_GUN])
-				Flags |= PREVFLAG_ACC_VIP_SPREADGUN;
-
-			// VIP Plus
 			if (pAccount->m_VIP == VIP_PLUS)
-			{
-				if (pChr && pChr->m_HookPower == RAINBOW)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_RAINBOWHOOK;
-				if (pChr && pChr->m_RotatingBall)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_ROTATINGBALL;
-				if (pChr && pChr->m_EpicCircle)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_EPICCIRCLE;
-				if (pChr && pChr->m_Lovely)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_LOVELY;
-				if (pPlayer->m_RainbowName)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_RAINBOWNAME;
-				if (pPlayer->m_Sparkle)
-					Flags |= PREVFLAG_ACC_VIP_PLUS_SPARKLE;
 				pStats->m_RainbowSpeed = pPlayer->m_RainbowSpeed;
-			}
 		}
 		
 		// Acc Misc
-		if (pPlayer->m_SilentFarm)
-			Flags |= PREVFLAG_ACC_MISC_SILENTFARM;
 		if (pAccount->m_Ninjajetpack && pPlayer->m_NinjaJetpack)
 			Flags |= PREVFLAG_ACC_NINJAJETPACK;
-		// Plot
-		int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
-		if (m_aClients[ClientID].m_ShowPlotInfo && PlotID >= PLOT_START)
-		{
-			if (pPlayer->m_PlotSpawn)
-				Flags |= PREVFLAG_PLOT_SPAWN;
-		}
-
 		if (m_aClients[ClientID].m_ShowAccountStats)
 		{
 			pStats->m_Acc.m_XP = pAccount->m_XP;
 			pStats->m_Acc.m_Money = pAccount->m_Money;
 			pStats->m_Acc.m_TaserBattery = pAccount->m_TaserBattery;
-			pStats->m_Acc.m_PortalBattery = pAccount->m_PortalBattery;
 			pStats->m_Acc.m_Points = pAccount->m_BlockPoints;
 			pStats->m_Acc.m_Kills = pAccount->m_Kills;
 			pStats->m_Acc.m_Deaths = pAccount->m_Deaths;
-			pStats->m_Acc.m_Euros = pAccount->m_Euros;
 			pStats->m_Acc.m_Rubles = pAccount->m_Rubles;
 			str_copy(pStats->m_Acc.m_aContact, pAccount->m_aContact, sizeof(pStats->m_Acc.m_aContact));
 			if (pChr && pChr->m_aLineExp[0] != '\0')
@@ -769,7 +577,6 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		}
 	}
 
-	pStats->m_Permille = pChr ? pPlayer->m_Permille : 0; // Got moved to player, but still check for character due to other dependencies
 	pStats->m_Language = pPlayer->m_Language;
 
 	pStats->m_Flags = Flags;
@@ -843,8 +650,6 @@ void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 		m_aClients[ClientID].m_ShowAccountInfo = true;
 	if (Flags & VOTEFLAG_SHOW_ACC_STATS)
 		m_aClients[ClientID].m_ShowAccountStats = true;
-	if (Flags & VOTEFLAG_SHOW_PLOT_INFO)
-		m_aClients[ClientID].m_ShowPlotInfo = true;
 }
 
 int CVotingMenu::GetFlags(int ClientID)
@@ -861,8 +666,6 @@ int CVotingMenu::GetFlags(int ClientID)
 		Flags |= VOTEFLAG_SHOW_ACC_INFO;
 	if (m_aClients[ClientID].m_ShowAccountStats)
 		Flags |= VOTEFLAG_SHOW_ACC_STATS;
-	if (m_aClients[ClientID].m_ShowPlotInfo)
-		Flags |= VOTEFLAG_SHOW_PLOT_INFO;
 	return Flags;
 }
 

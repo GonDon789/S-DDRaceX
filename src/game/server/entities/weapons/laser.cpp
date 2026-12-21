@@ -6,7 +6,6 @@
 
 #include "laser.h"
 #include <game/server/entities/character.h>
-#include <game/server/entities/effects/taser_shield.h>
 
 #include <engine/shared/config.h>
 #include <game/server/teams.h>
@@ -52,20 +51,8 @@ void CLaser::LaserHitCharacter(CCharacter* pChar)
 
 void CLaser::TaserHitCharacter(CCharacter *pChar)
 {
-	int RandomPercentage = random_int(0, 100);
-	if (pChar->GetPlayer()->m_TaserShield > 0 && pChar->GetPlayer()->m_TaserShield >= RandomPercentage)
-	{
-		pChar->GetPlayer()->m_TaserShield = maximum(pChar->GetPlayer()->m_TaserShield - 5, 0);
-		new CTaserShield(GameWorld(), pChar->GetPos(), pChar->GetPlayer()->GetCID());
-		char aBuf[64];
-		str_format(aBuf, sizeof(aBuf), pChar->GetPlayer()->Localize("Taser shield has been used, -5%%, new current: %d%%"), pChar->GetPlayer()->m_TaserShield);
-		GameServer()->SendChatTarget(pChar->GetPlayer()->GetCID(), aBuf);
-	}
-	else
-	{
-		pChar->Freeze((float)m_TaserStrength / 10.f);
-		pChar->m_GotLasered = true;
-	}
+	pChar->Freeze((float)m_TaserStrength / 10.f);
+	pChar->m_GotLasered = true;
 }
 
 bool CLaser::HitEntity(vec2 From, vec2 To)
@@ -80,7 +67,7 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 	{
 		if (Config()->m_SvInteractiveDrops)
 		{
-			Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_GROG) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
+			Types |= (1ULL<<CGameWorld::ENTTYPE_FLAG) | (1ULL<<CGameWorld::ENTTYPE_PICKUP_DROP) | (1ULL<<CGameWorld::ENTTYPE_MONEY) | (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
 		}
 	}
 	else if (m_Type == WEAPON_TASER)
@@ -160,10 +147,7 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 
 		if (IsCharacter)
 		{
-			if (!GameServer()->Durak()->ActivelyPlaying(pChr->GetPlayer()->GetCID()))
-			{
-				pChr->Core()->m_Vel = ClampVel(pChr->m_MoveRestrictions, Temp);
-			}
+			pChr->Core()->m_Vel = ClampVel(pChr->m_MoveRestrictions, Temp);
 		}
 		else
 		{
@@ -274,7 +258,7 @@ bool CLaser::TryCancelTeleport(int TileIndex)
 	bool SafeArea = TileIndex == TILE_INGAME_OFF || TileIndex == TILE_INGAME_ON;
 	bool NoBonus = TileIndex == TILE_NO_BONUS_AREA || TileIndex == TILE_NO_BONUS_AREA_LEAVE;
 	bool IsPlotDoor = TileIndex == TILE_STOPA;
-	if (IsPlotDoor || SafeArea || NoBonus || TileIndex == TILE_VIP_PLUS_ONLY || TileIndex == TILE_ROOM ||
+	if (IsPlotDoor || SafeArea || NoBonus || TileIndex == TILE_VIP_PLUS_ONLY ||
 		TileIndex == TILE_DFREEZE || TileIndex == TILE_PORTAL_RIFLE_STOP || TileIndex == TILE_REM_FIRST_PORTAL)
 	{
 		m_Energy = -1;

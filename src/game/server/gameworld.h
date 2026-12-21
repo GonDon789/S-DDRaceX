@@ -12,10 +12,8 @@ class CCharacter;
 class CPlayer;
 class CGameContext;
 class CDoor;
-class CDrawTile;
 class CLaserText;
 
-// Needs to be here because we need it in gamecontext.h but also in draweditor.h
 class CSelectedArea
 {
 	CGameContext *m_pGameServer;
@@ -86,31 +84,18 @@ public:
 		ENTTYPE_LIGHT,
 		ENTTYPE_PLASMA,
 
-		ENTTYPE_ATOM,
 		ENTTYPE_CLOCK,
 		ENTTYPE_CUSTOM_PROJECTILE,
 		ENTTYPE_PICKUP_DROP,
 		ENTTYPE_STABLE_PROJECTILE,
-		ENTTYPE_TRAIL,
 		ENTTYPE_LIGHTSABER,
 		ENTTYPE_LASERTEXT,
-		ENTTYPE_PORTAL,
 		ENTTYPE_MONEY,
 		ENTTYPE_HELICOPTER,
 		ENTTYPE_FLYINGPOINT,
-		ENTTYPE_SPEEDUP,
-		ENTTYPE_BUTTON,
-		ENTTYPE_TELEPORTER,
-		ENTTYPE_LOVELY,
-		ENTTYPE_ROTATING_BALL,
-		ENTTYPE_STAFF_IND,
-		ENTTYPE_PORTAL_BLOCKER,
 		ENTTYPE_LIGHTNING_LASER,
-		ENTTYPE_GROG,
-		ENTTYPE_TASER_SHIELD,
 		ENTTYPE_MISSILE,
 		ENTTYPE_PLAYER_COUNTER,
-		ENTTYPE_DRAWTILE,
 		ENTTYPE_SPIDER,
 
 		NUM_ENTTYPES
@@ -151,24 +136,6 @@ public:
 
 	// S-DDRaceX
 	void IntraTick();
-
-	class CDrawTileContext
-	{
-		std::set<CDrawTile *> m_vpResponsibleTiles;
-		std::set<CDrawTile *> m_vPendingRemovals;
-
-	public:
-		void Insert(CDrawTile *pEnt) { m_vpResponsibleTiles.insert(pEnt); }
-		void MarkForRemoval(CDrawTile *pEnt) { m_vPendingRemovals.insert(pEnt); }
-		void ProcessRemovals()
-		{
-			for (auto &pPendingRemoval : m_vPendingRemovals)
-				m_vpResponsibleTiles.erase(pPendingRemoval);
-			m_vPendingRemovals.clear();
-		}
-		const std::set<CDrawTile *> &ResponsibleTiles() const { return m_vpResponsibleTiles; }
-	};
-	CDrawTileContext m_DrawTiles;
 
 	void ReleaseHooked(int ClientID);
 	void UnsetTelekinesis(CEntity *pEntity);
@@ -291,7 +258,6 @@ public:
 		PREVENT_EVENT_PREDICTION = 1<<3,
 	};
 	CEntity *IntersectEntityTypes(vec2 Pos0, vec2 Pos1, float Radius, vec2& NewPos, const CNotTheseEntities& NotThese, int CollideWith, int64 Types, CCharacter *pThisOnly = nullptr, int Flags = -1);
-	bool IntersectLinePortalBlocker(vec2 Pos0, vec2 Pos1);
 	int IntersectDoorsUniqueNumbers(vec2 Pos, float Radius, CDoor **ppDoors, int Max);
 };
 

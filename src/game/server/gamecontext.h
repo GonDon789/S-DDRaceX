@@ -16,19 +16,14 @@
 #include <unordered_map>
 #include "entities/interactive/pickup_drop.h"
 #include "entities/interactive/money.h"
-#include "entities/map/draweditor/drawtile.h"
 #include "houses/house.h"
 #include "minigames/minigame.h"
 #include "minigames/arenas.h"
-#include "minigames/durak.h"
-#include "minigames/survival.h"
 
 #include "eventhandler.h"
 #include "gameworld.h"
 #include "misc/whois.h"
-#include "misc/rainbowname.h"
 #include "misc/votingmenu.h"
-#include "misc/plots.h"
 #include "misc/accounts.h"
 #include "misc/playermapping.h"
 #include "misc/savedtees.h"
@@ -268,7 +263,6 @@ public:
 	void CreateHammerHit(vec2 Pos, Mask128 Mask = Mask128());
 	void CreatePlayerSpawn(vec2 Pos, Mask128 Mask = Mask128());
 	void CreateDeath(vec2 Pos, int Who, Mask128 Mask = Mask128());
-	void CreateFinishConfetti(vec2 Pos, Mask128 Mask = Mask128());
 	void CreateSound(vec2 Pos, int Sound, Mask128 Mask = Mask128());
 
 	bool SnapLaserObject(const CSnapContext &Context, int SnapId, const vec2 &To, const vec2 &From, int StartTick, int Owner = -1, int LaserType = -1, int Subtype = -1, int SwitchNumber = -1, int Flags = 0) const;
@@ -425,7 +419,6 @@ public:
 	void UpdateHidePlayers(int UpdateID = -1);
 
 	CPlayerMapping m_PlayerMapping;
-	CPlots m_Plots;
 	CAccounts m_Accounts;
 	CSavedTees m_SavedTees;
 
@@ -455,8 +448,6 @@ public:
 	const char* CreateExtraMessage(int Extra, bool Set, int FromID, int ToID, int Special);
 	const char* GetExtraName(int Extra, int Special = 0);
 
-	bool IsValidHookPower(int HookPower);
-
 	//others
 	int GetCIDByName(const char* pName);
 	void SendMotd(const char* pMsg, int ClientID);
@@ -465,7 +456,6 @@ public:
 	int GetWeaponType(int Weapon) const;
 	int GetProjectileType(int Weapon) const;
 	int GetPickupType(int Type, int Subtype) const;
-	bool IsValidSpreadWeapon(int Type);
 
 	const char *GetScoreModeName(int ScoreMode);
 	const char *GetScoreModeCommand(int ScoreMode);
@@ -478,11 +468,7 @@ public:
 	class CHouse *m_pHouses[NUM_HOUSES];
 	class CMinigame *m_pMinigames[NUM_MINIGAMES];
 	CArenas *Arenas() { return ((CArenas *)m_pMinigames[MINIGAME_1VS1]); }
-	CDurak *Durak() { return ((CDurak *)m_pMinigames[MINIGAME_DURAK]); }
-	CSurvival *Survival() { return ((CSurvival *)m_pMinigames[MINIGAME_SURVIVAL]); }
-	CMinigame *BlockMg() { return m_pMinigames[MINIGAME_BLOCK]; }
 	CWhoIs m_WhoIs;
-	CRainbowName m_RainbowName;
 	CVotingMenu m_VotingMenu;
 
 	void CreateSoundGlobal(int Sound);
@@ -521,9 +507,6 @@ public:
 	bool m_aMinigameDisabled[NUM_MINIGAMES];
 
 	void SetMinigame(int ClientID, int Minigame, bool Force = false, bool DoChatMsg = true);
-
-	//instagib
-	void InstagibTick(int Type);
 
 	//isdummy callback for console victim dummy
 	static void ConsoleIsDummyCallback(int ClientID, bool *pIsDummy, void *pUser);
@@ -712,8 +695,6 @@ private:
 	static void ConUnTelekinesis(IConsole::IResult* pResult, void* pUserData);
 	static void ConLightsaber(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnLightsaber(IConsole::IResult* pResult, void* pUserData);
-	static void ConPortalRifle(IConsole::IResult* pResult, void* pUserData);
-	static void ConUnPortalRifle(IConsole::IResult* pResult, void* pUserData);
 	static void ConProjectileRifle(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnProjectileRifle(IConsole::IResult* pResult, void* pUserData);
 	static void ConBallGrenade(IConsole::IResult* pResult, void* pUserData);
@@ -730,9 +711,6 @@ private:
 	static void ConGun(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnGun(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConDrawEditor(IConsole::IResult* pResult, void* pUserData);
-	static void ConUnDrawEditor(IConsole::IResult* pResult, void* pUserData);
-
 	static void ConScrollNinja(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConSound(IConsole::IResult* pResult, void* pUserData);
@@ -747,7 +725,6 @@ private:
 	static void ConForceTransformZombie(IConsole::IResult* pResult, void* pUserData);
 	static void ConForceTransformHuman(IConsole::IResult* pResult, void* pUserData);
 	static void ConSetDoubleXpLifes(IConsole::IResult* pResult, void* pUserData);
-	static void ConSetTaserShield(IConsole::IResult* pResult, void* pUserData);
 	static void ConSetSafeArea(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnsetSafeArea(IConsole::IResult* pResult, void* pUserData);
 
@@ -773,7 +750,6 @@ private:
 
 	static void ConItem(IConsole::IResult* pResult, void* pUserData);
 	static void ConInvisible(IConsole::IResult* pResult, void* pUserData);
-	static void ConHookPower(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConSetJumps(IConsole::IResult* pResult, void* pUserData);
 	static void ConInfiniteJumps(IConsole::IResult* pResult, void* pUserData);
@@ -784,16 +760,9 @@ private:
 	static void ConRainbowSpeed(IConsole::IResult* pResult, void* pUserData);
 	static void ConRainbow(IConsole::IResult* pResult, void* pUserData);
 	static void ConInfRainbow(IConsole::IResult* pResult, void* pUserData);
-	static void ConAtom(IConsole::IResult* pResult, void* pUserData);
-	static void ConTrail(IConsole::IResult* pResult, void* pUserData);
-	static void ConAddMeteor(IConsole::IResult* pResult, void* pUserData);
-	static void ConAddInfMeteor(IConsole::IResult* pResult, void* pUserData);
-	static void ConRemoveMeteors(IConsole::IResult* pResult, void* pUserData);
 	static void ConPassive(IConsole::IResult* pResult, void* pUserData);
 	static void ConVanillaMode(IConsole::IResult* pResult, void* pUserData);
 	static void ConDDraceMode(IConsole::IResult* pResult, void* pUserData);
-	static void ConBloody(IConsole::IResult* pResult, void* pUserData);
-	static void ConStrongBloody(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConAlwaysTeleWeapon(IConsole::IResult* pResult, void* pUserData);
 	static void ConTeleGun(IConsole::IResult* pResult, void* pUserData);
@@ -802,20 +771,12 @@ private:
 
 	static void ConProjectileHammer(IConsole::IResult* pResult, void* pUserData);
 	static void ConDoorHammer(IConsole::IResult* pResult, void* pUserData);
-	static void ConLovely(IConsole::IResult* pResult, void* pUserData);
-	static void ConRotatingBall(IConsole::IResult* pResult, void* pUserData);
-	static void ConEpicCircle(IConsole::IResult* pResult, void* pUserData);
-	static void ConStaffInd(IConsole::IResult* pResult, void* pUserData);
-	static void ConRainbowName(IConsole::IResult* pResult, void* pUserData);
-	static void ConConfetti(IConsole::IResult* pResult, void* pUserData);
-	static void ConSparkle(IConsole::IResult* pResult, void* pUserData);
 	static void ConHideFromSpecCount(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConAccLogoutPort(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccLogout(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccDisable(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccInfo(IConsole::IResult* pResult, void* pUserData);
-	static void ConAccAddEuros(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccEdit(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccLevelNeededXP(IConsole::IResult* pResult, void* pUserData);
 
@@ -853,17 +814,9 @@ private:
 	static void ConAccSysBans(IConsole::IResult* pResult, void* pUserData);
 	static void ConAccSysUnban(IConsole::IResult* pResult, void* pUserData);
 
-	static void ConToTelePlot(IConsole::IResult* pResult, void* pUserData);
-	static void ConClearPlot(IConsole::IResult* pResult, void* pUserData);
-	static void ConPlotOwner(IConsole::IResult* pResult, void* pUserData);
-	static void ConPlotInfo(IConsole::IResult* pResult, void* pUserData);
-	static void ConPresetList(IConsole::IResult* pResult, void* pUserData);
-
 	static void ConListLoadedLanguages(IConsole::IResult* pResult, void* pUserData);
 	static void ConReloadLanguages(IConsole::IResult* pResult, void* pUserData);
 	static void ConReloadDesigns(IConsole::IResult* pResult, void* pUserData);
-	static void ConAddGrog(IConsole::IResult* pResult, void* pUserData);
-	static void ConSetPermille(IConsole::IResult* pResult, void* pUserData);
 
 	enum
 	{

@@ -208,18 +208,9 @@ void CDoor::Snap(int SnappingClient)
 		return;
 
 	CCharacter *pChr = GameServer()->GetPlayerChar(SnappingClient);
-	if (pChr && pChr->m_DrawEditor.OnSnapPreview(this))
-		return;
-
-	// plot id 0 = free draw, dont hide objects on normal plots. Always show objects when editing currently
-	if (SnappingClient >= 0 && GameServer()->m_apPlayers[SnappingClient]->m_HideDrawings && m_PlotID == 0 && !m_Collision
-		&& (!GameServer()->GetPlayerChar(SnappingClient) || GameServer()->GetPlayerChar(SnappingClient)->GetActiveWeapon() != WEAPON_DRAW_EDITOR))
-		return;
-
-	bool ForceOn = pChr && pChr->GetActiveWeapon() == WEAPON_DRAW_EDITOR && GameServer()->Collision()->IsPlotDrawDoor(m_Number);
 
 	CNetObj_EntityEx *pEntData = 0;
-	if (m_Collision && !ForceOn)
+	if (m_Collision)
 	{
 		if (pChr && pChr->SendExtendedEntity(this) && m_Color == LASERTYPE_DOOR) // REMOVE THIS COLOR CHECK ONCE https://github.com/ddnet/ddnet/pull/5886 got merged
 		{
@@ -242,7 +233,7 @@ void CDoor::Snap(int SnappingClient)
 		if (SnappingClient > -1 && (GameServer()->m_apPlayers[SnappingClient]->GetTeam() == -1 || GameServer()->m_apPlayers[SnappingClient]->IsPaused()) && GameServer()->m_apPlayers[SnappingClient]->GetSpectatorID() != -1)
 			pChr = GameServer()->GetPlayerChar(GameServer()->m_apPlayers[SnappingClient]->GetSpectatorID());
 
-		if (!m_Collision || (pChr && pChr->Team() != TEAM_SUPER && pChr->IsAlive() && (ForceOn || (GameServer()->Collision()->GetNumAllSwitchers() > 0 && GameServer()->Collision()->m_pSwitchers[m_Number].m_Status[pChr->Team()]))))
+		if (!m_Collision || (pChr && pChr->Team() != TEAM_SUPER && pChr->IsAlive() && (GameServer()->Collision()->GetNumAllSwitchers() > 0 && GameServer()->Collision()->m_pSwitchers[m_Number].m_Status[pChr->Team()])))
 			From = m_To;
 		else
 			From = m_Pos;
