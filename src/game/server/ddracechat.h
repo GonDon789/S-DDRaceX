@@ -57,6 +57,7 @@ CHAT_COMMAND("helptoggle", "", CFGFLAG_CHAT, ConHelpToggle, this, "Shows help to
 CHAT_COMMAND("police", "?i[page]", CFGFLAG_CHAT, ConPoliceInfo, this, "Shows information about police", AUTHED_NO)
 CHAT_COMMAND("vip", "", CFGFLAG_CHAT, ConVIPInfo, this, "Shows information about VIP and VIP+", AUTHED_NO)
 CHAT_COMMAND("spawnweapons", "", CFGFLAG_CHAT, ConSpawnWeaponsInfo, this, "Shows information about spawn weapons", AUTHED_NO)
+CHAT_COMMAND("rules", "", CFGFLAG_CHAT, ConRules, this, "Shows the server rules", AUTHED_NO)
 
 //account
 CHAT_COMMAND("register", "s[name] s[password] s[password]", CFGFLAG_CHAT, ConRegister, this, "Register an account", AUTHED_NO)

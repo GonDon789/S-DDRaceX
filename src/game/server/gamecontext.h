@@ -617,6 +617,7 @@ private:
 
 	static void ConCredits(IConsole::IResult* pResult, void* pUserData);
 	static void ConInfo(IConsole::IResult* pResult, void* pUserData);
+	static void ConRules(IConsole::IResult* pResult, void* pUserData);
 	static void ConHelp(IConsole::IResult* pResult, void* pUserData);
 	static void ConSettings(IConsole::IResult* pResult, void* pUserData);
 	static void ConKill(IConsole::IResult* pResult, void* pUserData);

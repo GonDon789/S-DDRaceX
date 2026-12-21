@@ -34,6 +34,21 @@ void CGameContext::ConCredits(IConsole::IResult *pResult, void *pUserData)
 	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "credits", pPlayer->Localize("English translation by the developers"));
 }
 
+void CGameContext::ConRules(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	// Add one chat line per rule here. Empty for now.
+	const std::vector<const char *> vRules = {};
+	for (const char *pRule : vRules)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize(pRule));
+	}
+}
+
 void CGameContext::ConInfo(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *) pUserData;
