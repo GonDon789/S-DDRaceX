@@ -210,15 +210,10 @@ void CPlayer::Reset()
 	m_aSecurityPin[0] = '\0';
 	m_LocalChat = false;
 
-	m_SpawnBlockScore = 0;
-	m_EscapeTime = 0;
-	m_PrevEscapeTime = 0;
-	m_JailTime = 0;
 	m_SilentFarm = 0;
 	m_SkipSetViewPos = 0;
 
 	m_BotDetected = false;
-	m_ProcessedDnsblJail = false;
 
 	// Set this to MINIGAME_NONE so we dont have a timer when we want to leave a minigame, just when we enter
 	m_RequestedMinigame = MINIGAME_NONE;
@@ -426,49 +421,6 @@ void CPlayer::Tick()
 
 	if (GameServer()->IsFullHour())
 		ExpireItems();
-
-	// reduce spawnblocks every 30 seconds
-	if (m_SpawnBlockScore > 0 && Server()->Tick() % (Server()->TickSpeed() * 30) == 0)
-		m_SpawnBlockScore--;
-
-	if (m_JailTime > 1) // 1 is the indicator to respawn at the jail release tile
-	{
-		m_JailTime--;
-		if (m_JailTime == 1)
-		{
-			GameServer()->SendChatTarget(m_ClientID, Localize("You were released from jail"));
-			KillCharacter(WEAPON_GAME);
-		}
-		else if (Server()->Tick() % 50 == 0 && (!m_pCharacter || !m_pCharacter->m_MoneyTile) && !m_HideBroadcasts)
-		{
-			GameServer()->SendBroadcastFormat(m_ClientID, false, Localizable("You are arrested for %lld seconds"), m_JailTime / Server()->TickSpeed());
-		}
-	}
-
-	if (m_EscapeTime > 0)
-	{
-		GameServer()->m_VotingMenu.SetWantedPlayer(m_ClientID);
-		m_EscapeTime--;
-		if (m_EscapeTime == 1)
-		{
-			GameServer()->SendChatTarget(m_ClientID, Localize("Your life as a gangster is over, you are free now"));
-		}
-		else if (Server()->Tick() % Server()->TickSpeed() * 60 == 0 && (!m_pCharacter || !m_pCharacter->m_MoneyTile) && !m_HideBroadcasts)
-		{
-			GameServer()->SendBroadcastFormat(m_ClientID, false, Localize("Avoid policehammers for the next %lld seconds"), m_EscapeTime / Server()->TickSpeed());
-		}
-	}
-	// Update plot destroy end tick, in case we leave
-	// if prevtime is 0: we got initially wanted, if escapetime > prevtime: escapetime was added
-	if (m_EscapeTime > m_PrevEscapeTime)
-	{
-		CancelPlotAuction();
-		CancelPlotSwap();
-		StopPlotEditing(); // wanteds are not allowed to use editor, so disable it
-		int PlotID = GameServer()->m_Plots.GetPlotID(AccID);
-		GameServer()->m_Plots.SetPlotDestroyEndTick(PlotID, Server()->Tick() + m_EscapeTime);
-	}
-	m_PrevEscapeTime = m_EscapeTime;
 
 	MinigameRequestTick();
 	MinigameAfkCheck();
@@ -1098,11 +1050,7 @@ bool CPlayer::JoinChat(bool Local)
 
 void CPlayer::OnDisconnect()
 {
-	if ((m_JailTime && !Server()->DnsblBlack(m_ClientID)) || m_EscapeTime)
-	{
-		GameServer()->m_SavedTees.SaveCharacter(m_ClientID, SAVE_JAIL, GameServer()->Config()->m_SvJailSaveTeeExpire);
-	}
-	else if (m_SavePlayerDisconnect && GameServer()->Config()->m_SvDisconnectSaveTees)
+	if (m_SavePlayerDisconnect && GameServer()->Config()->m_SvDisconnectSaveTees)
 	{
 		GameServer()->m_SavedTees.SaveCharacter(m_ClientID, SAVE_DISCONNECT, GameServer()->Config()->m_SvDisconnectSaveTeeExpire);
 	}
@@ -1512,7 +1460,6 @@ void CPlayer::TryRespawn()
 
 	vec2 SpawnPos = vec2(-1, -1);
 	int Index = ENTITY_SPAWN;
-	bool JailRelease = false;
 
 	// When adding other indices for spawning, add it to CGameContext::FDDraceInit to aRequiredRandomTilePositions.
 	if (m_ForceSpawnPos != vec2(-1, -1))
@@ -1563,16 +1510,6 @@ void CPlayer::TryRespawn()
 		// overriden by m_ForceSpawnPos while in an active game
 		Index = GameServer()->Durak()->SpawnIndex(m_ClientID);
 	}
-	else if (m_JailTime == 1)
-	{
-		m_JailTime = 0;
-		JailRelease = true;
-		Index = TILE_JAIL_RELEASE;
-	}
-	else if (m_JailTime)
-	{
-		Index = TILE_JAIL;
-	}
 	else if ((m_PlotSpawn && !m_ToggleSpawn) || (!m_PlotSpawn && m_ToggleSpawn))
 	{
 		int PlotID = GameServer()->m_Plots.GetPlotID(GetAccID());
@@ -1609,8 +1546,8 @@ void CPlayer::TryRespawn()
 		{
 			if (!GetCharacter())
 			{
-				m_Spawning = true; // if the character got killed due to jail load for example, make him instantly respawn
-				return; // return because the character got killed, probably due to loading jail and sending him there
+				m_Spawning = true;
+				return;
 			}
 
 			// update spawnpos for the playerspawn effect
@@ -1619,10 +1556,6 @@ void CPlayer::TryRespawn()
 	}
 
 	GameServer()->CreatePlayerSpawn(SpawnPos, m_pCharacter->TeamMask());
-
-	// Freeze character on jail release
-	if (JailRelease)
-		m_pCharacter->Freeze(5);
 
 	if (GameServer()->Config()->m_SvTeam == 3)
 	{
@@ -2192,7 +2125,7 @@ void CPlayer::OnLogin(bool AutoLogin)
 		if (pAccount->m_VIP == VIP_PLUS)
 			m_pCharacter->Core()->m_MoveRestrictionExtra.m_VipPlus = true;
 
-		if (!IsMinigame() && !m_JailTime)
+		if (!IsMinigame())
 		{
 			if (pAccount->m_PortalRifle && m_pCharacter->CanCollectPortalRifle())
 				m_pCharacter->GiveWeapon(WEAPON_PORTAL_RIFLE, false, -1, true);
@@ -2700,8 +2633,6 @@ bool CPlayer::CheckClanProtection()
 
 bool CPlayer::SilentFarmActive()
 {
-	if (GameServer()->Config()->m_SvPoliceFarmLimit && m_pCharacter && m_pCharacter->m_MoneyTile == CCharacter::MONEYTILE_POLICE)
-		return false;
 	return m_SilentFarm && m_pCharacter && m_pCharacter->m_MoneyTile && !m_Paused && m_Team != TEAM_SPECTATORS;
 }
 
@@ -2768,18 +2699,6 @@ bool CPlayer::RequestMinigameChange(int RequestedMinigame)
 
 	if (RequestedMinigame == m_RequestedMinigame)
 		return false; // only return false here, to actually join the minigame
-
-	if (m_EscapeTime)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You can't join a minigame while being searched by the police"));
-		return true;
-	}
-
-	if (m_JailTime)
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You can't join a minigame while being arrested"));
-		return true;
-	}
 
 	// if we dont have a character we can instantly join (e.g. spectator mode)
 	if (!GetCharacter())
@@ -3005,7 +2924,7 @@ void CPlayer::SetHideBroadcasts(bool Set)
 	m_HideBroadcasts = Set;
 	if (Set)
 	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer see money broadcasts, jail and escape timer will be shown in vote menu instead"));
+		GameServer()->SendChatTarget(m_ClientID, Localize("You will no longer see money broadcasts"));
 		GameServer()->SendBroadcast("", m_ClientID);
 	}
 	else
@@ -3162,12 +3081,6 @@ void CPlayer::StartPlotEdit()
 		GameServer()->SendChatTarget(m_ClientID, Localize("You have to be inside your plot to edit your plot"));
 		return;
 	}
-	else if (GameServer()->m_Plots.PlotCanBeRaided(PlotID))
-	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You can't edit your plot while living the life of a gangster."));
-		return;
-	}
-
 	if (GameServer()->Arenas()->FightStarted(m_ClientID) || pChr->m_InSnake)
 		return;
 

@@ -74,7 +74,7 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 	CCharacter* pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 	bool pDontHitSelf = Config()->m_SvOldLaser || (m_Bounces == 0 && !m_WasTele);
 
-	int IntersectEntTypesFlags = CGameWorld::EIntersectEntTypesFlag::IN_VEHICLE | CGameWorld::EIntersectEntTypesFlag::PLOT_DOOR_ONLY;
+	int IntersectEntTypesFlags = CGameWorld::EIntersectEntTypesFlag::IN_VEHICLE;
 	int64 Types = (1ULL<<CGameWorld::ENTTYPE_CHARACTER);
 	if (m_Type == WEAPON_SHOTGUN)
 	{
@@ -88,24 +88,6 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 		if (Config()->m_SvInteractiveDrops)
 		{
 			Types |= (1ULL<<CGameWorld::ENTTYPE_HELICOPTER) | (1ULL<<CGameWorld::ENTTYPE_SPIDER);
-		}
-		CPlayer *pOwner = m_Owner >= 0 ? GameServer()->m_apPlayers[m_Owner] : 0;
-		if (pOwner)
-		{
-			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(pOwner->GetAccID());
-			if (pAccount->m_PoliceLevel >= 4)
-			{
-				Types |= (1ULL<<CGameWorld::ENTTYPE_DOOR);
-				IntersectEntTypesFlags |= CGameWorld::EIntersectEntTypesFlag::PLOT_TASER_DESTROY;
-			}
-			if (pAccount->m_PoliceLevel >= 5)
-			{
-				Types |= (1ULL<<CGameWorld::ENTTYPE_PICKUP) | (1ULL<<CGameWorld::ENTTYPE_BUTTON) | (1ULL<<CGameWorld::ENTTYPE_SPEEDUP) |
-					(1ULL<<CGameWorld::ENTTYPE_TELEPORTER) | (1ULL<<CGameWorld::ENTTYPE_DRAWTILE);
-				IntersectEntTypesFlags |= CGameWorld::EIntersectEntTypesFlag::PLOT_TASER_DESTROY;
-				// Allow only tasering the door with police 4. police 5 can also destroy objects ON the plot
-				IntersectEntTypesFlags &= ~CGameWorld::EIntersectEntTypesFlag::PLOT_DOOR_ONLY;
-			}
 		}
 	}
 	else if (m_Type == WEAPON_LASER)
@@ -147,18 +129,10 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 		}
 	}
 
-	bool IsPlotTaser = (IntersectEntTypesFlags & CGameWorld::EIntersectEntTypesFlag::PLOT_TASER_DESTROY) && pIntersected && pIntersected->m_PlotID >= PLOT_START;
-	if (!IsPlotTaser)
-	{
-		if ((!IsCharacter && !pEnt) || ((IsCharacter && !pChr) || (IsCharacter && pChr == pOwnerChar && Config()->m_SvOldLaser) || (pChr != pOwnerChar && pOwnerChar ? (pOwnerChar->m_Hit & CCharacter::DISABLE_HIT_RIFLE && (m_Type == WEAPON_LASER || m_Type == WEAPON_TASER)) || (pOwnerChar->m_Hit & CCharacter::DISABLE_HIT_SHOTGUN && m_Type == WEAPON_SHOTGUN) : !Config()->m_SvHit)))
-			return false;
+	if ((!IsCharacter && !pEnt) || ((IsCharacter && !pChr) || (IsCharacter && pChr == pOwnerChar && Config()->m_SvOldLaser) || (pChr != pOwnerChar && pOwnerChar ? (pOwnerChar->m_Hit & CCharacter::DISABLE_HIT_RIFLE && (m_Type == WEAPON_LASER || m_Type == WEAPON_TASER)) || (pOwnerChar->m_Hit & CCharacter::DISABLE_HIT_SHOTGUN && m_Type == WEAPON_SHOTGUN) : !Config()->m_SvHit)))
+		return false;
 
-		m_Energy = -1;
-	}
-	else
-	{
-		m_Energy -= distance(From, At);
-	}
+	m_Energy = -1;
 	m_From = From;
 	m_Pos = At;
 
@@ -271,27 +245,6 @@ bool CLaser::HitEntity(vec2 From, vec2 To)
 		if (pChr)
 		{
 			TaserHitCharacter(pChr);
-		}
-	 	else if (IsPlotTaser)
-		{
-			// taser destroy
-			if (pIntersected->IsPlotDoor())
-			{
-				if (GameServer()->m_Plots.OnPlotDoorTaser(pIntersected->m_PlotID, m_TaserStrength, m_Owner, At))
-				{
-					GameServer()->m_Plots.SetPlotDoorStatus(pIntersected->m_PlotID, false);
-				}
-				m_Energy = -1;
-			}
-			else if (pOwnerChar && pOwnerChar->m_DrawEditor.SafelyDestroyDrawEntity(pIntersected))
-			{
-				GameServer()->CreateDeath(At, m_Owner);
-			}
-
-			m_TaserStrength -= 2;
-			if (m_TaserStrength <= 0)
-				m_Energy = -1;
-			return true;
 		}
 	}
 

@@ -194,12 +194,6 @@ SSavedIdentity *CSavedTees::SaveCharacter(int ClientID, int Flags, float Hours)
 	CSaveTee SaveTee(Flags|SAVE_IDENTITY);
 	SaveTee.SaveFile(aFilename, pChr);
 
-	if (!(Flags & SAVE_JAIL))
-	{
-		// Reset, so CPlayer::OnDisconnect() will not create a jail savetee when we have this already.
-		GameServer()->m_apPlayers[ClientID]->m_EscapeTime = 0;
-		GameServer()->m_apPlayers[ClientID]->m_JailTime = 0;
-	}
 	if (Flags & SAVE_SHUTDOWN)
 	{
 		// Reset, so CPlayer::OnDisconnect() will not create a disconnect savetee when we have this already.

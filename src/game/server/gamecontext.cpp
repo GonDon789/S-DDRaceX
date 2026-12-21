@@ -598,11 +598,6 @@ const char *CGameContext::GetAvatarURL(int ClientID)
 	return aAvatarURL;
 }
 
-void CGameContext::SendChatPolice(const char *pMessage)
-{
-	SendChat(-1, CHAT_POLICE_CHANNEL, -1, pMessage);
-}
-
 bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *pText, int SpamProtectionClientID, int Flags, CFormatArg *pArgs, int NumArgs)
 {
 	if (SpamProtectionClientID >= 0 && SpamProtectionClientID < MAX_CLIENTS)
@@ -614,15 +609,7 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 	bool SlashMe = false;
 
 	char aBuf[512], aText[256];
-	if (Mode == CHAT_POLICE_CHANNEL)
-	{
-		str_format_args(aBuf, sizeof(aBuf), pText, pArgs, NumArgs);
-		str_format(aText, sizeof(aText), "[POLICE-CHANNEL] %s", aBuf);
-	}
-	else
-	{
-		str_format_args(aText, sizeof(aText), pText, pArgs, NumArgs);
-	}
+	str_format_args(aText, sizeof(aText), pText, pArgs, NumArgs);
 
 	if(ChatterClientID >= 0 && ChatterClientID < MAX_CLIENTS)
 	{
@@ -687,8 +674,6 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 		pModeStr = 0;
 	else if(Mode == CHAT_TEAM)
 		pModeStr = "teamchat";
-	else if(Mode == CHAT_POLICE_CHANNEL)
-		pModeStr = "police";
 	else
 		pModeStr = "chat";
 
@@ -697,7 +682,7 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 		Console()->Print(IConsole::OUTPUT_LEVEL_ADDINFO, pModeStr, aBuf);
 	}
 
-	if (!(Flags&CHAT_NO_WEBHOOK) && (Mode == CHAT_ALL || Mode == CHAT_ATEVERYONE || Mode == CHAT_POLICE_CHANNEL ||
+	if (!(Flags&CHAT_NO_WEBHOOK) && (Mode == CHAT_ALL || Mode == CHAT_ATEVERYONE ||
 		(Mode == CHAT_TEAM && ChatterClientID >= 0 && GetDDRaceTeam(ChatterClientID) == 0)))
 	{
 		char aWebhookName[32];
@@ -809,18 +794,6 @@ bool CGameContext::SendChat(int ChatterClientID, int Mode, int To, const char *p
 		for (int i = 0; i < MAX_CLIENTS; i++)
 			if (!IsMuted(MuteChecked, i) && IsLocal(ChatterClientID, i) && !str_comp(Server()->GetChatLanguage(i), "none"))
 				SendChatMsg(&Msg, MsgFlags|MSGFLAG_VITAL, i);
-	}
-	else if (Mode == CHAT_POLICE_CHANNEL)
-	{
-		Msg.m_Mode = CHAT_ALL;
-		for (int i = 0; i < MAX_CLIENTS; i++)
-			if (m_apPlayers[i] && m_Accounts.Get(m_apPlayers[i]->GetAccID()).m_PoliceLevel)
-			{
-				str_format_args(aBuf, sizeof(aBuf), m_apPlayers[i]->Localize(pText), pArgs, NumArgs);
-				str_format(aText, sizeof(aText), "[POLICE-CHANNEL] %s", aBuf);
-				Msg.m_pMessage = aText;
-				SendChatMsg(&Msg, MsgFlags|MSGFLAG_VITAL, i);
-			}
 	}
 	else // Mode == CHAT_WHISPER
 	{
@@ -1441,7 +1414,6 @@ void CGameContext::OnTick()
 			InstagibTick(i);
 
 	m_RainbowName.Tick();
-	// has to happen before playerticks, as the wanted players get added there and are resetted after CVotingMenu::Tick
 	m_VotingMenu.Tick();
 	m_Plots.Tick();
 	m_Accounts.Tick();
@@ -1496,21 +1468,7 @@ void CGameContext::OnTick()
 			if (pPlayer->m_BotDetected)
 			{
 				const int Action = Config()->m_SvAntibotAutoAction;
-				if (Action == 1)
-				{
-					int Seconds = Config()->m_SvAntibotAutoActionTime;
-					if (JailPlayer(i, Seconds, MODLOG_ID_SERVER))
-					{
-						char aBuf[256];
-						SendChatPoliceFormat(Localizable("'%s' has been arrested for using a suspicious client (%d seconds arrest)"), Server()->ClientName(i), Seconds);
-						str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You were arrested for %d seconds for using a suspicious client. Try using official DDNet client or disable dummy hammerfly."), Seconds);
-						SendChatTarget(i, aBuf);
-					}
-
-					// Reset, so we dont loop
-					pPlayer->m_BotDetected = false;
-				}
-				else if (Action == 2)
+				if (Action == 1 || Action == 2)
 				{
 					char aBuf[64];
 					str_format(aBuf, sizeof(aBuf), "Bot detected (%s)", Server()->ClientName(i));
@@ -1519,25 +1477,6 @@ void CGameContext::OnTick()
 				}
 
 				continue;
-			}
-
-			if (Config()->m_SvDnsblJail && Server()->DnsblBlack(i) && !pPlayer->m_ProcessedDnsblJail && !Config()->m_SvDnsblBan)
-			{
-				int Seconds = 60 * Config()->m_SvDnsblJailTime;
-				if (JailPlayer(i, Seconds, MODLOG_ID_SERVER))
-				{
-					char aBuf[256];
-					SendChatPoliceFormat(Localizable("'%s' has been arrested for using a VPN (%d seconds arrest)"), Server()->ClientName(i), Seconds);
-					str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You were arrested for %d seconds"), Seconds);
-					if (Config()->m_SvDnsblBanReason[0])
-					{
-						char aReason[132];
-						str_format(aReason, sizeof(aReason), " (%s)", Config()->m_SvDnsblBanReason);
-						str_append(aBuf, aReason, sizeof(aBuf));
-					}
-					SendChatTarget(i, aBuf);
-					pPlayer->m_ProcessedDnsblJail = true;
-				}
 			}
 
 			// send vote options
@@ -3473,12 +3412,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 
 			pPlayer->m_LastSetTeam = Server()->Tick();
 
-			if (pPlayer->m_EscapeTime)
-			{
-				SendChatTarget(ClientID, pPlayer->Localize("You can't join the spectators while being searched by the police"));
-				return;
-			}
-
 			// Switch team on given client and kill/respawn him
 			if(m_pController->CanJoinTeam(pMsg->m_Team, ClientID))
 			{
@@ -3662,17 +3595,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			else if (!Arenas()->CanSelfkill(ClientID))
 				return;
 
-			if (!m_apPlayers[ClientID]->IsMinigame() && m_apPlayers[ClientID]->m_EscapeTime)
-			{
-				if (pPlayer->m_DieTick > Server()->Tick() - Server()->TickSpeed() * 10)
-				{
-					char aBuf[128];
-					str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You need to wait %d seconds before killing again due to escaping"), 10 - (Server()->Tick() - pPlayer->m_DieTick) / Server()->TickSpeed());
-					SendChatTarget(ClientID, aBuf);
-					return;
-				}
-			}
-
 			//Kill Protection
 			int CurrTime = (Server()->Tick() - pChr->m_StartTime) / Server()->TickSpeed();
 			if (Config()->m_SvKillProtection != 0 && CurrTime >= (60 * Config()->m_SvKillProtection) && pChr->m_DDRaceState == DDRACE_STARTED)
@@ -3692,7 +3614,7 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			}
 			else
 			{
-				if (pChr->m_LastWantedLogout && pChr->m_LastWantedLogout + Server()->TickSpeed() * Config()->m_SvKillLogout > Server()->Tick())
+				if (pChr->m_LastLogoutAttempt && pChr->m_LastLogoutAttempt + Server()->TickSpeed() * Config()->m_SvKillLogout > Server()->Tick())
 					m_Accounts.Logout(pPlayer->GetAccID());
 
 				pPlayer->m_ToggleSpawn = pPlayer->m_PlayerFlags&PLAYERFLAG_SCOREBOARD;
@@ -5023,9 +4945,6 @@ void CGameContext::FDDraceInit()
 	REQUIRED_TILE(TILE_SURVIVAL_DEATHMATCH);
 	REQUIRED_TILE(TILE_1VS1_LOBBY);
 	REQUIRED_TILE(TILE_DURAK_LOBBY);
-	// jail
-	REQUIRED_TILE(TILE_JAIL);
-	REQUIRED_TILE(TILE_JAIL_RELEASE);
 	#undef REQUIRED_TILE
 	for (int i = 0; i < NUM_INDICES; i++)
 	{
@@ -5978,90 +5897,6 @@ bool CGameContext::LineShouldHighlight(const char *pLine, const char *pName)
 	return false;
 }
 
-bool CGameContext::JailPlayer(int ClientID, int Seconds, int ModLogID)
-{
-	CPlayer *pPlayer = m_apPlayers[ClientID];
-	if (!pPlayer || Seconds <= 0)
-		return false;
-
-	// make sure we are not saved as killer for someone else after we got arrested, so we cant take the flag to the jail
-	m_World.UnsetKiller(ClientID);
-
-	pPlayer->m_JailTime = Server()->TickSpeed() * Seconds;
-	pPlayer->m_EscapeTime = 0;
-	if(pPlayer->GetCharacter())
-	{
-		pPlayer->KillCharacter(WEAPON_GAME);
-		pPlayer->Respawn();
-	}
-
-	// Force destroyendtick to be 1, so it can get resetted in the next tick and the owner gets the message aswell
-	int PlotID = m_Plots.GetPlotID(pPlayer->GetAccID());
-	m_Plots.SetPlotDestroyEndTick(PlotID, 1);
-
-	if (ModLogID != -1)
-	{
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), "'%s' was arrested for %d seconds", Server()->ClientName(ClientID), Seconds);
-		Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-		SendModLogMessage(ModLogID, aBuf);
-	}
-	return true;
-}
-
-bool CGameContext::ForceJailRelease(int ClientID)
-{
-	CPlayer *pPlayer = m_apPlayers[ClientID];
-	if (!pPlayer || !pPlayer->m_JailTime)
-		return false;
-
-	pPlayer->m_JailTime = 1;
-	SendChatTarget(ClientID, pPlayer->Localize("You were released from jail"));
-	pPlayer->KillCharacter(WEAPON_GAME);
-	return true;
-}
-
-void CGameContext::ProcessSpawnBlockProtection(int ClientID)
-{
-	CCharacter *pChr = GetPlayerChar(ClientID);
-	if (!pChr)
-		return;
-
-	int Killer = pChr->Core()->m_Killer.m_ClientID;
-	if (Killer < 0 || Killer == ClientID)
-		return;
-
-	CPlayer *pKiller = m_apPlayers[Killer];
-	if (!pKiller || !pKiller->GetCharacter() || pKiller->m_IsDummy)
-		return;
-
-	if (IsSpawnArea(pKiller->GetCharacter()->GetPos()) && !Arenas()->FightStarted(Killer)) // if killer is in spawn area
-	{
-		pKiller->m_SpawnBlockScore++;
-		if (Config()->m_SvSpawnBlockProtection)
-		{
-			if (pKiller->m_SpawnBlockScore > 5)
-			{
-				SendChatPoliceFormat(Localizable("'%s' is spawnblocking. Catch him!"), Server()->ClientName(Killer));
-				SendChatTarget(Killer, pKiller->Localize("Police is searching you because of spawnblocking"));
-				pKiller->m_EscapeTime += Server()->TickSpeed() * 120; // + 2 minutes escape time
-			}
-			else
-			{
-				SendChatTarget(Killer, pKiller->Localize("[WARNING] Spawnblocking is illegal"));
-			}
-		}
-	}
-}
-
-bool CGameContext::IsSpawnArea(vec2 Pos)
-{
-	return (Pos.x >= Config()->m_SvSpawnAreaLowX * 32
-		&& Pos.x <= Config()->m_SvSpawnAreaHighX * 32
-		&& Pos.y >= Config()->m_SvSpawnAreaLowY * 32
-		&& Pos.y <= Config()->m_SvSpawnAreaHighY * 32);
-}
-
 bool CGameContext::RecordFloodEvent()
 {
 	bool IsFlood = false;
@@ -6627,14 +6462,9 @@ void CGameContext::ConnectDefaultDummies()
 {
 	if (!str_comp(Server()->GetMapName(), "ChillBlock5"))
 	{
-		ConnectDummy(DUMMYMODE_CHILLBLOCK5_POLICE, vec2(485*32.f, 235*32.f));
 		ConnectDummy(DUMMYMODE_CHILLBLOCK5_BLOCKER);
 		ConnectDummy(DUMMYMODE_CHILLBLOCK5_BLOCKER);
 		ConnectDummy(DUMMYMODE_CHILLBLOCK5_RACER);
-	}
-	else if (!str_comp(Server()->GetMapName(), "BlmapChill"))
-	{
-		ConnectDummy(DUMMYMODE_BLMAPCHILL_POLICE);
 	}
 	else if (!str_comp(Server()->GetMapName(), "blmapV3RoyalX"))
 	{
@@ -6692,11 +6522,6 @@ void CGameContext::SetMapSpecificOptions()
 	{
 		Config()->m_SvV3OffsetX = 696;
 		Config()->m_SvV3OffsetY = 617;
-
-		Config()->m_SvSpawnAreaLowX = 5;
-		Config()->m_SvSpawnAreaLowY = 4;
-		Config()->m_SvSpawnAreaHighX = 48;
-		Config()->m_SvSpawnAreaHighY = 48;
 	}
 }
 

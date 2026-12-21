@@ -23,7 +23,6 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 		bool EuroMode = GameServer()->Config()->m_SvEuroMode;
 		AddItem("Rainbow", 5, 1500, TIME_DEATH, Localizable("Rainbow will make your tee change the color very fast."));
 		AddItem("Bloody", 15, 3500, TIME_DEATH, Localizable("Bloody will give your tee a permanent kill effect."));
-		AddItem("Police", -1, 100000, TIME_FOREVER, Localizable("Police officers get help from the police bot. For more information about the specific police ranks, please say '/police'."));
 		AddItem("Spooky Ghost", 1, 1000000, TIME_FOREVER, Localizable("Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles. How it works: '/helptoggle'"));
 		AddItem("Room Key", 16, 5000, TIME_DISCONNECT, Localizable("If you have the room key you can enter the room. It's under the spawn and there is a money tile."));
 		AddItem("VIP Classic", 1, EuroMode ? 5 : 500000, TIME_30_DAYS, Localizable("VIP Classic gives you some benefits, check '/vip'."), EuroMode);
@@ -37,13 +36,6 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 		AddItem("Portal Rifle", EuroMode ? 1 : 45, EuroMode ? 10 : 1000000, TIME_20_DAYS, Localizable("With Portal Rifle you can create two portals where your cursor is, then teleport between them."), EuroMode);
 		AddItem("Portal Blocker", 15, 7500, TIME_FOREVER, Localizable("Create portal blockers hammer and this ammo with your cursor. See '/portal' for your current amount. How it works: '/helptoggle'"), false, 10);
 		AddItem("Projectile Hammer", 1, 10000, TIME_DISCONNECT, Localizable("Using this item you can redirect projectiles by hitting them with your hammer."));
-
-		static char aaBuf[NUM_POLICE_LEVELS][32];
-		for (int i = 0; i < NUM_POLICE_LEVELS; i++)
-		{
-			str_format(aaBuf[i], sizeof(aaBuf[i]), "Police Rank %d", i+1);
-			AddItem(aaBuf[i], GameServer()->m_Accounts.m_aPoliceLevel[i], m_aItems[ITEM_POLICE].m_Price, m_aItems[ITEM_POLICE].m_Time, m_aItems[ITEM_POLICE].m_pDescription);
-		}
 
 		static char aaBuf2[NUM_TASER_LEVELS][32];
 		for (int i = 0; i < NUM_TASER_LEVELS; i++)
@@ -165,12 +157,7 @@ void CShop::OnPageChange(int ClientID)
 
 	if (IsType(HOUSE_SHOP))
 	{
-		if (m_aClients[ClientID].m_Page == ITEM_POLICE)
-		{
-			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GameServer()->m_apPlayers[ClientID]->GetAccID());
-			m_aBackgroundItem[ClientID] = clamp(POLICE_RANK_1 + pAccount->m_PoliceLevel, (int)POLICE_RANK_1, (int)POLICE_RANK_5);
-		}
-		else if (m_aClients[ClientID].m_Page == ITEM_TASER)
+		if (m_aClients[ClientID].m_Page == ITEM_TASER)
 		{
 			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GameServer()->m_apPlayers[ClientID]->GetAccID());
 			m_aBackgroundItem[ClientID] = clamp(TASER_LEVEL_1 + pAccount->m_TaserLevel, (int)TASER_LEVEL_1, (int)TASER_LEVEL_10);
@@ -281,13 +268,12 @@ void CShop::BuyItem(int ClientID, int Item)
 
 	if (IsType(HOUSE_SHOP))
 	{
-		if (Item == ITEM_POLICE || Item == ITEM_TASER)
+		if (Item == ITEM_TASER)
 			ItemID = m_aBackgroundItem[ClientID];
 
 		// Check whether we have the item already
 		if ((Item == ITEM_RAINBOW				&& (pChr->m_Rainbow || pPlayer->m_InfRainbow))
 			|| (Item == ITEM_BLOODY				&& (pChr->m_Bloody || pChr->m_StrongBloody))
-			|| (Item == ITEM_POLICE				&& pAccount->m_PoliceLevel >= NUM_POLICE_LEVELS)
 			|| (Item == ITEM_SPOOKY_GHOST		&& pAccount->m_SpookyGhost)
 			|| (Item == ITEM_ROOM_KEY			&& (pPlayer->m_HasRoomKey))
 			//|| (Item == ITEM_VIP				&& pAccount->m_VIP) // vip can be bought unlimited times
@@ -305,7 +291,6 @@ void CShop::BuyItem(int ClientID, int Item)
 
 			switch (Item)
 			{
-			case ITEM_POLICE:															GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have the highest police rank")); break;
 			case ITEM_SPAWN_SHOTGUN: case ITEM_SPAWN_GRENADE: case ITEM_SPAWN_RIFLE:	GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have the maximum amount of bullets")); break;
 			case ITEM_TASER:															GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have the maximum taser level")); break;
 			case ITEM_TASER_BATTERY:													GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have a fully filled taser battery")); break;
@@ -318,13 +303,6 @@ void CShop::BuyItem(int ClientID, int Item)
 					str_format(aMsg, sizeof(aMsg), pPlayer->Localize("You already have %s"), m_aItems[ItemID].m_pName);
 				GameServer()->SendChatTarget(ClientID, aMsg);
 			}
-			return;
-		}
-
-		// check police lvl 3 for taser
-		if ((Item == ITEM_TASER || Item == ITEM_TASER_BATTERY) && pAccount->m_PoliceLevel < 3)
-		{
-			GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You need to be police level 3 or higher to get a taser license"));
 			return;
 		}
 
@@ -431,7 +409,6 @@ void CShop::BuyItem(int ClientID, int Item)
 		{
 		case ITEM_RAINBOW:			pChr->Rainbow(true, -1, true); break;
 		case ITEM_BLOODY:			pChr->Bloody(true, -1, true); break;
-		case ITEM_POLICE:			pAccount->m_PoliceLevel++; break;
 		case ITEM_SPOOKY_GHOST:		pAccount->m_SpookyGhost = true; break;
 		case ITEM_ROOM_KEY:			pPlayer->m_HasRoomKey = true; pChr->Core()->m_MoveRestrictionExtra.m_RoomKey = true; break;
 		case ITEM_VIP_PLUS:			pChr->Core()->m_MoveRestrictionExtra.m_VipPlus = true;

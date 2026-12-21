@@ -44,8 +44,6 @@ class CPlots
 		int m_Size;
 		vec2 m_ToTele;
 		std::vector<CEntity *> m_vObjects;
-		int64 m_DestroyEndTick;
-		int m_DoorHealth;
 	} m_aPlots[MAX_PLOTS];
 
 	static int LoadPresetListCallback(const char *pName, int IsDir, int StorageType, void *pUser);
@@ -86,11 +84,6 @@ public:
 
 	void RemovePortalsFromPlot(int PlotID);
 
-	bool PlotCanBeRaided(int PlotID);
-	bool PlotDoorDestroyed(int PlotID);
-	bool OnPlotDoorTaser(int PlotID, int TaserStrength, int ClientID, vec2 Pos);
-	bool SetPlotDestroyEndTick(int PlotID, int64 NewEndTick);
-
 	void PrintPlotInfo(int PlotID);
 
 	bool CanInsertNewEntity(int PlotID);
@@ -105,8 +98,6 @@ public:
 	int GetSize(int PlotID) { return m_aPlots[PlotID].m_Size; }
 	const char *GetOwner(int PlotID) { return m_aPlots[PlotID].m_aOwner; }
 	const char *GetDisplayName(int PlotID) { return m_aPlots[PlotID].m_aDisplayName; }
-	int GetDoorHealth(int PlotID) { return m_aPlots[PlotID].m_DoorHealth; }
-	int64 GetDestroyEndTick(int PlotID) { return m_aPlots[PlotID].m_DestroyEndTick; }
 
 	CDrawTile *HasDrawTile(int MapIndex, CDrawTile *pMatch = 0);
 

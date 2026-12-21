@@ -31,10 +31,8 @@
 #include "effects/staff_ind.h"
 #include "effects/flyingpoint.h"
 
-#include "dummy/blmapchill_police.h"
 #include "dummy/house.h"
 #include "dummy/v3_blocker.h"
-#include "dummy/chillblock5_police.h"
 
 #include <game/server/gamemodes/DDRace.h>
 #include <game/server/score.h>
@@ -139,8 +137,8 @@ bool CCharacter::Spawn(CPlayer *pPlayer, vec2 Pos)
 			m_pPlayer->UpdateDoubleXpLifes();
 		}
 		
-		if (Config()->m_SvSpawnAsZombie && !m_pPlayer->m_JailTime &&
-			m_pPlayer->GetDummyMode() != DUMMYMODE_TAVERN_DUMMY && m_pPlayer->GetDummyMode() != DUMMYMODE_BLMAPCHILL_POLICE)
+		if (Config()->m_SvSpawnAsZombie &&
+			m_pPlayer->GetDummyMode() != DUMMYMODE_TAVERN_DUMMY)
 		{
 			SetZombieHuman(true, -1, true);
 		}
@@ -683,14 +681,7 @@ void CCharacter::FireWeapon()
 							bool Status = GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Status[Team()];
 							if (pDoor->m_PlotID > 0 && !IsPlotDrawDoor)
 							{
-								if (!Status && GameServer()->m_Plots.PlotDoorDestroyed(pDoor->m_PlotID))
-								{
-									GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You can't close your door because the police destroyed it"));
-								}
-								else
-								{
-									GameServer()->m_Plots.SetPlotDoorStatus(pDoor->m_PlotID, !Status);
-								}
+								GameServer()->m_Plots.SetPlotDoorStatus(pDoor->m_PlotID, !Status);
 							}
 							else
 							{
@@ -771,8 +762,6 @@ void CCharacter::FireWeapon()
 							TransformSuccess = TryHumanTransformation(pTarget);
 						}
 
-						// check for transformsuccess to not try to catch wanted
-						if (TransformSuccess || !TryCatchingWanted(TargetCID, EffectPos))
 						{
 							vec2 Temp = pTarget->m_Core.m_Vel + normalize(Dir + vec2(0.f, -1.1f)) * 10.0f;
 							Temp = ClampVel(pTarget->m_MoveRestrictions, Temp);
@@ -1177,10 +1166,6 @@ void CCharacter::FireWeapon()
 								UpdateWeaponIndicator();
 							}
 
-							if (Config()->m_SvNoBonusPunishPortal)
-							{
-								IncreaseNoBonusScore(Config()->m_SvNoBonusPunishPortal, true);
-							}
 						}
 						break;
 					}
@@ -1981,8 +1966,6 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 				pAccount->m_Deaths++;
 			}
 		}
-
-		GameServer()->ProcessSpawnBlockProtection(m_pPlayer->GetCID());
 	}
 
 	int ModeSpecial = GameServer()->m_pController->OnCharacterDeath(this, GameServer()->m_apPlayers[Killer], Weapon);
@@ -2742,7 +2725,7 @@ bool CCharacter::TryInitializeSpawnWeapons(bool Spawn)
 {
 	if ((Spawn && Config()->m_SvSpawnAsZombie) || m_InitializedSpawnWeapons)
 		return false;
-	if (m_pPlayer->IsMinigame() || m_pPlayer->m_JailTime)
+	if (m_pPlayer->IsMinigame())
 		return false;
 
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
@@ -3070,10 +3053,9 @@ void CCharacter::HandleTiles(int Index)
 		}
 
 		bool MoneyTile = m_TileIndex == TILE_MONEY || m_TileFIndex == TILE_MONEY;
-		bool PoliceMoneyTile = m_TileIndex == TILE_MONEY_POLICE || m_TileFIndex == TILE_MONEY_POLICE;
 		bool ExtraMoneyTile = m_TileIndex == TILE_MONEY_EXTRA || m_TileFIndex == TILE_MONEY_EXTRA;
 		bool ProMoneyTile = m_TileIndex == TILE_PRO || m_TileFIndex == TILE_PRO;
-		if ((MoneyTile || PoliceMoneyTile || ExtraMoneyTile || ProMoneyTile) && !m_ProcessedMoneyTile)
+		if ((MoneyTile || ExtraMoneyTile || ProMoneyTile) && !m_ProcessedMoneyTile)
 		{
 			m_ProcessedMoneyTile = true; // when multiple speedups on a moneytile face into each other the player skips multiple tiles in one tick leading to doubled xp and money
 
@@ -3089,29 +3071,6 @@ void CCharacter::HandleTiles(int Index)
 			{
 				m_MoneyTile = MONEYTILE_NORMAL;
 			}
-			else if (PoliceMoneyTile)
-			{
-				m_MoneyTile = MONEYTILE_POLICE;
-
-				bool IsPoliceFarmActive = GameWorld()->m_PoliceFarm.IsActive();
-				if (IsPoliceFarmActive && !m_LastPoliceFarmActive)
-					GameServer()->SendBroadcast("", m_pPlayer->GetCID(), false);
-
-				if (!IsPoliceFarmActive && (m_LastPoliceFarmActive || Server()->Tick() % Server()->TickSpeed() == 0))
-				{
-					GameServer()->SendBroadcastFormat(m_pPlayer->GetCID(), false, Localizable("Too many players on police tiles [%d/%d]"),
-						GameWorld()->m_PoliceFarm.m_NumPoliceTilePlayers, GameWorld()->m_PoliceFarm.m_MaxPoliceTilePlayers);
-					m_LastPoliceFarmActive = IsPoliceFarmActive;
-					return;
-				}
-				m_LastPoliceFarmActive = IsPoliceFarmActive;
-
-				// disallow passive farming with grog on policefarm. use it for tactics, but not to get around the limit. passive players are also not counted to the numpolicetileplayers
-				if (Config()->m_SvPoliceFarmLimit && m_Passive)
-				{
-					return;
-				}
-			}
 			else if (ExtraMoneyTile)
 			{
 				m_MoneyTile = MONEYTILE_EXTRA;
@@ -3123,9 +3082,7 @@ void CCharacter::HandleTiles(int Index)
 
 			bool Plot = GetCurrentTilePlotID() >= PLOT_START;
 			int Ticks = Server()->TickSpeed();
-			if (m_pPlayer->m_JailTime) // every 3 seconds only while arrested
-				Ticks *= 3;
-			else if (Plot) // every 2 seconds only on plot money tile
+			if (Plot) // every 2 seconds only on plot money tile
 				Ticks *= 2;
 
 			if (Server()->Tick() % Ticks == 0)
@@ -3141,11 +3098,7 @@ void CCharacter::HandleTiles(int Index)
 
 				int TileXP = 1;
 				int TileMoney = 1;
-				if (PoliceMoneyTile)
-				{
-					TileXP = 2;
-				}
-				else if (ExtraMoneyTile)
+				if (ExtraMoneyTile)
 				{
 					TileXP = 3;
 					TileMoney = 2;
@@ -3160,10 +3113,6 @@ void CCharacter::HandleTiles(int Index)
 				int XP = AliveState + TileXP + m_GrogSpirit;
 				int Money = TileMoney;
 
-				// police bonus
-				if (PoliceMoneyTile)
-					Money += pAccount->m_PoliceLevel;
-
 				// premium (vip) bonus
 				if (pAccount->m_VIP)
 				{
@@ -3173,7 +3122,7 @@ void CCharacter::HandleTiles(int Index)
 
 				//flag bonus
 				bool FlagBonus = false;
-				if (!PoliceMoneyTile && !ExtraMoneyTile && !Plot && HasFlag() != -1)
+				if (!ExtraMoneyTile && !Plot && HasFlag() != -1)
 				{
 					XP += 1;
 					FlagBonus = true;
@@ -3192,7 +3141,6 @@ void CCharacter::HandleTiles(int Index)
 				// broadcast
 				char aSurvival[32];
 				char aSpirit[32];
-				char aPolice[32];
 				char aPlusXP[64];
 
 				str_format(aSurvival, sizeof(aSurvival), " +%dsurvival", AliveState);
@@ -3205,9 +3153,8 @@ void CCharacter::HandleTiles(int Index)
 					m_IsDoubleXp ? " (x2)" : "");
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld]%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level), aPlusXP);
 
-				str_format(aPolice, sizeof(aPolice), " +%dpolice", pAccount->m_PoliceLevel);
-				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
-					TileMoney, (PoliceMoneyTile && pAccount->m_PoliceLevel) ? aPolice : "", pAccount->m_VIP ? " +1premium" : "", m_pPlayer->m_Permille ? " +1grog" : "");
+				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
+					TileMoney, pAccount->m_VIP ? " +1premium" : "", m_pPlayer->m_Permille ? " +1grog" : "");
 
 				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)
 				{
@@ -4565,7 +4512,6 @@ void CCharacter::FDDraceInit()
 	m_OldFakeTuneCollision = false;
 	m_Passive = false;
 	m_PassiveSnapID = Server()->SnapNewID();
-	m_PoliceHelper = false;
 	m_pTelekinesisEntity = 0;
 	m_pLightsaber = 0;
 	m_Item = -3;
@@ -4621,7 +4567,6 @@ void CCharacter::FDDraceInit()
 	m_WeaponChangeTick = Now;
 	m_MoneyTile = MONEYTILE_NONE;
 	m_ProcessedMoneyTile = false;
-	m_LastPoliceFarmActive = true;
 	m_GotLasered = false;
 	m_KillStreak = 0;
 	m_pTeeControlCursor = 0;
@@ -4631,7 +4576,7 @@ void CCharacter::FDDraceInit()
 
 	m_LastLinkedPortals = Now;
 	m_LastWantedWeapon = 0;
-	m_LastWantedLogout = 0;
+	m_LastLogoutAttempt = 0;
 	m_MaxJumps = m_Core.m_Jumps;
 
 	m_LastMoneyDrop = 0;
@@ -4668,21 +4613,15 @@ void CCharacter::FDDraceInit()
 	m_LastNoBonusTick = 0;
 	m_RedirectTilePort = 0;
 	m_PassiveEndTick = 0;
-	m_LastJumpedTotal = 0;
-	m_HookExceededTick = 0;
 	m_IsGrounded = false;
 	m_aLineExp[0] = '\0';
 	m_aLineMoney[0] = '\0';
 
-	int Permille = m_pPlayer->m_Permille;
 	m_pPlayer->m_Permille = 0;
-	if (m_pPlayer->m_JailTime)
-		IncreasePermille(Permille);
 	m_pGrog = 0;
 	m_LastGrogHoldMsg = 0;
 	m_NumGrogsHolding = 0;
 	m_FirstPermilleTick = 0;
-	m_DeadlyPermilleDieTick = 0;
 	m_GrogSpirit = 0;
 	m_NextGrogEmote = 0;
 	m_NextGrogBalance = 0;
@@ -4720,13 +4659,11 @@ void CCharacter::CreateDummyHandle(int Dummymode)
 	switch (Dummymode)
 	{
 	case DUMMYMODE_IDLE: m_pDummyHandle = new CDummyBase(this, DUMMYMODE_IDLE); break;
-	case DUMMYMODE_BLMAPCHILL_POLICE: m_pDummyHandle = new CDummyBlmapChillPolice(this); break;
 	case DUMMYMODE_SHOP_DUMMY: // fallthrough
 	case DUMMYMODE_PLOT_SHOP_DUMMY: // fallthrough
 	case DUMMYMODE_TAVERN_DUMMY: // fallthrough
 	case DUMMYMODE_BANK_DUMMY: m_pDummyHandle = new CDummyHouse(this, Dummymode); break;
 	case DUMMYMODE_V3_BLOCKER: m_pDummyHandle = new CDummyV3Blocker(this); break;
-	case DUMMYMODE_CHILLBLOCK5_POLICE: m_pDummyHandle = new CDummyChillBlock5Police(this); break;
 	}
 }
 
@@ -4932,46 +4869,6 @@ void CCharacter::FDDraceTick()
 		Passive(false, -1, true);
 	}
 
-	// Decrease no-bonus score so we are back to 0 at some point
-	if (m_NoBonusContext.m_Score > 0 && Server()->Tick() % (Server()->TickSpeed() * Config()->m_SvNoBonusScoreDecrease) == 0)
-	{
-		m_NoBonusContext.m_Score--;
-	}
-
-	// No-bonus area bonus using punishment
-	if (m_Core.m_JumpedTotal >= Config()->m_SvNoBonusMaxJumps)
-	{
-		if (m_Core.m_JumpedTotal != m_LastJumpedTotal)
-		{
-			// add 2 when doing the first illegal air jump
-			bool FirstlyExceeded = m_Core.m_JumpedTotal == Config()->m_SvNoBonusMaxJumps;
-			IncreaseNoBonusScore(FirstlyExceeded ? 4 : 2);
-		}
-	}
-	m_LastJumpedTotal = m_Core.m_JumpedTotal;
-
-	// endless hook
-	if (m_Core.HookDurationExceeded(Server()->TickSpeed() / 5))
-	{
-		// add 2 when firstly exceeding the hook duration
-		bool FirstlyExceeded = false;
-		if (!m_HookExceededTick)
-		{
-			m_HookExceededTick = Server()->Tick();
-			FirstlyExceeded = true;
-		}
-
-		if ((Server()->Tick() - m_HookExceededTick) % (Server()->TickSpeed() / 2) == 0)
-		{
-			// Add a score every .5 seconds when duration exceeded, endless is op
-			IncreaseNoBonusScore(FirstlyExceeded ? 4 : 2);
-		}
-	}
-	else
-	{
-		m_HookExceededTick = 0;
-	}
-
 	if (m_BirthdayGiftEndTick && m_BirthdayGiftEndTick <= Server()->Tick())
 	{
 		SetBirthdayJetpack(false);
@@ -5008,7 +4905,7 @@ void CCharacter::HandleLastIndexTiles()
 
 	if (m_MoneyTile)
 	{
-		if (m_TileIndex != TILE_MONEY && m_TileFIndex != TILE_MONEY && m_TileIndex != TILE_MONEY_POLICE && m_TileFIndex != TILE_MONEY_POLICE
+		if (m_TileIndex != TILE_MONEY && m_TileFIndex != TILE_MONEY
 			&& m_TileIndex != TILE_MONEY_EXTRA && m_TileFIndex != TILE_MONEY_EXTRA && m_TileIndex != TILE_PRO && m_TileFIndex != TILE_PRO)
 		{
 			GameServer()->SendBroadcast("", m_pPlayer->GetCID(), false);
@@ -5183,14 +5080,6 @@ void CCharacter::IncreasePermille(int Permille)
 	m_pPlayer->m_Permille += Permille;
 	GameServer()->CreateDeath(m_Pos, m_pPlayer->GetCID(), TeamMask());
 
-	if (m_pPlayer->m_Permille > GetPermilleLimit() && !m_pPlayer->m_JailTime)
-	{
-		// +5 minutes escape time initially, add 2 minutes for each extra drink over
-		m_pPlayer->m_EscapeTime += Server()->TickSpeed() * (m_pPlayer->m_EscapeTime ? 120 : 300);
-		GameServer()->SendChatPoliceFormat(Localizable("'%s' has exceeded his legal drinking limit. Catch him!"), Server()->ClientName(m_pPlayer->GetCID()));
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("Police is searching you because you have exceeded your legal drinking limit"));
-	}
-
 	if (m_pPlayer->m_Permille <= Config()->m_SvGrogPermillePassiveLimit)
 	{
 		// 10 minutes passive, if you dont drink in this time, ur gonna have a ratio of 2/3, cuz 1 drink = passive + 0.3, so 15 min to decrease 0.3, but 10 min passive
@@ -5205,13 +5094,6 @@ void CCharacter::IncreasePermille(int Permille)
 			Passive(false, -1, true);
 		}
 	}
-}
-
-int CCharacter::GetPermilleLimit()
-{
-	// 3.9 permille at most. As soon as reaching 4.0 ur wanted. 3.9/0.3 per grog = 13 grogs, if acc is older than 4 months
-	float MonthsSinceReg = GameServer()->m_Accounts.MonthsPassedSinceRegister(m_pPlayer->GetAccID());
-	return clamp((int)(MonthsSinceReg * 10), Config()->m_SvGrogMinPermilleLimit, 39);
 }
 
 int CCharacter::DetermineGrogSpirit()
@@ -5711,7 +5593,7 @@ void CCharacter::ResetOnlyFirstPortal()
 
 bool CCharacter::CanCollectPortalRifle()
 {
-	return Config()->m_SvNoBonusScoreThreshold || !Config()->m_SvNoBonusPunishPortal || !m_NoBonusContext.m_InArea;
+	return !Config()->m_SvNoBonusPunishPortal || !m_NoBonusContext.m_InArea;
 }
 
 int CCharacter::HasFlag()
@@ -5767,51 +5649,6 @@ void CCharacter::ForceSetPos(vec2 Pos)
 	}
 }
 
-void CCharacter::IncreaseNoBonusScore(int Summand, bool IsPortalShot)
-{
-	if (!m_NoBonusContext.m_InArea || Config()->m_SvNoBonusScoreThreshold == 0 || m_pPlayer->m_IsDummy)
-		return;
-
-	m_NoBonusContext.m_Score += Summand;
-
-	bool Wanted = m_NoBonusContext.m_Score >= Config()->m_SvNoBonusScoreThreshold;
-	bool ForceSendMessage = Wanted && !m_pPlayer->m_EscapeTime;
-	if (Wanted)
-	{
-		// +2 minutes escape time initially, add 30 seconds for each extra score
-		m_pPlayer->m_EscapeTime += Server()->TickSpeed() * (m_pPlayer->m_EscapeTime ? 30 : 120);
-	}
-
-	// Force passive removal on portal, so abusers dont stay below threshold to abuse
-	if (Wanted || IsPortalShot)
-	{
-		// Remove passive to make portal abusers catchable. If they drink grog again, passive stays until their score increases again
-		m_PassiveEndTick = 0;
-		Passive(false, -1, true);
-	}
-
-	// threshold to span: [1] = warn when we got fucked up already, [2,4] = warn one before reaching threshold, [5...] = warn on every 4th
-	int MessageSpan = minimum(maximum(Config()->m_SvNoBonusScoreThreshold-1, 1), 4);
-
-	// When we get our initial escape time we always want to send a message
-	if (ForceSendMessage || m_NoBonusContext.m_Score % MessageSpan == 0)
-	{
-		if (Wanted)
-		{
-			if (!m_NoBonusContext.m_LastAlertTick || m_NoBonusContext.m_LastAlertTick + Server()->TickSpeed() * 20 < Server()->Tick())
-			{
-				GameServer()->SendChatPoliceFormat(Localizable("'%s' is using bonus illegally. Catch him!"), Server()->ClientName(m_pPlayer->GetCID()));
-				m_NoBonusContext.m_LastAlertTick = Server()->Tick();
-			}
-			GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("Police is searching you because of illegal bonus use"));
-		}
-		else
-		{
-			GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("[WARNING] Using bonus in no-bonus area is illegal"));
-		}
-	}
-}
-
 bool CCharacter::OnNoBonusArea(bool Enter, bool Silent)
 {
 	// We check whether it got set this tick already, because that can happen when someone tries to skip the tile using ninja.
@@ -5822,10 +5659,6 @@ bool CCharacter::OnNoBonusArea(bool Enter, bool Silent)
 	m_NoBonusContext.m_InArea = !m_NoBonusContext.m_InArea;
 	m_NoBonusContext.m_SavedBonus.m_NoBonusMaxJumps = Config()->m_SvNoBonusMaxJumps;
 	m_LastNoBonusTick = Server()->Tick();
-
-	// If threshold is set, we don't disable bonus and we keep track of the threshold to see when we want to be searched by the police, more fun
-	if (Config()->m_SvNoBonusScoreThreshold > 0)
-		return true;
 
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
 
@@ -6191,39 +6024,6 @@ bool CCharacter::GrogTick()
 		Passive(false, -1, true);
 	}
 
-	// Very deadly alcohol!!! stupid alcohol!! dont drink, smoke weed instead 420
-	if (m_pPlayer->m_Permille >= 35) // 3.5
-	{
-		// long term alcoholics can handle it better
-		// let's add 0.5 permille on top, so 4.4permille is the ABSOLUTE maximum without dying, depending on register date
-		// for other people, 3.5 will be deadly limit
-		int DeadlyLimit = maximum(GetPermilleLimit() + 5, 35);
-		if (m_pPlayer->m_Permille > DeadlyLimit)
-		{
-			if (!m_DeadlyPermilleDieTick)
-			{
-				// Random timer between 3sec and 10min
-				m_DeadlyPermilleDieTick = Now + Server()->TickSpeed() * random_int(3, 600);
-			}
-
-			// 5 minutes above the deadly limit will kill you
-			if (m_DeadlyPermilleDieTick < Server()->Tick())
-			{
-				m_DeadlyPermilleDieTick = 0;
-				// Reset escape time when a player died from grog, no matter his crimes
-				m_pPlayer->m_EscapeTime = 0;
-				Die(WEAPON_SELF);
-				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("'%s' died as a result of excessive grog consumption (%.1f‰ / %.1f‰)"),
-					Server()->ClientName(m_pPlayer->GetCID()), m_pPlayer->m_Permille / 10.f, GetPermilleLimit() / 10.f);
-				return true;
-			}
-		}
-		else
-		{
-			// If we're under this limit again, we're fine.
-			m_DeadlyPermilleDieTick = 0;
-		}
-	}
 	return false;
 }
 
@@ -6233,59 +6033,6 @@ int64 CCharacter::GetNextGrogActionTick()
 	float Multiplier = random_int(5, 10) / 10.f;
 	int DecreaseSeconds = minimum((int)(m_pPlayer->m_Permille * 3 * Multiplier), Seconds - 1);
 	return Server()->Tick() + Server()->TickSpeed() * (Seconds - DecreaseSeconds);
-}
-
-int CCharacter::GetCorruptionScore()
-{
-	int Score = m_pPlayer->m_SpawnBlockScore + m_NoBonusContext.m_Score;
-	// add 1 score per 0.2 permille
-	int PermilleLimit = GetPermilleLimit();
-	if (m_pPlayer->m_Permille > PermilleLimit)
-	{
-		int Diff = m_pPlayer->m_Permille - PermilleLimit;
-		Score += Diff / 2;
-	}
-	return Score;
-}
-
-bool CCharacter::TryCatchingWanted(int TargetCID, vec2 EffectPos)
-{
-	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-	CCharacter *pTarget = GameServer()->GetPlayerChar(TargetCID);
-	// police catch gangster // disallow catching while being wanted yourself
-	if (!pTarget->GetPlayer()->m_EscapeTime || pTarget->GetPlayer()->IsMinigame() || !pTarget->m_FreezeTime || !pAccount->m_PoliceLevel || m_pPlayer->m_EscapeTime)
-		return false;
-
-	char aBuf[256];
-	int Minutes = clamp((int)(pTarget->GetPlayer()->m_EscapeTime / Server()->TickSpeed()) / 100, 10, 20);
-	int Corrupt = clamp(pTarget->GetCorruptionScore() * 500, 500, 10000);
-
-	if (pTarget->GetPlayer()->GetAccID() >= ACC_START && GameServer()->m_Accounts.Get(pTarget->GetPlayer()->GetAccID()).m_Money >= Corrupt)
-	{
-		str_format(aBuf, sizeof(aBuf), "corrupted officer '%s'", Server()->ClientName(m_pPlayer->GetCID()));
-		pTarget->GetPlayer()->BankTransaction(-Corrupt, aBuf);
-		str_format(aBuf, sizeof(aBuf), "corrupted by gangster '%s'", Server()->ClientName(TargetCID));
-		m_pPlayer->BankTransaction(Corrupt, aBuf);
-
-		str_format(aBuf, sizeof(aBuf), pTarget->GetPlayer()->Localize("You paid %d money to '%s' to reduce your jailtime by 5 minutes"), Corrupt, Server()->ClientName(m_pPlayer->GetCID()));
-		GameServer()->SendChatTarget(TargetCID, aBuf);
-
-		str_format(aBuf, sizeof(aBuf), m_pPlayer->Localize("You got %d money from '%s' to reduce his jailtime by 5 minutes"), Corrupt, Server()->ClientName(TargetCID));
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), aBuf);
-		Minutes -= 5;
-	}
-
-	GameServer()->SendChatPoliceFormat(Localizable("'%s' has been caught by '%s' (%d minutes arrest)"), Server()->ClientName(TargetCID), Server()->ClientName(m_pPlayer->GetCID()), Minutes);
-	if (pTarget->m_pPlayer->m_Permille)
-	{
-		GameServer()->SendChatPoliceFormat(Localizable("Grog testing results: %.1f‰ / %.1f‰"), pTarget->m_pPlayer->m_Permille / 10.f, pTarget->GetPermilleLimit() / 10.f);
-	}
-
-	str_format(aBuf, sizeof(aBuf), pTarget->GetPlayer()->Localize("You were arrested for %d minutes by '%s'"), Minutes, Server()->ClientName(m_pPlayer->GetCID()));
-	GameServer()->SendChatTarget(TargetCID, aBuf);
-	GameServer()->CreateFinishConfetti(EffectPos, TeamMask());
-	GameServer()->JailPlayer(TargetCID, Minutes * 60); // minimum 5 maximum 20 minutes jail
-	return true;
 }
 
 bool CCharacter::SetZombieHuman(bool Zombie, int HitHumanID, bool Silent)
@@ -6363,7 +6110,7 @@ bool CCharacter::TryHumanTransformation(CCharacter *pTarget)
 		return false;
 
 	// Disallow transforming to not bug bonus inside and confuse m_NoBonusContext.m_SavedBonus
-	if (Config()->m_SvNoBonusScoreThreshold == 0 && m_NoBonusContext.m_InArea != pTarget->m_NoBonusContext.m_InArea)
+	if (m_NoBonusContext.m_InArea != pTarget->m_NoBonusContext.m_InArea)
 		return false;
 
 	int HitHumanID = pTarget->GetPlayer()->GetCID();

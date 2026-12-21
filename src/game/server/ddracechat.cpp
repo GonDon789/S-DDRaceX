@@ -907,24 +907,12 @@ void CGameContext::ConLogout(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
-	if (pPlayer->m_JailTime)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't logout while being arrested"));
-		return;
-	}
-
-	if (pPlayer->m_EscapeTime)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't logout while being searched by the police"));
-		return;
-	}
-
 	if (pSelf->Config()->m_SvKillLogout && pPlayer->GetCharacter())
 	{
 		char aBuf[128];
 		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Kill logout is activated, kill within %d seconds to logout"), pSelf->Config()->m_SvKillLogout);
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		pPlayer->GetCharacter()->m_LastWantedLogout = pSelf->Server()->Tick();
+		pPlayer->GetCharacter()->m_LastLogoutAttempt = pSelf->Server()->Tick();
 		return;
 	}
 

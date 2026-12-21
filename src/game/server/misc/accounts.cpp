@@ -98,9 +98,6 @@ void CAccounts::Init(CGameContext *pGameServer)
 	for (int i = 0; i < NUM_TASER_LEVELS; i++)
 		m_aTaserPrice[i] = aTaserPrice[i];
 
-	int aPoliceLevel[] = { 18, 25, 30, 40, 50 };
-	for (int i = 0; i < NUM_POLICE_LEVELS; i++)
-		m_aPoliceLevel[i] = aPoliceLevel[i];
 }
 
 void CAccounts::WriteData()
@@ -550,7 +547,6 @@ int CAccounts::AddAccount()
 	Account.m_Money = 0;
 	Account.m_Kills = 0;
 	Account.m_Deaths = 0;
-	Account.m_PoliceLevel = 0;
 	Account.m_SurvivalKills = 0;
 	Account.m_SurvivalWins = 0;
 	Account.m_aLastMoneyTransaction[0][0] = '\0';
@@ -677,7 +673,7 @@ void CAccounts::SetAccVar(int ID, int VariableID, const char *pData)
 	case ACC_MONEY:						m_Accounts[ID].m_Money = atoll(pData); break;
 	case ACC_KILLS:						m_Accounts[ID].m_Kills = atoi(pData); break;
 	case ACC_DEATHS:					m_Accounts[ID].m_Deaths = atoi(pData); break;
-	case ACC_POLICE_LEVEL:				m_Accounts[ID].m_PoliceLevel = atoi(pData); break;
+	case ACC_POLICE_LEVEL:				break; // legacy account police field, intentionally ignored
 	case ACC_SURVIVAL_KILLS:			m_Accounts[ID].m_SurvivalKills = atoi(pData); break;
 	case ACC_SURVIVAL_WINS:				m_Accounts[ID].m_SurvivalWins = atoi(pData); break;
 	case ACC_SPOOKY_GHOST:				m_Accounts[ID].m_SpookyGhost = atoi(pData); break;
@@ -809,7 +805,7 @@ const char *CAccounts::GetAccVarValue(int ID, int VariableID)
 	case ACC_MONEY:						str_format(aBuf, sizeof(aBuf), "%lld", m_Accounts[ID].m_Money); break;
 	case ACC_KILLS:						str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Kills); break;
 	case ACC_DEATHS:					str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_Deaths); break;
-	case ACC_POLICE_LEVEL:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_PoliceLevel); break;
+	case ACC_POLICE_LEVEL:				aBuf[0] = '\0'; break; // legacy account police field, not saved anymore
 	case ACC_SURVIVAL_KILLS:			str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SurvivalKills); break;
 	case ACC_SURVIVAL_WINS:				str_format(aBuf, sizeof(aBuf), "%d", m_Accounts[ID].m_SurvivalWins); break;
 	case ACC_SPOOKY_GHOST:				str_format(aBuf, sizeof(aBuf), "%d", (int)m_Accounts[ID].m_SpookyGhost); break;

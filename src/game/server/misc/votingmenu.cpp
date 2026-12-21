@@ -16,12 +16,9 @@ IServer *CVotingMenu::Server() const { return GameServer()->Server(); }
 // Not a normal space: https://www.cogsci.ed.ac.uk/~richard/utf-8.cgi?input=%E2%80%8A&mode=char
 static const char *PLACEHOLDER_DESC = " ";
 // Acc
-static const char *COLLAPSE_HEADER_WANTED_PLAYERS = Localizable("Wanted Players", "vote-header");
 static const char *COLLAPSE_HEADER_ACC_INFO = Localizable("Account Info", "vote-header");
 static const char *COLLAPSE_HEADER_ACC_STATS = Localizable("Account Stats", "vote-header");
 static const char *COLLAPSE_HEADER_PLOT_INFO = Localizable("Plot", "vote-header");
-// Wanted // careful when adding another "Page", it has to differ somehow
-static const char *ACC_WANTED_PLAYERS_PAGE = Localizable("Page");
 // Acc Misc
 static const char *ACC_MISC_SILENTFARM = Localizable("Silent Farm");
 static const char *ACC_MISC_NINJAJETPACK = Localizable("Ninjajetpack");
@@ -49,7 +46,6 @@ void CVotingMenu::Init(CGameContext *pGameServer)
 	m_pGameServer = pGameServer;
 
 	m_NumCollapseEntries = 0;
-	m_vWantedPlayers.clear();
 
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
@@ -80,8 +76,6 @@ void CVotingMenu::Reset(int ClientID)
 	m_aClients[ClientID].m_ShowAccountInfo = true;
 	m_aClients[ClientID].m_ShowPlotInfo = false;
 	m_aClients[ClientID].m_ShowAccountStats = true;
-	m_aClients[ClientID].m_ShowWantedPlayers = false;
-	m_aClients[ClientID].m_WantedPlayersPage = 0;
 }
 
 void CVotingMenu::InitPlayer(int ClientID)
@@ -239,19 +233,6 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 
 	if (GetPage(ClientID) == PAGE_ACCOUNT)
 	{
-		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_WANTED_PLAYERS))
-		{
-			m_aClients[ClientID].m_ShowWantedPlayers = !m_aClients[ClientID].m_ShowWantedPlayers;
-			return true;
-		}
-		if (IsOptionWithSuffix(pDesc, ACC_WANTED_PLAYERS_PAGE))
-		{
-			if (Reason > 0 && Reason <= GetNumWantedPages())
-				m_aClients[ClientID].m_WantedPlayersPage = Reason - 1;
-			else
-				GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Please specify the page using the reason field"));
-			return true;
-		}
 		// Acc info and stats are always shown and cannot be collapsed
 		if (IsOptionWithSuffix(pDesc, COLLAPSE_HEADER_PLOT_INFO))
 		{
@@ -354,22 +335,6 @@ bool CVotingMenu::OnMessageSuccess(int ClientID, const char *pDesc, const char *
 			return true;
 		}
 
-		for (unsigned int i = 0; i < m_vWantedPlayers.size(); i++)
-		{
-			int ID = m_vWantedPlayers[i];
-			char aNameWithSpace[VOTE_DESC_LENGTH];
-			str_format(aNameWithSpace, sizeof(aNameWithSpace), "%s%s", Server()->ClientName(ID), PLACEHOLDER_DESC);
-			if (IsOption(pDesc, aNameWithSpace))
-			{
-				// spec wanted player
-				if (ID != ClientID)
-				{
-					pPlayer->Pause(CPlayer::PAUSE_PAUSED, false);
-					pPlayer->SetSpectatorID(SPEC_PLAYER, ID);
-				}
-				return true;
-			}
-		}
 	}
 	else if (GetPage(ClientID) == PAGE_SETTINGS)
 	{
@@ -420,28 +385,11 @@ int CVotingMenu::PrepareTempDescriptions(int ClientID)
 	const int Page = GetPage(ClientID);
 	bool DoAnnouncement = false;
 	char aBuf[VOTE_DESC_LENGTH];
-	{
-		if (pPlayer->m_JailTime)
-		{
-			DoAnnouncement = true;
-			str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You are arrested for %lld seconds"), pPlayer->m_JailTime / Server()->TickSpeed());
-		}
-		else if (pPlayer->m_EscapeTime)
-		{
-			DoAnnouncement = true;
-			str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You are wanted by the police for %lld seconds"), pPlayer->m_EscapeTime / Server()->TickSpeed());
-		}
-
-		if (DoAnnouncement)
-		{
-			DoLineText(Page, &NumOptions, aBuf, BULLET_POINT);
-		}
-	}
 
 	if (pPlayer->GetCharacter() && pPlayer->m_Permille)
 	{
 		DoAnnouncement = true;
-		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Grog permille: %.1f‰ / %.1f‰"), pPlayer->m_Permille / 10.f, pPlayer->GetCharacter()->GetPermilleLimit() / 10.f);
+		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Grog permille: %.1f‰"), pPlayer->m_Permille / 10.f);
 		DoLineText(Page, &NumOptions, aBuf, BULLET_POINT);
 	}
 
@@ -483,43 +431,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		DoLineText(Page, pNumOptions, pPlayer->Localize("If you have an account, please use '/login'."));
 		DoLineText(Page, pNumOptions, pPlayer->Localize("Otherwise, create one using '/register'."));
 		return;
-	}
-
-	if (pAccount->m_PoliceLevel && m_vWantedPlayers.size())
-	{
-		if (m_vWantedPlayers.size() <= NUM_WANTEDS_PER_PAGE)
-		{
-			m_aClients[ClientID].m_WantedPlayersPage = 0;
-		}
-		int StartIndex = m_aClients[ClientID].m_WantedPlayersPage * NUM_WANTEDS_PER_PAGE;
-		int NumWantedPlayers = clamp((int)m_vWantedPlayers.size() - StartIndex, 0, (int)NUM_WANTEDS_PER_PAGE);
-		int NumPages = GetNumWantedPages();
-		int NumEntriesCollapse = NumPages > 1 ? NUM_WANTEDS_PER_PAGE + 1 : NumWantedPlayers;
-		if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_WANTED_PLAYERS, "vote-header"), m_aClients[ClientID].m_ShowWantedPlayers, NumEntriesCollapse))
-		{
-			int PlayersLeft = NumWantedPlayers;
-			for (unsigned int i = StartIndex; i < m_vWantedPlayers.size() && PlayersLeft; i++)
-			{
-				int ID = m_vWantedPlayers[i];
-				// We add the placeholder string to the end, so we can check if the name has this "space" added.
-				// Otherwise a wanted player with the name of another vote option would cause interferences... This should be safe
-				str_format(aBuf, sizeof(aBuf), "%s%s", Server()->ClientName(ID), PLACEHOLDER_DESC);
-				DoLineText(Page, pNumOptions, aBuf, BULLET_POINT);
-				PlayersLeft--;
-			}
-
-			if (NumPages > 1)
-			{
-				for (int i = 0; i < NUM_WANTEDS_PER_PAGE - NumWantedPlayers; i++)
-				{
-					DoLineSeperator(Page, pNumOptions);
-				}
-				DoLineValueOption(Page, pNumOptions, ACC_WANTED_PLAYERS_PAGE, m_aClients[ClientID].m_WantedPlayersPage + 1, NumPages, BULLET_ARROW);
-			}
-
-			// This does not count to NumEntries anymore, s_NumCollapseEntries is 0 by now again. We wanna add a seperator only if this thing is opened
-			DoLineSeperator(Page, pNumOptions);
-		}
 	}
 
 	bool ShowEuros = GameServer()->Config()->m_SvEuroMode || pAccount->m_Euros > 0;
@@ -593,9 +504,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Bank"), pAccount->m_Money);
 			DoLineText(Page, pNumOptions, aBuf);
 		}
-		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Police"), pAccount->m_PoliceLevel);
-		DoLineText(Page, pNumOptions, aBuf);
-
 		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Collectables", "vote-header"));
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Taser battery"), pAccount->m_TaserBattery);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -622,19 +530,10 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	{
 		char aPlotHeader[32];
 		str_format(aPlotHeader, sizeof(aPlotHeader), "%s %d", pPlayer->Localize(COLLAPSE_HEADER_PLOT_INFO, "vote-header"), PlotID);
-		bool IsPlotDestroy = GameServer()->m_Plots.GetDestroyEndTick(PlotID);
-		if (DoLineCollapse(Page, pNumOptions, aPlotHeader, m_aClients[ClientID].m_ShowPlotInfo, 4 + (int)IsPlotDestroy*2))
+		if (DoLineCollapse(Page, pNumOptions, aPlotHeader, m_aClients[ClientID].m_ShowPlotInfo, 4))
 		{
 			str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Rented until"), GameServer()->m_Plots.GetPlotExpireDate(PlotID));
 			DoLineText(Page, pNumOptions, aBuf, BULLET_POINT);
-
-			if (IsPlotDestroy)
-			{
-				str_format(aBuf, sizeof(aBuf), "%s: %d/%d", pPlayer->Localize("Door Health"), GameServer()->m_Plots.GetDoorHealth(PlotID), GameServer()->Config()->m_SvPlotDoorHealth);
-				DoLineText(Page, pNumOptions, aBuf, BULLET_POINT);
-				str_format(aBuf, sizeof(aBuf), "%s: %lld", pPlayer->Localize("Destroy Seconds"), (GameServer()->m_Plots.GetDestroyEndTick(PlotID) - Server()->Tick()) / Server()->TickSpeed());
-				DoLineText(Page, pNumOptions, aBuf, BULLET_POINT);
-			}
 
 			DoLineToggleOption(Page, pNumOptions, ACC_PLOT_SPAWN, pPlayer->m_PlotSpawn);
 			DoLineText(Page, pNumOptions, ACC_PLOT_EDIT, BULLET_ARROW);
@@ -786,8 +685,6 @@ void CVotingMenu::Tick()
 			}
 		}
 	}
-	// Clear for next tick, we wanna keep wantedplayers up-to-date at all time
-	m_vWantedPlayers.clear();
 }
 
 bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevStats *pStats)
@@ -809,12 +706,6 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 	}
 	else if (Page == PAGE_ACCOUNT)
 	{
-		// Wanted list
-		if (m_aClients[ClientID].m_ShowWantedPlayers && pAccount->m_PoliceLevel)
-		{
-			pStats->m_NumWanted = m_vWantedPlayers.size();
-		}
-
 		// VIP
 		if (pAccount->m_VIP)
 		{
@@ -859,14 +750,12 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		{
 			if (pPlayer->m_PlotSpawn)
 				Flags |= PREVFLAG_PLOT_SPAWN;
-			pStats->m_DestroyEndTick = GameServer()->m_Plots.GetDestroyEndTick(PlotID);
 		}
 
 		if (m_aClients[ClientID].m_ShowAccountStats)
 		{
 			pStats->m_Acc.m_XP = pAccount->m_XP;
 			pStats->m_Acc.m_Money = pAccount->m_Money;
-			pStats->m_Acc.m_PoliceLevel = pAccount->m_PoliceLevel;
 			pStats->m_Acc.m_TaserBattery = pAccount->m_TaserBattery;
 			pStats->m_Acc.m_PortalBattery = pAccount->m_PortalBattery;
 			pStats->m_Acc.m_Points = pAccount->m_BlockPoints;
@@ -880,8 +769,6 @@ bool CVotingMenu::FillStats(int ClientID, CVotingMenu::SClientVoteInfo::SPrevSta
 		}
 	}
 
-	pStats->m_JailTime = pPlayer->m_JailTime;
-	pStats->m_EscapeTime = pPlayer->m_EscapeTime;
 	pStats->m_Permille = pChr ? pPlayer->m_Permille : 0; // Got moved to player, but still check for character due to other dependencies
 	pStats->m_Language = pPlayer->m_Language;
 
@@ -958,8 +845,6 @@ void CVotingMenu::ApplyFlags(int ClientID, int Flags)
 		m_aClients[ClientID].m_ShowAccountStats = true;
 	if (Flags & VOTEFLAG_SHOW_PLOT_INFO)
 		m_aClients[ClientID].m_ShowPlotInfo = true;
-	if (Flags & VOTEFLAG_SHOW_WANTED_PLAYERS)
-		m_aClients[ClientID].m_ShowWantedPlayers = true;
 }
 
 int CVotingMenu::GetFlags(int ClientID)
@@ -978,8 +863,6 @@ int CVotingMenu::GetFlags(int ClientID)
 		Flags |= VOTEFLAG_SHOW_ACC_STATS;
 	if (m_aClients[ClientID].m_ShowPlotInfo)
 		Flags |= VOTEFLAG_SHOW_PLOT_INFO;
-	if (m_aClients[ClientID].m_ShowWantedPlayers)
-		Flags |= VOTEFLAG_SHOW_WANTED_PLAYERS;
 	return Flags;
 }
 

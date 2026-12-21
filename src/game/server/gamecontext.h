@@ -535,21 +535,6 @@ public:
 	// map specific
 	void SetMapSpecificOptions();
 
-	// police
-	template<typename... Args>
-	void SendChatPoliceFormat(const char *pFormat, Args&&... args)
-	{
-		CFormatArg aArgs[] = { CFormatArg(std::forward<Args>(args))... };
-		SendChat(-1, CHAT_POLICE_CHANNEL, -1, pFormat, -1, CHATFLAG_ALL, aArgs, std::size(aArgs));
-	}
-	void SendChatPolice(const char *pMessage);
-	bool JailPlayer(int ClientID, int Seconds, int ModLogID = -1);
-	bool ForceJailRelease(int ClientID);
-
-	// gangster
-	void ProcessSpawnBlockProtection(int ClientID);
-	bool IsSpawnArea(vec2 Pos);
-	
 	// Redirect tile
 	void OnRedirectSaveTeeAdd(const char *pHash) override;
 	void OnRedirectSaveTeeRemove(const char *pHash) override;
@@ -840,8 +825,6 @@ private:
 	static void ConSetNoBonusArea(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnsetNoBonusArea(IConsole::IResult* pResult, void* pUserData);
 	static void ConRedirectPort(IConsole::IResult* pResult, void* pUserData);
-	static void ConJailArrest(IConsole::IResult* pResult, void* pUserData);
-	static void ConJailRelease(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConSaveDrop(IConsole::IResult* pResult, void* pUserData);
 	static void ConListSavedTees(IConsole::IResult* pResult, void* pUserData);

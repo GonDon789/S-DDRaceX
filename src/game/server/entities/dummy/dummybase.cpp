@@ -96,13 +96,6 @@ bool CDummyBase::IsVelXLt(int Direction, float Vel)
 	return GetVel().x > -Vel;
 }
 
-bool CDummyBase::IsPolice(CCharacter *pChr)
-{
-	if (!pChr)
-		return false;
-	return GameServer()->m_Accounts.Get(pChr->GetPlayer()->GetAccID()).m_PoliceLevel || pChr->m_PoliceHelper;
-}
-
 int CDummyBase::GetTile(int PosX, int PosY)
 {
 	return GameServer()->Collision()->GetTileRaw(PosX, PosY);

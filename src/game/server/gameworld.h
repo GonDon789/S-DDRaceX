@@ -152,13 +152,6 @@ public:
 	// S-DDRaceX
 	void IntraTick();
 
-	struct
-	{
-		int m_NumPoliceTilePlayers = 0;
-		int m_MaxPoliceTilePlayers = 0;
-		bool IsActive() { return m_MaxPoliceTilePlayers <= 0 || m_NumPoliceTilePlayers <= m_MaxPoliceTilePlayers; }
-	} m_PoliceFarm;
-
 	class CDrawTileContext
 	{
 		std::set<CDrawTile *> m_vpResponsibleTiles;
@@ -294,8 +287,6 @@ public:
 
 	enum EIntersectEntTypesFlag
 	{
-		PLOT_TASER_DESTROY = 1<<0,
-		PLOT_DOOR_ONLY = 1<<1,
 		IN_VEHICLE = 1<<2,
 		PREVENT_EVENT_PREDICTION = 1<<3,
 	};

@@ -2354,3 +2354,9 @@ You invited '%s' to a duel
 
 You have been invited to a duel by '%s', type '/1vs1 %s' to accept
 == Вас пригласил на дуэль '%s', введите '/1vs1 %s', чтобы принять
+
+Grog permille: %.1f‰
+== Промилле грога: %.1f‰
+
+You will no longer see money broadcasts
+== Вы больше не будете видеть денежные оповещения

@@ -469,16 +469,13 @@ public:
 	int m_PassiveSnapID;
 	int m_Item;
 	CPickup* m_pItem;
-	bool m_PoliceHelper;
 	enum
 	{
 		MONEYTILE_NONE = 0,
 		MONEYTILE_NORMAL,
-		MONEYTILE_POLICE,
 		MONEYTILE_EXTRA,
 	};
 	int m_MoneyTile;
-	bool m_LastPoliceFarmActive;
 	bool m_ProcessedMoneyTile;
 	bool m_ProcessedDurakSeatTile;
 	int64 m_RoomAntiSpamTick;
@@ -503,7 +500,6 @@ public:
 	int64 m_LastBatteryDrop;
 	CPortalBlocker *m_pPortalBlocker;
 
-	int64 m_LastPoliceFarmBroadcast;
 
 	int64 m_VipPlusAntiSpamTick;
 
@@ -527,7 +523,6 @@ public:
 	int m_LastInOutTeleporter;
 
 	// no bonus area
-	void IncreaseNoBonusScore(int Summand = 1, bool IsPortalShot = false);
 	bool OnNoBonusArea(bool Enter, bool Silent = false);
 	struct SNoBonusContext
 	{
@@ -551,8 +546,6 @@ public:
 	};
 	SNoBonusContext m_NoBonusContext;
 	int64 m_LastNoBonusTick;
-	int m_LastJumpedTotal;
-	int64 m_HookExceededTick;
 
 	bool HasTeleWeapon(int Type);
 	bool ShouldRemoveTeleProjLaser(bool IsTeleWeapon, bool InitialTeleWeapon, bool InitialSafeArea, bool InitialNoBonusArea);
@@ -603,13 +596,11 @@ public:
 	int64 m_LastGrogHoldMsg;
 	int m_NumGrogsHolding;
 	CGrog *m_pGrog;
-	//int m_Permille; // Moved to player from character, because jail should keep permille xd
+	//int m_Permille; // Moved to player from character
 	int64 m_FirstPermilleTick;
 	int m_GrogSpirit;
 	int DetermineGrogSpirit();
 	void IncreasePermille(int Permille);
-	int GetPermilleLimit();
-	int64 m_DeadlyPermilleDieTick;
 	int64 GetNextGrogActionTick();
 	int64 m_NextGrogEmote;
 	int64 m_NextGrogDirDelay;
@@ -631,16 +622,13 @@ public:
 	int64 m_SpawnTick;
 	int64 m_WeaponChangeTick;
 	int m_KillStreak;
-	int64 m_LastWantedLogout;
+	int64 m_LastLogoutAttempt;
 
 	bool m_GotLasered;
 	bool m_IsGrounded;
 
 	int64 m_LastTaserUse;
 	int GetTaserStrength();
-
-	bool TryCatchingWanted(int TargetCID, vec2 EffectPos);
-	int GetCorruptionScore();
 
 	int64 m_BirthdayGiftEndTick;
 	int64 m_LastBirthdayMsg;

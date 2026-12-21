@@ -21,7 +21,6 @@ class CVotingMenu
 		VOTEFLAG_SHOW_ACC_INFO = 1 << 3,
 		VOTEFLAG_SHOW_ACC_STATS = 1 << 4,
 		VOTEFLAG_SHOW_PLOT_INFO = 1 << 5,
-		VOTEFLAG_SHOW_WANTED_PLAYERS = 1 << 6,
 		VOTEFLAG_PAGE_RULES = 1 << 8,
 	};
 
@@ -37,7 +36,6 @@ class CVotingMenu
 		// When more than 47 the client will bug the scrollheight to somewhere in the middle or something when updating. let's just
 		//NUM_PAGE_MAX_VOTES = 47,
 		NUM_PAGE_MAX_VOTES = 128 - NUM_OPTION_START_OFFSET,
-		NUM_WANTEDS_PER_PAGE = 4,
 	};
 
 	enum
@@ -68,7 +66,6 @@ class CVotingMenu
 	CGameContext *GameServer() const;
 	IServer *Server() const;
 	bool m_Initialized;
-	std::vector<int> m_vWantedPlayers;
 
 	struct SClientVoteInfo
 	{
@@ -79,25 +76,18 @@ class CVotingMenu
 		bool m_ShowAccountInfo;
 		bool m_ShowPlotInfo;
 		bool m_ShowAccountStats;
-		bool m_ShowWantedPlayers;
-		int m_WantedPlayersPage;
 
 		struct SPrevStats
 		{
 			int m_Flags = 0;
 			int m_ScoreMode = 0;
-			int64 m_JailTime = 0;
-			int64 m_EscapeTime = 0;
 			int m_RainbowSpeed = 0;
-			int m_NumWanted = 0;
-			int64 m_DestroyEndTick = 0;
 			int m_Permille = 0;
 			int m_Language = -1;
 			struct
 			{
 				int64 m_XP = 0;
 				int64 m_Money = 0;
-				int m_PoliceLevel = 0;
 				int m_TaserBattery = 0;
 				int m_PortalBattery = 0;
 				int m_Points = 0;
@@ -120,8 +110,6 @@ class CVotingMenu
 	char m_aaTempDesc[NUM_PAGE_MAX_VOTES][VOTE_DESC_LENGTH];
 	int m_TempLanguage;
 
-	int GetNumWantedPages() { return (m_vWantedPlayers.size() + NUM_WANTEDS_PER_PAGE - 1) / NUM_WANTEDS_PER_PAGE; }
-	
 	bool SetPage(int ClientID, int Page);
 	const char *GetPageDescription(int ClientID, int Page);
 
@@ -163,7 +151,6 @@ public:
 	void Reset(int ClientID);
 	void InitPlayer(int ClientID);
 
-	void SetWantedPlayer(int ClientID) { m_vWantedPlayers.push_back(ClientID); }
 	void ApplyFlags(int ClientID, int Flags);
 	int GetFlags(int ClientID);
 

@@ -1501,10 +1501,6 @@ set_src(GAME_SERVER GLOB_RECURSE src/game/server
   ddracecommands.cpp
   entities/character.cpp
   entities/character.h
-  entities/dummy/blmapchill_police.cpp
-  entities/dummy/blmapchill_police.h
-  entities/dummy/chillblock5_police.cpp
-  entities/dummy/chillblock5_police.h
   entities/dummy/dummy_legacy.cpp
   entities/dummy/dummybase.cpp
   entities/dummy/dummybase.h

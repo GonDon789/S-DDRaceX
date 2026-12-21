@@ -61,7 +61,6 @@ MACRO_CONFIG_STR(SvPlotFilePath, sv_plot_file_path, 128, "data/plots", CFGFLAG_S
 MACRO_CONFIG_INT(SvKillLogout, sv_kill_logout, 3, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds a tee can kill after trying to logout (0 = disabled)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvEuroMode, sv_euro_mode, 0, 0, 1, CFGFLAG_SERVER, "Whether euro mode is enabled", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvEuroDiscountPercentage, sv_euro_discount_percentage, 0, 0, 100, CFGFLAG_SERVER, "Euro discount percentage for shop (requires reload)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPoliceFarmLimit, sv_police_farm_limit, 0, -1, MAX_CLIENTS, CFGFLAG_SERVER|CFGFLAG_GAME, "Police farm tiles limited (0=off, -1=dynamic number of players, >0=fixed playercount) (disables silentfarm on police)", AUTHED_ADMIN)
 
 MACRO_CONFIG_STR(SvExpMsgColorText, sv_exp_msg_color_text, 4, "999", CFGFLAG_SERVER|CFGFLAG_GAME, "Text color for the experience broadcast", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvExpMsgColorSymbol, sv_exp_msg_color_symbol, 4, "999", CFGFLAG_SERVER|CFGFLAG_GAME, "Symbol color for the experience broadcast", AUTHED_ADMIN)
@@ -88,7 +87,6 @@ MACRO_CONFIG_INT(SvShutdownSaveTees, sv_shutdown_save_tees, 1, 0, 1, CFGFLAG_SER
 MACRO_CONFIG_STR(SvSavedTeesFilePath, sv_saved_tees_file_path, 128, "savedtees", CFGFLAG_SAVE|CFGFLAG_SERVER, "The path to saved tees files (relative to dumps dir)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvShutdownSaveTeeExpire, sv_shutdown_save_tee_expire, 8, 1, 24*7, CFGFLAG_SERVER, "How many hours until a shutdown save expires", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvSaveTeeForceAccMatch, sv_save_tee_force_acc_match, 1, 0, 1, CFGFLAG_SERVER, "Whether login always tries to load a matching save regardless of previously loaded saves", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvJailSaveTeeExpire, sv_jail_save_tee_expire, 24, 1, 24*7, CFGFLAG_SERVER, "How many hours until a jail save expires", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDisconnectSaveTees, sv_disconnect_save_tees, 0, 0, 1, CFGFLAG_SERVER, "Whether to save characters before disconnect to load them again (0=disabled, 1=allow manual activation)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDisconnectSaveTeeExpire, sv_disconnect_save_tee_expire, 2, 1, 24, CFGFLAG_SERVER, "How many hours until a disconnect save expires", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDisconnectSaveTeeFreeze, sv_disconnect_save_tee_freeze, 5, 0, 60, CFGFLAG_SERVER, "Time in seconds a player loading a disconnect save tee gets frozen", AUTHED_ADMIN)
@@ -176,9 +174,6 @@ MACRO_CONFIG_INT(SvFreeDrawTransformLevel, sv_free_draw_transform_level, AUTHED_
 
 MACRO_CONFIG_INT(SvHideTileWarnings, sv_hide_tile_warnings, 0, 0, 1, CFGFLAG_SERVER, "Whether tile warnings are shown (invalid toggle mask, wrongly placed switch tiles...)", AUTHED_ADMIN)
 
-// taser officers can shoot doors of wanted players' plots
-MACRO_CONFIG_INT(SvPoliceTaserPlotRaid, sv_police_taser_plot_raid, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether police taser can destroy plots of wanted players", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvPlotDoorHealth, sv_plot_door_health, 30, 0, 1000, CFGFLAG_SERVER|CFGFLAG_GAME, "Initial plot door health to withstand tasers", AUTHED_ADMIN)
 
 // taser battery
 MACRO_CONFIG_INT(SvTaserBatteryRespawnTime, sv_taser_battery_respawn_time, 10, 1, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in minutes a taser battery respawns after pickup", AUTHED_ADMIN)
@@ -209,11 +204,6 @@ MACRO_CONFIG_INT(SvRecentlyLeftSaveTime, sv_recently_left_save_time, 120, 5, 300
 MACRO_CONFIG_INT(SvAuthedHighlighted, sv_authed_highlighted, 1, 0, 1, CFGFLAG_SERVER, "Whether authed players are highlighted in the scoreboard (deactivated by sv_local_chat)", AUTHED_ADMIN)
 
 // spawn block
-MACRO_CONFIG_INT(SvSpawnBlockProtection, sv_spawn_block_protection, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether spawnblocking in a given area will add escape time", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSpawnAreaLowX, sv_spawnarea_low_x, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Low X tile position of area for spawnblock protection", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSpawnAreaLowY, sv_spawnarea_low_y, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Low Y tile position of area for spawnblock protection", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSpawnAreaHighX, sv_spawnarea_high_x, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "High X tile position of area for spawnblock protection", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvSpawnAreaHighY, sv_spawnarea_high_y, 0, 0, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "High Y tile position of area for spawnblock protection", AUTHED_ADMIN)
 
 // sevendown ddnet clients
 MACRO_CONFIG_INT(SvMapWindow, sv_map_window, 15, 0, 100, CFGFLAG_SERVER, "Map downloading send-ahead window", AUTHED_ADMIN)
@@ -269,8 +259,8 @@ MACRO_CONFIG_STR(SvDiscordURL, sv_discord_url, 128, "https://discord.gg/z5yncu3p
 
 // antibot
 MACRO_CONFIG_INT(SvAntibotThreshold, sv_antibot_threshold, 0, 0, 64, CFGFLAG_SERVER, "Threshold for antibot autoban (0=off)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvAntibotAutoAction, sv_antibot_auto_action, 1, 0, 2, CFGFLAG_SERVER, "Automatic antibot action (0=off, 1=jail, 2=ban)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvAntibotAutoActionTime, sv_antibot_auto_action_time, 900, 0, 99999, CFGFLAG_SERVER, "Time for sv_antibot_auto_action (if 1: jail seconds, if 2: ban minutes)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvAntibotAutoAction, sv_antibot_auto_action, 1, 0, 2, CFGFLAG_SERVER, "Automatic antibot action (0=off, 1/2=ban)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvAntibotAutoActionTime, sv_antibot_auto_action_time, 900, 0, 99999, CFGFLAG_SERVER, "Ban time for sv_antibot_auto_action in minutes", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvAntibotReportsLevel, sv_antibot_reports_level, AUTHED_ADMIN, AUTHED_NO, NUM_AUTHEDS-1, CFGFLAG_SERVER, "Required auth level to see antibot reports", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvAntibotLogPending, sv_antibot_log_pending, 1, 0, 1, CFGFLAG_SERVER, "Whether pending antibot reports are logged", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvAntibotSkipKinds, sv_antibot_skip_kinds, 256, "", CFGFLAG_SERVER, "Antibot skip kinds list", AUTHED_ADMIN)
@@ -282,12 +272,10 @@ MACRO_CONFIG_STR(SvDnsblHost, sv_dnsbl_host, 128, "", CFGFLAG_SERVER, "Hostname 
 MACRO_CONFIG_STR(SvDnsblKey, sv_dnsbl_key, 128, "", CFGFLAG_SERVER | CFGFLAG_NONTEEHISTORIC, "Optional Authentication Key for the specified DNSBL provider", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblVote, sv_dnsbl_vote, 0, 0, 1, CFGFLAG_SERVER, "Block votes by blacklisted addresses", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblBan, sv_dnsbl_ban, 0, 0, 1, CFGFLAG_SERVER, "Automatically ban blacklisted addresses", AUTHED_ADMIN)
-MACRO_CONFIG_STR(SvDnsblBanReason, sv_dnsbl_ban_reason, 128, "VPN detected, try connecting without. Contact admin if mistaken", CFGFLAG_SERVER, "Ban/jail reason for 'sv_dnsbl_ban/sv_dnsbl_jail'", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDnsblBanReason, sv_dnsbl_ban_reason, 128, "VPN detected, try connecting without. Contact admin if mistaken", CFGFLAG_SERVER, "Ban reason for 'sv_dnsbl_ban'", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblBanTime, sv_dnsbl_ban_time, 10, 0, 99999, CFGFLAG_SERVER, "Time for sv_dnsbl_ban in minutes", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblBanSilent, sv_dnsbl_ban_silent, 0, 0, 1, CFGFLAG_SERVER, "Whether ban is silent or announced", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvDnsblJailTime, sv_dnsbl_jail_time, 720, 0, 99999, CFGFLAG_SERVER, "Time for sv_dnsbl_jail in minutes", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblChat, sv_dnsbl_chat, 0, 0, 1, CFGFLAG_SERVER, "Don't allow chat from blacklisted addresses", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvDnsblJail, sv_dnsbl_jail, 0, 0, 1, CFGFLAG_SERVER, "Automatically jail blacklisted addresses", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDnsblCache, sv_dnsbl_cache, 0, 0, 1, CFGFLAG_SERVER, "Whether black and whitelisted address results are cached for 36 hours", AUTHED_ADMIN)
 
 // flood
@@ -322,15 +310,12 @@ MACRO_CONFIG_INT(SvShotgunBug, sv_shotgun_bug, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_G
 MACRO_CONFIG_INT(SvDefaultScoreMode, sv_default_score_mode, SCORE_LEVEL, 0, NUM_SCORE_MODES-1, CFGFLAG_SERVER|CFGFLAG_GAME, "Default score (0=time, 1=level, 2=blockpoints, 3=bonus)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvAllowBonusScoreMode, sv_allow_bonus_score_mode, 0, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether bonus score can be seen using '/score'", AUTHED_ADMIN)
 // no-bonus area
-MACRO_CONFIG_INT(SvNoBonusPunishPortal, sv_no_bonus_punish_portal, 12, 0, 20, CFGFLAG_SERVER|CFGFLAG_GAME, "No-bonus area punish portal rifle score summand (0=off) (remove or increase score when threshold is 0)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvNoBonusMaxJumps, sv_no_bonus_max_jumps, 5, 2, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum number of jumps in no-bonus area (threshold=0: set this amount, else: start score increase at this)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvNoBonusScoreThreshold, sv_bonus_score_threshold, 20, 0, 100, CFGFLAG_SERVER|CFGFLAG_GAME, "Threshold value for bonus score in no-bonus area (0=bonus removal)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvNoBonusScoreDecrease, sv_bonus_score_decrease, 10, 0, 60, CFGFLAG_SERVER|CFGFLAG_GAME, "Time in seconds between bonus score decrease", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvNoBonusPunishPortal, sv_no_bonus_punish_portal, 12, 0, 20, CFGFLAG_SERVER|CFGFLAG_GAME, "No-bonus area punish portal rifle (0=off)", AUTHED_ADMIN)
+MACRO_CONFIG_INT(SvNoBonusMaxJumps, sv_no_bonus_max_jumps, 5, 2, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum number of jumps in no-bonus area", AUTHED_ADMIN)
 
 // grog
 MACRO_CONFIG_INT(SvGrogPrice, sv_grog_price, 500, 1, 50000, CFGFLAG_SERVER, "Price per grog", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvGrogHoldLimit, sv_grog_hold_limit, 3, 1, 10, CFGFLAG_SERVER, "Amount of grogs a player can carry", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvGrogMinPermilleLimit, sv_grog_min_permille_limit, 12, 0, 39, CFGFLAG_SERVER, "Divided by 10: Minimum legal permille limit, if exceeded=wanted", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvGrogPermillePassiveLimit, sv_grog_permille_passive_limit, 6, 0, 39, CFGFLAG_SERVER, "Divided by 10: Permille limit, if exceeded=passive off", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvGrogForceHammer, sv_grog_force_hammer, 0, 0, 1, CFGFLAG_SERVER, "Whether holding grog forces to hold hammer, or can have no weapon (new DDNet can render tee without weapon)", AUTHED_ADMIN)
 

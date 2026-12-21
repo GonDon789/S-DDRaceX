@@ -224,7 +224,6 @@ int CGameControllerDDRace::OnCharacterDeath(class CCharacter *pVictim, class CPl
 		if (F->GetCarrier() == pVictim)
 		{
 			/* disallow instant flag owner changes through killers for now, cuz people can take flags into the vip+ room or between the big plot doors
-			if (HasFlag(pKiller->GetCharacter()) == -1 && pKiller->m_Minigame == pVictim->GetPlayer()->m_Minigame && !pKiller->m_JailTime) // avoid giving flags to unreachable places
 				ChangeFlagOwner(pVictim, pKiller->GetCharacter());
 			else*/
 			F->Drop();

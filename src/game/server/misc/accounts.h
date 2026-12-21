@@ -23,7 +23,6 @@ enum
 
 	// item maximums
 	NUM_TASER_LEVELS = 10,
-	NUM_POLICE_LEVELS = 5,
 	MAX_TASER_BATTERY = 100,
 	MAX_PASSWORD_LENGTH = 128,
 	MIN_USERNAME_LENGTH = 3,
@@ -130,7 +129,6 @@ public:
 		int64 m_Money;
 		int m_Kills;
 		int m_Deaths;
-		int m_PoliceLevel;
 		int m_SurvivalKills;
 		int m_SurvivalWins;
 		bool m_SpookyGhost;
@@ -279,7 +277,6 @@ public:
 	bool CheckPassword(int ID, const char *pPassword);
 
 	int m_aTaserPrice[NUM_TASER_LEVELS];
-	int m_aPoliceLevel[NUM_POLICE_LEVELS];
 	int64 GetNeededXP(int Level);
 
 	enum

@@ -297,26 +297,11 @@ void CGameWorld::Tick()
 
 void CGameWorld::IntraTick()
 {
-	int NumCharacters = 0;
-	m_PoliceFarm.m_NumPoliceTilePlayers = 0;
-	
 	// we need to do this between core tick and Move of all the players, because otherwise its getting jiggly for those whose coretick didnt happen yet
 	for (CCharacter *pChr = (CCharacter *)FindFirst(ENTTYPE_CHARACTER); pChr; pChr = (CCharacter *)pChr->TypeNext())
 	{
 		pChr->m_Snake.Tick();
-
-		if (pChr->GetPlayer()->m_IsDummy)
-			continue;
-
-		NumCharacters++;
-		if (pChr->m_MoneyTile == CCharacter::MONEYTILE_POLICE && !pChr->m_Passive && !pChr->GetPlayer()->IsMinigame())
-		{
-			m_PoliceFarm.m_NumPoliceTilePlayers++;
-		}
 	}
-
-	const int Limit = Config()->m_SvPoliceFarmLimit;
-	m_PoliceFarm.m_MaxPoliceTilePlayers = Limit != -1 ? Limit : clamp((int)floor(NumCharacters * 0.125f + 3), 3, 16);
 }
 
 bool CGameWorld::FlagsUsed()
@@ -726,7 +711,6 @@ CEntity *CGameWorld::IntersectEntityTypes(vec2 Pos0, vec2 Pos1, float Radius, ve
 	CEntity *pClosest = 0;
 
 	int Team = CollideWith == -1 ? 0 : GameServer()->GetDDRaceTeam(CollideWith);
-	bool CheckPlotTaserDestroy = Flags & EIntersectEntTypesFlag::PLOT_TASER_DESTROY;
 
 	for (int i = 0; i < NUM_ENTTYPES; i++)
 	{
@@ -740,8 +724,6 @@ CEntity *CGameWorld::IntersectEntityTypes(vec2 Pos0, vec2 Pos1, float Radius, ve
 			bool MarkForPredictPrevent = false;
 			CCharacter *pChr = 0;
 
-			bool EntTypeDestroyable = i == ENTTYPE_DOOR || i == ENTTYPE_PICKUP || i == ENTTYPE_BUTTON || i == ENTTYPE_SPEEDUP || i == ENTTYPE_TELEPORTER || i == ENTTYPE_DRAWTILE;
-			if ((CheckPlotTaserDestroy && !EntTypeDestroyable) || !CheckPlotTaserDestroy)
 			{
 				if(NotThese.IsExcluded(p))
 					continue;
@@ -779,45 +761,6 @@ CEntity *CGameWorld::IntersectEntityTypes(vec2 Pos0, vec2 Pos1, float Radius, ve
 
 					if (pChr && !pChr->CanCollide(CollideWith))
 						continue;
-				}
-			}
-			else
-			{
-				int PlotID = p->m_PlotID;
-				if (!GameServer()->m_Plots.PlotCanBeRaided(PlotID))
-					continue;
-
-				if (i == ENTTYPE_DOOR)
-				{
-					bool IsPlotDoor = p->IsPlotDoor();
-					if (p->m_BrushCID != -1 || p->m_TransformCID != -1 || (Flags & EIntersectEntTypesFlag::PLOT_DOOR_ONLY && !IsPlotDoor))
-						continue;
-
-					CDoor *pDoor = (CDoor *)p;
-					if (IsPlotDoor)
-					{
-						if (!GameServer()->Collision()->m_pSwitchers || !GameServer()->Collision()->m_pSwitchers[pDoor->m_Number].m_Status[Team])
-							continue;
-					}
-
-					vec2 ClosestPoint;
-					if (pDoor->GetIntersectPos(Pos0, Pos1, 32.f/2, &ClosestPoint))
-					{
-						float Len = distance(Pos0, ClosestPoint);
-						if (Len < ClosestLen)
-						{
-							NewPos = ClosestPoint;
-							ClosestLen = Len;
-							pClosest = p;
-						}
-					}
-					continue;
-				}
-				else if (i == ENTTYPE_TELEPORTER)
-				{
-					// Virtually increase teleporter entity size because we're checking for taser destroy
-					// we don't want the taser to be teleported by a weapon teleporter instead of getting destroyed
-					ProximityRadius *= 1.75f;
 				}
 			}
 
@@ -925,12 +868,7 @@ CCharacter* CGameWorld::ClosestCharacterMode(vec2 Pos, CCharacter* pNotThis, int
 		if (CollideWith != -1 && !p->CanCollide(CollideWith, CheckPassive))
 			continue;
 
-		if (Mode == 1) // BlmapChill police freeze hole right side
-		{
-			if ((!GameServer()->m_Accounts.Get(p->GetPlayer()->GetAccID()).m_PoliceLevel && !p->m_PoliceHelper) || p->GetPlayer()->m_EscapeTime || p->m_FreezeTime == 0 || p->m_Pos.y > 438 * 32 || p->m_Pos.x < 430 * 32 || p->m_Pos.x > 445 * 32 || p->m_Pos.y < 423 * 32)
-				continue;
-		}
-		else if (Mode == 2) // for dummy 29
+		if (Mode == 2) // for dummy 29
 		{
 			if (p->m_Pos.y > 213 * 32 || p->m_Pos.x < 416 * 32 || p->m_Pos.x > 446 * 32 || p->m_Pos.y < 198 * 32)
 				continue;
@@ -970,12 +908,6 @@ CCharacter* CGameWorld::ClosestCharacterMode(vec2 Pos, CCharacter* pNotThis, int
 			if (GameServer()->IsHouseDummy(p->GetPlayer()->GetCID()))
 				continue;
 		}
-		else if (Mode == 10) // BlmapChill police freeze pit left side
-		{
-			if ((!GameServer()->m_Accounts.Get(p->GetPlayer()->GetAccID()).m_PoliceLevel && !p->m_PoliceHelper) || p->GetPlayer()->m_EscapeTime || p->m_FreezeTime == 0 || p->m_Pos.y > 436 * 32 || p->m_Pos.x < 363 * 32 || p->m_Pos.x > 381 * 32 || p->m_Pos.y < 420 * 32)
-				continue;
-		}
-
 		float Len = distance(Pos, p->m_Pos);
 		if (Len < ClosestRange || !ClosestRange)
 		{

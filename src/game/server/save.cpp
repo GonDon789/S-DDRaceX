@@ -176,7 +176,7 @@ void CSaveTee::Save(CCharacter *pChr)
 		m_Passive = pChr->m_Passive;
 		m_PassiveTicksLeft = 0;
 	}
-	m_PoliceHelper = pChr->m_PoliceHelper;
+	m_PoliceHelper = 0; // legacy save field
 	m_Item = pChr->m_Item;
 	m_DoorHammer = pChr->m_DoorHammer;
 	m_AlwaysTeleWeapon = pChr->m_AlwaysTeleWeapon;
@@ -230,8 +230,8 @@ void CSaveTee::Save(CCharacter *pChr)
 	m_HasSpookyGhost = pChr->GetPlayer()->m_HasSpookyGhost;
 	m_PlotSpawn = pChr->GetPlayer()->m_PlotSpawn;
 	m_HasRoomKey = pChr->GetPlayer()->m_HasRoomKey;
-	m_JailTime = pChr->GetPlayer()->m_JailTime;
-	m_EscapeTime = pChr->GetPlayer()->m_EscapeTime;
+	m_JailTime = 0; // legacy save fields
+	m_EscapeTime = 0;
 	m_RainbowName = pChr->GetPlayer()->m_RainbowName;
 	m_Sparkle = pChr->GetPlayer()->m_Sparkle;
 	m_IsBirthdayGift = pChr->GetPlayer()->m_IsBirthdayGift;
@@ -389,7 +389,6 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 			pChr->Passive(m_Passive, -1, true);
 			pChr->m_PassiveEndTick = 0;
 		}
-		pChr->m_PoliceHelper = m_PoliceHelper;
 		pChr->Item(m_Item, -1, true);
 		pChr->m_DoorHammer = m_DoorHammer;
 		pChr->m_AlwaysTeleWeapon = m_AlwaysTeleWeapon;
@@ -479,9 +478,6 @@ void CSaveTee::Load(CCharacter *pChr, int Team)
 		pChr->Freeze(pChr->Config()->m_SvDisconnectSaveTeeFreeze);
 	}
 
-	pChr->GetPlayer()->m_EscapeTime = m_EscapeTime;
-	if (m_JailTime) // keep this last, character is killed here
-		pChr->GameServer()->JailPlayer(pChr->GetPlayer()->GetCID(), m_JailTime/pChr->Server()->TickSpeed());
 }
 
 char* CSaveTee::GetString()

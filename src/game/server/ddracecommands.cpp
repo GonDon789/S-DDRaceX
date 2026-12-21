@@ -1283,8 +1283,6 @@ void CGameContext::ConPlayerInfo(IConsole::IResult *pResult, void *pUserData)
 	}
 	if (pChr->m_Passive)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Passive Mode: True");
-	if (pChr->m_PoliceHelper)
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "Police Helper: True");
 	for (int i = 0; i < NUM_WEAPONS; i++)
 	{
 		if (pChr->m_aSpreadWeapon[i])
@@ -1599,8 +1597,6 @@ void CGameContext::ConDummymode(IConsole::IResult *pResult, void *pUserData)
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[-6] BlmapV3 1o1");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[23] ChillBlock5 Racer");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[29] ChillBlock5 Blocker");
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[31] ChillBlock5 Police");
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[32] BlmapChill Police");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[99] Shop Bot");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[98] Plot Shop Bot");
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", "[97] Bank Bot");
@@ -2383,32 +2379,6 @@ void CGameContext::Con1VS1GlobalStart(IConsole::IResult *pResult, void *pUserDat
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", pError);
 		return;
 	}
-}
-
-void CGameContext::ConJailArrest(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	int Victim = pResult->GetVictim();
-	int Seconds = pResult->GetInteger(1);
-	if (pSelf->JailPlayer(Victim, Seconds, pResult->m_ClientID))
-	{
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), pSelf->m_apPlayers[Victim]->Localize("You were arrested for %d seconds"), Seconds);
-		pSelf->SendChatTarget(Victim, aBuf);
-	}
-}
-
-void CGameContext::ConJailRelease(IConsole::IResult* pResult, void* pUserData)
-{
-	CGameContext* pSelf = (CGameContext*)pUserData;
-	int Victim = pResult->GetVictim();
-	if (!pSelf->ForceJailRelease(Victim))
-		return;
-
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "'%s' was released from jail", pSelf->Server()->ClientName(Victim));
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
-	pSelf->SendModLogMessage(pResult->m_ClientID, aBuf);
 }
 
 void CGameContext::SetViewCursor(IConsole::IResult *pResult, void *pUserData, bool Zoomed)

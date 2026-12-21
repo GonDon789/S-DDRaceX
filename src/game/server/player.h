@@ -353,12 +353,6 @@ public:
 	//weapon indicator
 	bool m_WeaponIndicator;
 
-	// police
-	int64 m_EscapeTime;
-	int64 m_PrevEscapeTime;
-	int64 m_JailTime;
-	int m_SpawnBlockScore;
-
 	//others
 	void SetPlaying();
 	bool m_ResumeMoved;
@@ -405,7 +399,7 @@ public:
 	int m_Language;
 	bool m_LanguageExplicit;
 
-	// Moved to player from character, because jail should keep permille xd
+	// Moved to player from character
 	int m_Permille;
 
 	// Voting Menu calls, used when executing the chat command aswell
@@ -442,7 +436,6 @@ public:
 	bool m_aMuted[MAX_CLIENTS];
 
 	bool m_BotDetected;
-	bool m_ProcessedDnsblJail;
 
 	// ddrace hud
 	bool ShowDDraceHud();

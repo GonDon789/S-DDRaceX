@@ -30,8 +30,6 @@ void CPlots::Init(CGameContext *pGameServer)
 		m_aPlots[i].m_Size = 0;
 		m_aPlots[i].m_ToTele = vec2(-1, -1);
 		m_aPlots[i].m_vObjects.clear();
-		m_aPlots[i].m_DestroyEndTick = 0;
-		m_aPlots[i].m_DoorHealth = Config()->m_SvPlotDoorHealth;
 	}
 }
 
@@ -65,25 +63,6 @@ void CPlots::Tick()
 		ExpirePlots();
 	}
 
-	// Check if plot destroy is over, player is not wanted anymore as it seems
-	for (int i = PLOT_START; i < Collision()->m_NumPlots + 1; i++)
-	{
-		if (m_aPlots[i].m_DestroyEndTick && !PlotCanBeRaided(i))
-		{
-			// Reset door health
-			m_aPlots[i].m_DestroyEndTick = 0;
-			m_aPlots[i].m_DoorHealth = Config()->m_SvPlotDoorHealth;
-			int AccID = GameServer()->m_Accounts.GetAccIDByUsername(m_aPlots[i].m_aOwner);
-			if (AccID >= ACC_START)
-			{
-				int ClientID = GameServer()->m_Accounts.Get(AccID).m_ClientID;
-				if (ClientID >= 0 && GameServer()->m_apPlayers[ClientID])
-				{
-					GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Your plot is no longer subject to a search warrant and can no longer be destroyed"));
-				}
-			}
-		}
-	}
 }
 
 void CPlots::ReadPlotStats(int ID)
@@ -506,8 +485,6 @@ void CPlots::ExpirePlots()
 			m_aPlots[i].m_aOwner[0] = 0;
 			m_aPlots[i].m_aDisplayName[0] = 0;
 			m_aPlots[i].m_ExpireDate = 0;
-			m_aPlots[i].m_DestroyEndTick = 0;
-			m_aPlots[i].m_DoorHealth = Config()->m_SvPlotDoorHealth;
 			ClearPlot(i);
 			SetPlotDoorStatus(i, true);
 		}
@@ -611,58 +588,6 @@ CDrawTile *CPlots::HasDrawTile(int MapIndex, CDrawTile *pMatch)
 	return true;
 }*/
 
-bool CPlots::PlotCanBeRaided(int PlotID)
-{
-	return PlotID >= PLOT_START && m_aPlots[PlotID].m_DestroyEndTick > Server()->Tick() && Config()->m_SvPoliceTaserPlotRaid;
-}
-
-bool CPlots::PlotDoorDestroyed(int PlotID)
-{
-	return m_aPlots[PlotID].m_DoorHealth <= 0;
-}
-
-bool CPlots::OnPlotDoorTaser(int PlotID, int TaserStrength, int ClientID, vec2 Pos)
-{
-	if (PlotID < PLOT_START || !PlotCanBeRaided(PlotID) || m_aPlots[PlotID].m_DoorHealth <= 0)
-		return false;
-
-	int Diff = TaserStrength - maximum(TaserStrength - m_aPlots[PlotID].m_DoorHealth, 0);
-	m_aPlots[PlotID].m_DoorHealth -= Diff;
-	GameServer()->CreateDamage(Pos, ClientID, vec2(0, 0), Diff, 0, false);
-
-	if (m_aPlots[PlotID].m_DoorHealth <= 0)
-	{
-		m_aPlots[PlotID].m_DoorHealth = 0;
-		GameServer()->SendBroadcast("", ClientID, false);
-		GameServer()->CreateDeath(Pos, ClientID);
-		int AccID = GameServer()->m_Accounts.GetAccIDByUsername(m_aPlots[PlotID].m_aOwner);
-		if (AccID >= ACC_START)
-		{
-			int PlotOwner = GameServer()->m_Accounts.Get(AccID).m_ClientID;
-			if (PlotOwner >= 0 && GameServer()->m_apPlayers[PlotOwner])
-			{
-				GameServer()->SendChatTarget(PlotOwner, GameServer()->m_apPlayers[PlotOwner]->Localize("The police have gained access to your plot in hopes of finding you"));
-				// prevent taking editor through open door out
-				GameServer()->m_apPlayers[PlotOwner]->StopPlotEditing();
-			}
-		}
-		return true;
-	}
-
-	GameServer()->SendBroadcastFormat(ClientID, true, Localizable("Plot %d Door Health [%d/%d]"), PlotID, m_aPlots[PlotID].m_DoorHealth, Config()->m_SvPlotDoorHealth);
-	return false;
-}
-
-bool CPlots::SetPlotDestroyEndTick(int PlotID, int64 NewEndTick)
-{
-	if (PlotID >= PLOT_START)
-	{
-		m_aPlots[PlotID].m_DestroyEndTick = NewEndTick;
-		return true;
-	}
-	return false;
-}
-
 bool CPlots::CanInsertNewEntity(int PlotID)
 {
 	return m_aPlots[PlotID].m_vObjects.size() < GetMaxPlotObjects(PlotID);
@@ -707,9 +632,5 @@ void CPlots::PrintPlotInfo(int PlotID)
 	str_format(aBuf, sizeof(aBuf), "Expire date: %s", m_aPlots[PlotID].m_ExpireDate == 0 ? "" : GameServer()->GetDate(m_aPlots[PlotID].m_ExpireDate));
 	GameServer()->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "plot", aBuf);
 	str_format(aBuf, sizeof(aBuf), "Door status: %d", Collision()->m_pSwitchers ? Collision()->m_pSwitchers[Collision()->GetSwitchByPlot(PlotID)].m_Status[0] : 0);
-	GameServer()->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "plot", aBuf);
-	str_format(aBuf, sizeof(aBuf), "Destroy Seconds: %lld", m_aPlots[PlotID].m_DestroyEndTick ? (m_aPlots[PlotID].m_DestroyEndTick - Server()->Tick()) / Server()->TickSpeed() : 0);
-	GameServer()->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "plot", aBuf);
-	str_format(aBuf, sizeof(aBuf), "Door Health: %d", m_aPlots[PlotID].m_DoorHealth);
 	GameServer()->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "plot", aBuf);
 }
