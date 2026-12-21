@@ -6,7 +6,7 @@
 #define CHAT_COMMAND(name, params, flags, callback, userdata, help, accesslevel)
 #endif
 
-CHAT_COMMAND("emote", "?s[emote name] i[duration in seconds]", CFGFLAG_CHAT, ConEyeEmote, this, "Sets your tee's eye emote", AUTHED_NO)
+CHAT_COMMAND("emote", "s[emote name] ?i[duration in seconds]", CFGFLAG_CHAT, ConEyeEmote, this, "Sets your tee's eye emote", AUTHED_NO)
 CHAT_COMMAND("pause", "?r[player name]", CFGFLAG_CHAT, ConTogglePause, this, "Toggles pause", AUTHED_NO)
 CHAT_COMMAND("spec", "?r[player name]", CFGFLAG_CHAT, ConToggleSpec, this, "Toggles spec (if not available behaves as /pause)", AUTHED_NO)
 CHAT_COMMAND("timeout", "?s[code]", CFGFLAG_CHAT, ConTimeout, this, "Set timeout protection code s", AUTHED_NO)
@@ -31,16 +31,16 @@ CHAT_COMMAND("account", "", CFGFLAG_CHAT, ConAccount, this, "Shows information a
 CHAT_COMMAND("rules", "", CFGFLAG_CHAT, ConRules, this, "Shows the server rules", AUTHED_NO)
 
 //account
-CHAT_COMMAND("register", "s[name] s[password] s[password]", CFGFLAG_CHAT, ConRegister, this, "Register an account", AUTHED_NO)
-CHAT_COMMAND("login", "s[name] s[password]", CFGFLAG_CHAT, ConLogin, this, "Log into an account", AUTHED_NO)
+CHAT_COMMAND("register", "s[login] s[password] s[password]", CFGFLAG_CHAT, ConRegister, this, "Register an account", AUTHED_NO)
+CHAT_COMMAND("login", "s[login] s[password]", CFGFLAG_CHAT, ConLogin, this, "Log into an account", AUTHED_NO)
 CHAT_COMMAND("logout", "", CFGFLAG_CHAT, ConLogout, this, "Log out of an account", AUTHED_NO)
 CHAT_COMMAND("changepassword", "s[old-pw] s[new-pw] s[new-pw]", CFGFLAG_CHAT, ConChangePassword, this, "Changes account password", AUTHED_NO)
 CHAT_COMMAND("contact", "?r[option]", CFGFLAG_CHAT, ConContact, this, "Sets contact information for your account", AUTHED_NO)
 CHAT_COMMAND("pin", "?s[pin]", CFGFLAG_CHAT, ConPin, this, "Sets a new security pin for your account", AUTHED_NO)
 
-CHAT_COMMAND("pay", "i[amount] r[name]", CFGFLAG_CHAT, ConPayMoney, this, "Pays i money to player r", AUTHED_NO)
+CHAT_COMMAND("pay", "?s[name] ?i[amount]", CFGFLAG_CHAT, ConPayMoney, this, "Pays amount of money to player name", AUTHED_NO)
 CHAT_COMMAND("money", "?s['drop'] ?i[amount]", CFGFLAG_CHAT, ConMoney, this, "Shows your current balance and last transactions, or drops i amount", AUTHED_NO)
-CHAT_COMMAND("taser", "?s['drop'] ?i[amount]", CFGFLAG_CHAT, ConTaserInfo, this, "Shows your current taser stats, or drops i amount", AUTHED_NO)
+CHAT_COMMAND("taser", "?s['on'|'off'|'drop'] ?i[amount]", CFGFLAG_CHAT, ConTaserInfo, this, "Shows your current taser stats, equips/unequips the taser, or drops amount", AUTHED_NO)
 
 
 //plots

@@ -265,7 +265,7 @@ MACRO_CONFIG_STR(SvConnLoggingServer, sv_conn_logging_server, 128, "", CFGFLAG_S
 #endif
 
 // discord
-MACRO_CONFIG_STR(SvDiscordURL, sv_discord_url, 128, "", CFGFLAG_SERVER, "Discord server URL", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDiscordURL, sv_discord_url, 128, "https://discord.gg/z5yncu3pMu", CFGFLAG_SERVER, "Discord server URL", AUTHED_ADMIN)
 
 // antibot
 MACRO_CONFIG_INT(SvAntibotThreshold, sv_antibot_threshold, 0, 0, 64, CFGFLAG_SERVER, "Threshold for antibot autoban (0=off)", AUTHED_ADMIN)

@@ -1,5 +1,5 @@
 English translation by the developers
-== Русский перевод ИИ и qmaa
+== Английский перевод от разработчиков
 
 /cmdlist will show a list of all chat commands
 == /cmdlist покажет список всех чат-команд
@@ -41,7 +41,7 @@ Accounts are used to save your stats.
 == Аккаунты используются для сохранения вашей статистики.
 
 You can farm money and buy things in the shop, kill tees and get points.
-== Вы можете фармить деньги и покупать вещи в магазине, убивать персонажей и получать очки.
+== Вы можете фармить монеты, покупать вещи в магазине и получать очки за убийства.
 
 These stats will be saved inside of your account.
 == Эта статистика будет сохранена в вашем аккаунте.
@@ -50,13 +50,13 @@ You can create an account using '/register'.
 == Вы можете создать аккаунт с помощью '/register'.
 
 Once you are logged in, you can use this command again to see information about your account.
-== После входа в систему вы можете использовать эту команду снова, чтобы увидеть информацию о своём аккаунте.
+== После входа в аккаунт вы можете использовать эту команду снова, чтобы увидеть информацию о своём аккаунте.
 
 Account Info
-== Информация об аккаунте
+== Инфо об аккаунте
 
 Account Name
-== Имя аккаунта
+== Логин аккаунта
 
 Registered
 == Зарегистрирован
@@ -276,7 +276,7 @@ That player doesn't exist
 == Этот игрок не существует
 
 You can't pay money to yourself
-== Вы не можете перевести деньги самому себе
+== Вы не можете перевести монеты самому себе
 
 That player is not logged in
 == Этот игрок не авторизован
@@ -594,7 +594,7 @@ Here is a list of all minigames:
 == Вот список всех мини-игр:
 
 Money
-== Деньги
+== Монеты
 
 Spree
 == Серия
@@ -660,10 +660,10 @@ You can pick up the taser and taser batteries throughout the map.
 == Вы можете подобрать тазер и батареи для тазера по всей карте.
 
 Your taser stats
-== Ваша статистика тазера
+== Ваша статистика шокера
 
 Taser level
-== Уровень тазера
+== Уровень шокера
 
 Price for the next level
 == Цена за следующий уровень
@@ -879,7 +879,7 @@ Plot %d Door Health [%d/%d]
 == Здоровье двери участка %d [%d/%d]
 
 You are already logged in
-== Вы уже вошли в систему
+== Вы уже авторизованы
 
 That account doesn't exist, please register first
 == Такого аккаунта не существует, пожалуйста, сначала зарегистрируйтесь
@@ -996,7 +996,7 @@ You are now level %d!
 == Теперь у вас уровень %d!
 
 Successfully logged in
-== Успешный вход в систему
+== Успешный вход в аккаунт
 
 You have been automatically logged in
 == Вы были автоматически авторизованы
@@ -1014,7 +1014,7 @@ Your previously collected money got added to your account due to login
 == Ваши ранее собранные деньги были добавлены на ваш счет при входе в систему
 
 Successfully logged out
-== Успешный выход из системы
+== Вы успешно вышли
 
 The plot auction by '%s' is cancelled
 == Аукцион участка от '%s' отменен
@@ -1116,10 +1116,10 @@ You will no longer respawn at your plot (TAB+kill to join at plot spawn)
 == Вы больше не будете возрождаться на своем участке (TAB+kill, чтобы появиться на спавне участка)
 
 You will now resume from pause if your tee gets moved
-== Теперь вы будете выходить из паузы, если ваш персонаж будет перемещен
+== Теперь вы будете сниматься с паузы при перемещении вашего тела
 
 You will no longer resume from pause if your tee gets moved
-== Вы больше не будете выходить из паузы, если ваш персонаж будет перемещен
+== Вы больше не будете сниматься с паузы при перемещении вашего тела
 
 All objects of your plot have been removed
 == Все объекты с вашего участка были удалены
@@ -1596,7 +1596,7 @@ E-Mail
 == Электронная почта
 
 Discord server
-== Сервер Discord
+== Discord сервер
 
 %s was killed by %s
 == %s был убит %s
@@ -2227,7 +2227,7 @@ Security pins are disabled on this server
 == Пин-коды безопасности отключены на этом сервере
 
 Rubles
-== Рубли
+== Рублей
 
 Subscription
 == Подписка
@@ -2285,3 +2285,72 @@ Telegram channel: https://t.me/teeunion
 
 You need Premium subscription to use this command
 == Вам нужна подписка Premium, чтобы использовать эту команду
+
+You are in team %d
+== Вы в команде %d
+
+not specified
+== не указан
+
+You need to enter a way to contact you, for example: Discord, E-Mail, Telegram, etc.
+== Вам нужно указать способ связи с вами, например: Discord, E-Mail, Telegram и т.д.
+
+Example: '/contact Tg: MyTelegramTag'
+== Пример: '/contact Tg: MyTelegramTag'
+
+Wrong login or password
+== Неверный логин или пароль
+
+Successfully registered! Login using '/login <login> <password>'
+== Аккаунт успешно зарегистрирован! Войдите используя '/login <логин> <пароль>'
+
+You can pay from 50 to 50000 money at a time
+== За раз можно перевести от 50 до 50000 монет
+
+You paid %lld money to '%s'
+== Вы перевели %lld монет игроку '%s'
+
+You got %lld money from '%s'
+== Вы получили %lld монет от '%s'
+
+Usage: /pay <name> <amount>
+== Использование: /pay <ник> <сумма>
+
+You have %lld money
+== У вас %lld монет
+
+--- Recent transactions ---
+== --- Последние транзакции ---
+
+Change design: /design %s
+== Сменить дизайн: /design %s
+
+Charges
+== Заряды
+
+Taser equipped
+== Шокер экипирован
+
+Taser unequipped
+== Шокер снят
+
+You are not Premium
+== Вы не Premium
+
+You are not Ultra
+== Вы не Ultra
+
+Current rainbow speed: %d
+== Текущая скорость
+
+Usage: /1vs1 <nickname> [arena_name] [scorelimit]
+== Использование: /1vs1 <ник> [арена] [лимит_очков]
+
+Usage: /1vs1_money <nickname> <stake> [arena_name] [scorelimit]
+== Использование: /1vs1_money <никнейм> <ставка> [имя_арены] [лимит_очков]
+
+You invited '%s' to a duel
+== Вы пригласили '%s' на дуэль
+
+You have been invited to a duel by '%s', type '/1vs1 %s' to accept
+== Вас пригласил на дуэль '%s', введите '/1vs1 %s', чтобы принять

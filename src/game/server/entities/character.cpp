@@ -6920,7 +6920,7 @@ void CCharacter::OnRainbowVIP()
 {
 	if (!GameServer()->m_Accounts.Get(m_pPlayer->GetAccID()).m_VIP)
 	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not VIP"));
+		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("You are not Premium"));
 		return;
 	}
 

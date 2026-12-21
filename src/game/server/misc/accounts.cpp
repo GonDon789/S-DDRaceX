@@ -946,7 +946,7 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 
 	if (PasswordRequired && CheckPassword(ID, pPassword))
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Wrong password"));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Wrong login or password"));
 		FreeAccount(ID);
 
 		ProcessAccountSystemBan(ClientID, ACC_SYS_LOGIN);

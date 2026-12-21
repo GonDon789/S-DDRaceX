@@ -1955,12 +1955,54 @@ int64 CPlayer::GetUsableMoney()
 	return GameServer()->m_Accounts.Get(GetAccID()).m_Money;
 }
 
+void CPlayer::ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription)
+{
+	if (!pDescription[0] || GetAccID() < ACC_START)
+		return;
+
+	const char *pType = "WALLET";
+	char aDescription[256];
+	str_format(aDescription, sizeof(aDescription), "[%s] %s%lld %s", pType, Amount > 0 ? "+" : "", (long long)Amount, pDescription);
+
+	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
+	str_copy(pAccount->m_aLastMoneyTransaction[4], pAccount->m_aLastMoneyTransaction[3], sizeof(pAccount->m_aLastMoneyTransaction[4]));
+	str_copy(pAccount->m_aLastMoneyTransaction[3], pAccount->m_aLastMoneyTransaction[2], sizeof(pAccount->m_aLastMoneyTransaction[3]));
+	str_copy(pAccount->m_aLastMoneyTransaction[2], pAccount->m_aLastMoneyTransaction[1], sizeof(pAccount->m_aLastMoneyTransaction[2]));
+	str_copy(pAccount->m_aLastMoneyTransaction[1], pAccount->m_aLastMoneyTransaction[0], sizeof(pAccount->m_aLastMoneyTransaction[1]));
+	str_copy(pAccount->m_aLastMoneyTransaction[0], aDescription, sizeof(pAccount->m_aLastMoneyTransaction[0]));
+
+	char aFilename[IO_MAX_PATH_LENGTH];
+	char aBuf[1024];
+	char aTimestamp[256];
+	str_timestamp_format(aTimestamp, sizeof(aTimestamp), FORMAT_DATE);
+	str_format(aFilename, sizeof(aFilename), "dumps/%s/money_%s.txt", GameServer()->Config()->m_SvMoneyHistoryFilePath, aTimestamp);
+	str_timestamp_format(aTimestamp, sizeof(aTimestamp), FORMAT_SPACE);
+	str_format(aBuf, sizeof(aBuf),
+		"[%s][%s] account='%s' msg='%s%lld %s' name='%s'",
+		aTimestamp, pType,
+		GameServer()->m_Accounts.Get(GetAccID()).m_Username,
+		Amount > 0 ? "+" : "", (long long)Amount, pDescription,
+		Server()->ClientName(m_ClientID)
+	);
+	IOHANDLE File = GameServer()->Storage()->OpenFile(aFilename, IOFLAG_APPEND, IStorage::TYPE_SAVE);
+	if(File)
+	{
+		io_write(File, aBuf, str_length(aBuf));
+		io_write_newline(File);
+		io_close(File);
+	}
+	else
+	{
+		dbg_msg("money", "error: failed to open '%s' for writing", aFilename);
+	}
+}
+
 void CPlayer::ApplyMoneyHistoryMsg(float Amount, const char *pDescription)
 {
 	if (!pDescription[0] || GetAccID() < ACC_START)
 		return;
 
-	const char *pType = "BANK";
+	const char *pType = "WALLET";
 	char aDescription[256];
 	str_format(aDescription, sizeof(aDescription), "[%s] %s%.2f %s", pType, Amount > 0 ? "+" : "", Amount, pDescription);
 
@@ -3157,7 +3199,7 @@ void CPlayer::SetRainbowSpeedVIP(int Value)
 {
 	if (GameServer()->m_Accounts.Get(GetAccID()).m_VIP != VIP_PLUS)
 	{
-		GameServer()->SendChatTarget(m_ClientID, Localize("You are not VIP+"));
+		GameServer()->SendChatTarget(m_ClientID, Localize("You are not Ultra"));
 		return;
 	}
 

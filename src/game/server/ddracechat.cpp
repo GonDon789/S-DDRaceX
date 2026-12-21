@@ -309,22 +309,9 @@ void CGameContext::ConTogglePause(IConsole::IResult *pResult, void *pUserData)
 
 void CGameContext::ConTop5(IConsole::IResult *pResult, void *pUserData)
 {
-	CGameContext *pSelf = (CGameContext *) pUserData;
-	if (!CheckClientID(pResult->m_ClientID))
-		return;
-
-	if (pSelf->Config()->m_SvHideScore)
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "top5",
-				"Showing the top 5 is not allowed on this server.");
-		return;
-	}
-
-	if (pResult->NumArguments() > 0)
-		pSelf->Score()->ShowTop5(pResult, pResult->m_ClientID, pUserData,
-				pResult->GetInteger(0));
-	else
-		pSelf->Score()->ShowTop5(pResult, pResult->m_ClientID, pUserData);
+	// Kept registered for the command list, but disabled to match the target server.
+	(void)pResult;
+	(void)pUserData;
 }
 
 void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
@@ -386,25 +373,9 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 
 void CGameContext::ConRank(IConsole::IResult *pResult, void *pUserData)
 {
-	CGameContext *pSelf = (CGameContext *) pUserData;
-	if (!CheckClientID(pResult->m_ClientID))
-		return;
-	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
-	if (!pPlayer)
-		return;
-
-	if (pResult->NumArguments() > 0)
-		if (!pSelf->Config()->m_SvHideScore)
-			pSelf->Score()->ShowRank(pResult->m_ClientID, pResult->GetString(0),
-					true);
-		else
-			pSelf->Console()->Print(
-					IConsole::OUTPUT_LEVEL_RESPONSE,
-					"rank",
-					"Showing the rank of other players is not allowed on this server.");
-	else
-		pSelf->Score()->ShowRank(pResult->m_ClientID,
-				pSelf->Server()->ClientName(pResult->m_ClientID));
+	// Kept registered for the command list, but disabled to match the target server.
+	(void)pResult;
+	(void)pUserData;
 }
 
 void CGameContext::ConJoinTeam(IConsole::IResult *pResult, void *pUserData)
@@ -506,7 +477,7 @@ void CGameContext::ConJoinTeam(IConsole::IResult *pResult, void *pUserData)
 			str_format(
 					aBuf,
 					sizeof(aBuf),
-					"You are in team %d",
+					pPlayer->Localize("You are in team %d"),
 					((CGameControllerDDRace*) pSelf->m_pController)->m_Teams.m_Core.Team(
 							pResult->m_ClientID));
 			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "join",
@@ -685,39 +656,22 @@ void CGameContext::ConAccount(IConsole::IResult* pResult, void* pUserData)
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 	}
 
-	if (pSelf->Config()->m_SvEuroMode || pAccount->m_Euros > 0)
-	{
-		str_format(aBuf, sizeof(aBuf), "EUR: %.2f", pAccount->m_Euros);
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	}
+	str_format(aBuf, sizeof(aBuf), "%s: %lld", pPlayer->Localize("Rubles"), pAccount->m_Rubles);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 
 	if (pAccount->m_VIP)
 	{
 		tmp = pAccount->m_ExpireDateVIP;
-		str_format(aBuf, sizeof(aBuf), "VIP%s: %s %s", pAccount->m_VIP == VIP_PLUS ? "+" : "", pPlayer->Localize("until", "/account"), pSelf->GetDate(tmp));
+		str_format(aBuf, sizeof(aBuf), "%s: %s %s %s", pPlayer->Localize("Subscription"), pAccount->m_VIP == VIP_PLUS ? "Ultra" : "Premium", pPlayer->Localize("until", "/account"), pSelf->GetDate(tmp));
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 	}
 	else
 	{
-		str_format(aBuf, sizeof(aBuf), "VIP: %s", pPlayer->Localize("not bought"));
+		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Subscription"), pPlayer->Localize("None"));
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 	}
 
-	if (pAccount->m_PortalRifle)
-	{
-		tmp = pAccount->m_ExpireDatePortalRifle;
-		str_format(aBuf, sizeof(aBuf), "%s: %s %s", pPlayer->Localize("Portal Rifle"), pPlayer->Localize("until", "/account"), pSelf->GetDate(tmp));
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	}
-	else if (pSelf->Config()->m_SvPortalRifleShop)
-	{
-		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Portal Rifle"), pPlayer->Localize("not bought"));
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	}
-
-	str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact);
-	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("E-Mail"), pAccount->m_aEmail);
+	str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact[0] ? pAccount->m_aContact : pPlayer->Localize("not specified"));
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
@@ -753,31 +707,11 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 		{
 			str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%d] %s", pAsker->Localize("Level"), pAccount->m_Level, pPlayer->GetAccID() < ACC_START ? pAsker->Localize("(not logged in)") : "");
+			str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Level"), pAccount->m_Level);
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 			str_format(aBuf, sizeof(aBuf), "XP [%lld/%lld]", pAccount->m_XP, pSelf->m_Accounts.GetNeededXP(pAccount->m_Level));
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Bank"), pPlayer->GetUsableMoney());
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-
-			// dont expose some info to other players than you
-			if (ID == pResult->m_ClientID)
-			{
-				if (pSelf->Config()->m_SvEuroMode || pAccount->m_Euros > 0)
-				{
-					str_format(aBuf, sizeof(aBuf), "EUR [%.2f]", pAccount->m_Euros);
-					pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-				}
-			}
-
-			str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Police"), pAccount->m_PoliceLevel);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-
-			str_format(aBuf, sizeof(aBuf), "--- %s ---", pAsker->Localize("Collectables"));
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Taser battery"), pAccount->m_TaserBattery);
-			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-			str_format(aBuf, sizeof(aBuf), "%s [%d]", pAsker->Localize("Portal Battery"), pAccount->m_PortalBattery);
+			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pAsker->Localize("Money"), pPlayer->GetUsableMoney());
 			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 		} //fallthrough
 
@@ -862,6 +796,12 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
+	if (pPlayer->GetAccID() >= ACC_START)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are already logged in"));
+		return;
+	}
+
 	char aUsername[32];
 	char aPassword[32];
 	char aPassword2[32];
@@ -920,7 +860,7 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 	pSelf->m_Accounts.Get(ID).m_RegisterDate = Now;
 	pSelf->m_Accounts.Logout(ID);
 
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Successfully registered an account, you can login now"));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Successfully registered! Login using '/login <login> <password>'"));
 	dbg_msg("acc", "account created, file '%s/%s.acc'", pSelf->Config()->m_SvAccFilePath, aUsername);
 }
 
@@ -1056,9 +996,9 @@ void CGameContext::ConContact(IConsole::IResult* pResult, void* pUserData)
 	const char *pContact = pResult->GetString(0);
 	if (!pContact || !pContact[0])
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You need to enter a way to contact you, for example: Discord, E-Mail, Skype, etc."));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You need to enter a way to contact you, for example: Discord, E-Mail, Telegram, etc."));
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("To see your current contact information, use '/account'"));
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Example: '/contact Discord: fokkonaut'"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Example: '/contact Tg: MyTelegramTag'"));
 		return;
 	}
 
@@ -1087,6 +1027,12 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 	if (!pPlayer)
 		return;
 
+	if (pResult->NumArguments() < 2)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Usage: /pay <name> <amount>"));
+		return;
+	}
+
 	if (!pSelf->Config()->m_SvAccounts)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Accounts are not supported on this server"));
@@ -1097,21 +1043,15 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
 		return;
 	}
-	if (!pSelf->m_pHouses[HOUSE_BANK]->IsInside(pResult->m_ClientID))
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You have to be inside of a bank to pay money from your bank account to others"));
-		return;
-	}
 	if (pPlayer->m_LastMoneyPay > pSelf->Server()->Tick() - pSelf->Server()->TickSpeed())
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't pay money that frequently"));
 		return;
 	}
 
-	int64 Money = atoll(pResult->GetString(0));
-	int ID = pSelf->GetCIDByName(pResult->GetString(1));
-	CPlayer* pTo = pSelf->m_apPlayers[ID];
-	if (ID == -1 || !pTo)
+	int ID = pSelf->GetCIDByName(pResult->GetString(0));
+	CPlayer* pTo = ID >= 0 ? pSelf->m_apPlayers[ID] : 0;
+	if (!pTo)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("That player doesn't exist"));
 		return;
@@ -1119,6 +1059,13 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 	if (pTo->GetCID() == pResult->m_ClientID)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't pay money to yourself"));
+		return;
+	}
+
+	int64 Money = pResult->GetInteger(1);
+	if (Money < 50 || Money > 50000)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can pay from 50 to 50000 money at a time"));
 		return;
 	}
 	if (pTo->GetAccID() < ACC_START)
@@ -1131,11 +1078,6 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough money"));
 		return;
 	}
-	if (Money <= 0)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't pay nothing"));
-		return;
-	}
 
 	pPlayer->m_LastMoneyPay = pSelf->Server()->Tick();
 
@@ -1146,10 +1088,10 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 	str_format(aBuf, sizeof(aBuf), "received from '%s'", pSelf->Server()->ClientName(pResult->m_ClientID));
 	pTo->BankTransaction(Money, aBuf);
 
-	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You paid %lld money from your bank account to '%s'"), Money, pSelf->Server()->ClientName(pTo->GetCID()));
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You paid %lld money to '%s'"), Money, pSelf->Server()->ClientName(pTo->GetCID()));
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 
-	str_format(aBuf, sizeof(aBuf), pTo->Localize("You got %lld money to your bank account from '%s'"), Money, pSelf->Server()->ClientName(pResult->m_ClientID));
+	str_format(aBuf, sizeof(aBuf), pTo->Localize("You got %lld money from '%s'"), Money, pSelf->Server()->ClientName(pResult->m_ClientID));
 	pSelf->SendChatTarget(pTo->GetCID(), aBuf);
 }
 
@@ -1202,20 +1144,23 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 		return;
 	}
 
-	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
-	for (int i = 4; i >= 0; i--)
-		pSelf->SendChatTarget(pResult->m_ClientID, pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_aLastMoneyTransaction[i]);
 	char aBuf[256];
-	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
-	str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Bank"), pPlayer->GetUsableMoney());
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You have %lld money"), pPlayer->GetUsableMoney());
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	if (pSelf->Config()->m_SvEuroMode || pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_Euros > 0)
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("--- Recent transactions ---"));
+	for (int i = 0; i < 5; i++)
 	{
-		str_format(aBuf, sizeof(aBuf), "EUR [%.2f]", pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_Euros);
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+		const char *pTransaction = pSelf->m_Accounts.Get(pPlayer->GetAccID()).m_aLastMoneyTransaction[i];
+		if (pTransaction[0] == '\0')
+			continue;
+
+		char aTransaction[128];
+		if (str_startswith(pTransaction, "[BANK] "))
+			str_format(aTransaction, sizeof(aTransaction), "[WALLET] %s", pTransaction + 7);
+		else
+			str_copy(aTransaction, pTransaction, sizeof(aTransaction));
+		pSelf->SendChatTarget(pResult->m_ClientID, aTransaction);
 	}
-	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Drop money: '/money drop <amount>'"));
 }
 
 void CGameContext::ConAntiPing(IConsole::IResult *pResult, void *pUserData)
@@ -1249,22 +1194,39 @@ void CGameContext::ConDesign(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	char aDesigns[256] = "default";
-	char aTemp[128];
-	aTemp[0] = 0;
+	static const char *s_apDesignOrder[] = { "winter", "dark", "black" };
+	for (unsigned int Order = 0; Order < sizeof(s_apDesignOrder) / sizeof(s_apDesignOrder[0]); Order++)
+	{
+		for (int i = 0; i < CServer::NUM_MAP_DESIGNS; i++)
+		{
+			const char *pDesign = ((CServer *)pSelf->Server())->m_aMapDesign[i].m_aName;
+			if (pDesign[0] == '\0' || str_comp_nocase(pDesign, s_apDesignOrder[Order]) != 0)
+				continue;
+
+			str_append(aDesigns, "/", sizeof(aDesigns));
+			str_append(aDesigns, pDesign, sizeof(aDesigns));
+			break;
+		}
+	}
 	for (int i = 0; i < CServer::NUM_MAP_DESIGNS; i++)
 	{
-		if (((CServer *)pSelf->Server())->m_aMapDesign[i].m_aName[0] == '\0')
+		const char *pDesign = ((CServer *)pSelf->Server())->m_aMapDesign[i].m_aName;
+		if (pDesign[0] == '\0' || str_comp_nocase(pDesign, "default") == 0)
+			continue;
+		bool Known = false;
+		for (unsigned int Order = 0; Order < sizeof(s_apDesignOrder) / sizeof(s_apDesignOrder[0]); Order++)
+			if (str_comp_nocase(pDesign, s_apDesignOrder[Order]) == 0)
+				Known = true;
+		if (Known)
 			continue;
 
-		str_format(aTemp, sizeof(aTemp), "%s, ", aDesigns);
-		str_format(aDesigns, sizeof(aDesigns), "%s%s", aTemp, ((CServer *)pSelf->Server())->m_aMapDesign[i].m_aName);
+		str_append(aDesigns, "/", sizeof(aDesigns));
+		str_append(aDesigns, pDesign, sizeof(aDesigns));
 	}
 
-	str_format(aTemp, sizeof(aTemp), "~~~ %s ~~~", pPlayer->Localize("Map Designs"));
-	pSelf->SendChatTarget(pResult->m_ClientID, aTemp);
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("If you have your dummy connected, you need to reconnect it after the design change so it can get back it's state."));
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can set one of the following designs by using '/design <name>':"));
-	pSelf->SendChatTarget(pResult->m_ClientID, aDesigns);
+	char aBuf[320];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Change design: /design %s"), aDesigns);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
 void CGameContext::ConLanguage(IConsole::IResult* pResult, void* pUserData)
@@ -1428,11 +1390,30 @@ void CGameContext::ConTaserInfo(IConsole::IResult* pResult, void* pUserData)
 	if (!pPlayer)
 		return;
 
-	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pSelf->m_apPlayers[pResult->m_ClientID]->GetAccID());
+	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
 
 	if (pResult->NumArguments() > 0)
 	{
-		if (str_comp_nocase(pResult->GetString(0), "drop") != 0)
+		const char *pArg = pResult->GetString(0);
+		if (str_comp_nocase(pArg, "on") == 0)
+		{
+			if (pPlayer->GetCharacter())
+			{
+				pPlayer->GetCharacter()->GiveWeapon(WEAPON_TASER, false, -1);
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Taser equipped"));
+			}
+			return;
+		}
+		if (str_comp_nocase(pArg, "off") == 0)
+		{
+			if (pPlayer->GetCharacter())
+			{
+				pPlayer->GetCharacter()->GiveWeapon(WEAPON_TASER, true);
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Taser unequipped"));
+			}
+			return;
+		}
+		if (str_comp_nocase(pArg, "drop") != 0)
 		{
 			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Invalid argument"));
 			return;
@@ -1458,11 +1439,6 @@ void CGameContext::ConTaserInfo(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "~~~ %s ~~~", pPlayer->Localize("Taser"));
-	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Police officers with level 3 or higher get a taser license."));
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The taser is a rifle that freezes players for a short time."));
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can pick up the taser and taser batteries throughout the map."));
 	str_format(aBuf, sizeof(aBuf), "~~~ %s ~~~", pPlayer->Localize("Your taser stats"));
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 	str_format(aBuf, sizeof(aBuf), "%s: %d/%d", pPlayer->Localize("Taser level"), pAccount->m_TaserLevel, NUM_TASER_LEVELS);
@@ -1474,12 +1450,8 @@ void CGameContext::ConTaserInfo(IConsole::IResult* pResult, void* pUserData)
 	}
 	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Freeze time: %.2f seconds"), pAccount->m_TaserLevel * 0.1f);
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	str_format(aBuf, sizeof(aBuf), "%s: %d/%d", pPlayer->Localize("Taser battery"), pAccount->m_TaserBattery, MAX_TASER_BATTERY);
+	str_format(aBuf, sizeof(aBuf), "%s: %d/%d", pPlayer->Localize("Charges"), pAccount->m_TaserBattery, MAX_TASER_BATTERY);
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	str_format(aBuf, sizeof(aBuf), "%s: %d%%", pPlayer->Localize("Taser shield"), pPlayer->m_TaserShield);
-	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-	pSelf->SendChatTarget(pResult->m_ClientID, "~~~~~~~~~~");
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Drop taser battery: '/taser drop <amount>'"));
 }
 
 void CGameContext::ConRainbowVIP(IConsole::IResult *pResult, void *pUserData)
@@ -1502,8 +1474,8 @@ void CGameContext::ConRainbowSpeedVIP(IConsole::IResult *pResult, void *pUserDat
 	}
 	else
 	{
-		char aBuf[32];
-		str_format(aBuf, sizeof(aBuf), "Current rainbow speed: %d", pPlayer->m_RainbowSpeed);
+		char aBuf[64];
+		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Current rainbow speed: %d"), pPlayer->m_RainbowSpeed);
 		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 	}
 }

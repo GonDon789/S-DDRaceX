@@ -326,6 +326,7 @@ public:
 
 	void BankCurrTransaction(float Amount, const char* pDescription);
 	bool BankTransaction(int64 Amount, const char *pDescription = "");
+	void ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription);
 	void ApplyMoneyHistoryMsg(float Amount, const char *pDescription);
 	int64 GetUsableMoney();
 
