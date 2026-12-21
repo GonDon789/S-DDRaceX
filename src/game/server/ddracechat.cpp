@@ -28,6 +28,187 @@ void CGameContext::ConRules(IConsole::IResult *pResult, void *pUserData)
 	}
 }
 
+void CGameContext::ConPremium(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	pSelf->SendChatTarget(pResult->m_ClientID, "★ ~~~ Premium ~~~ ★");
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("+1 XP and money per sec on farm platforms"));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("+1 extra XP when holding the flag"));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("/rainbow - Toggles rainbow effect"));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("/weapons - Gives shotgun, grenade and laser"));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Spooky Ghost - Hold TAB and shoot pistol twice"));
+}
+
+void CGameContext::ConUltra(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	pSelf->SendChatTarget(pResult->m_ClientID, "~~~ Ultra ~~~");
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Ultra status is currently in development."));
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("New functionality and pricing will be announced soon!"));
+}
+
+void CGameContext::ConPremiumWeapons(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
+	if (!pAccount->m_VIP)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You need Premium subscription to use this command"));
+		return;
+	}
+
+	CCharacter *pChr = pPlayer->GetCharacter();
+	if (!pChr)
+		return;
+
+	int Amount = pPlayer->m_Gamemode == GAMEMODE_VANILLA ? 10 : -1;
+	pChr->GiveWeapon(WEAPON_SHOTGUN, false, Amount);
+	pChr->GiveWeapon(WEAPON_GRENADE, false, Amount);
+	pChr->GiveWeapon(WEAPON_LASER, false, Amount);
+}
+
+void CGameContext::ConReport(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	int ReporterAccID = pPlayer->GetAccID();
+	CAccounts::AccountInfo *pReporterAccount = &pSelf->m_Accounts.Get(ReporterAccID);
+	if (ReporterAccID < ACC_START || pReporterAccount->m_Level < 10)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in and at least level 10 to use this command"));
+		return;
+	}
+
+	int TargetID = pSelf->GetCIDByName(pResult->GetString(0));
+	if (TargetID < 0 || !pSelf->m_apPlayers[TargetID])
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Player not found"));
+		return;
+	}
+
+	if (TargetID == pResult->m_ClientID)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You cannot report yourself"));
+		return;
+	}
+
+	CPlayer *pTarget = pSelf->m_apPlayers[TargetID];
+	int TargetAccID = pTarget->GetAccID();
+	const char *pTargetClientName = pSelf->Server()->ClientName(TargetID);
+	time_t Now;
+	time(&Now);
+
+	const int64 CooldownSec = 180 * 60;
+	for (const auto &Cooldown : pSelf->m_ReportCooldowns)
+	{
+		bool SameTarget = TargetAccID >= ACC_START
+			? (Cooldown.m_TargetAccID == TargetAccID)
+			: (Cooldown.m_TargetAccID < ACC_START && str_comp_nocase(Cooldown.m_aTargetName, pTargetClientName) == 0);
+		if (Cooldown.m_ReporterAccID != ReporterAccID || !SameTarget)
+			continue;
+
+		int64 Elapsed = (int64)Now - (int64)Cooldown.m_LastReport;
+		if (Elapsed < CooldownSec)
+		{
+			int RemainingMinutes = (int)((CooldownSec - Elapsed + 59) / 60);
+			char aBuf[256];
+			str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You can report this player again in %d minutes."), RemainingMinutes);
+			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+			return;
+		}
+	}
+
+	SPlayerReport Report;
+	Report.m_ReporterAccID = ReporterAccID;
+	Report.m_TargetAccID = TargetAccID;
+	str_copy(Report.m_aTargetName, pTargetClientName, sizeof(Report.m_aTargetName));
+	str_copy(Report.m_aReason, pResult->GetString(1), sizeof(Report.m_aReason));
+	Report.m_Time = Now;
+	pSelf->m_Reports.push_back(Report);
+
+	bool Updated = false;
+	for (auto &Cooldown : pSelf->m_ReportCooldowns)
+	{
+		bool SameTarget = TargetAccID >= ACC_START
+			? (Cooldown.m_TargetAccID == TargetAccID)
+			: (Cooldown.m_TargetAccID < ACC_START && str_comp_nocase(Cooldown.m_aTargetName, pTargetClientName) == 0);
+		if (Cooldown.m_ReporterAccID == ReporterAccID && SameTarget)
+		{
+			Cooldown.m_LastReport = Now;
+			str_copy(Cooldown.m_aTargetName, pTargetClientName, sizeof(Cooldown.m_aTargetName));
+			Updated = true;
+			break;
+		}
+	}
+	if (!Updated)
+	{
+		SReportCooldown Cooldown;
+		Cooldown.m_ReporterAccID = ReporterAccID;
+		Cooldown.m_TargetAccID = TargetAccID;
+		str_copy(Cooldown.m_aTargetName, pTargetClientName, sizeof(Cooldown.m_aTargetName));
+		Cooldown.m_LastReport = Now;
+		pSelf->m_ReportCooldowns.push_back(Cooldown);
+	}
+
+	char aBuf[256];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Your report against '%s' was sent to the moderators"), pTargetClientName);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+}
+
+void CGameContext::ConRubles(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in to use rubles."));
+		return;
+	}
+
+	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
+	char aBuf[128];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("You have %lld rubles"), pAccount->m_Rubles);
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+}
+
+void CGameContext::ConSupport(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Support: https://t.me/teeunion_support"));
+}
+
+void CGameContext::ConTelegram(IConsole::IResult *pResult, void *pUserData)
+{
+	CGameContext *pSelf = (CGameContext *)pUserData;
+	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
+	if (!pPlayer)
+		return;
+
+	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Telegram channel: https://t.me/teeunion"));
+}
+
 void ToggleSpecPause(IConsole::IResult *pResult, void *pUserData, int PauseType)
 {
 	if(!CheckClientID(pResult->m_ClientID))

@@ -3164,11 +3164,11 @@ void CCharacter::HandleTiles(int Index)
 				if (PoliceMoneyTile)
 					Money += pAccount->m_PoliceLevel;
 
-				// vip bonus
+				// premium (vip) bonus
 				if (pAccount->m_VIP)
 				{
-					XP += 2;
-					Money += 2;
+					XP += 1;
+					Money += 1;
 				}
 
 				//flag bonus
@@ -3199,7 +3199,7 @@ void CCharacter::HandleTiles(int Index)
 				str_format(aSpirit, sizeof(aSpirit), " +%dspirit", m_GrogSpirit);
 				str_format(aPlusXP, sizeof(aPlusXP), " +%d%s%s%s%s%s", TileXP,
 					FlagBonus ? " +1flag" : "",
-					pAccount->m_VIP ? " +2vip" : "",
+					pAccount->m_VIP ? " +1premium" : "",
 					AliveState ? aSurvival : "",
 					m_GrogSpirit ? aSpirit : "",
 					m_IsDoubleXp ? " (x2)" : "");
@@ -3207,7 +3207,7 @@ void CCharacter::HandleTiles(int Index)
 
 				str_format(aPolice, sizeof(aPolice), " +%dpolice", pAccount->m_PoliceLevel);
 				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s%s%s", m_pPlayer->Localize("Bank"), pAccount->m_Money,
-					TileMoney, (PoliceMoneyTile && pAccount->m_PoliceLevel) ? aPolice : "", pAccount->m_VIP ? " +2vip" : "", m_pPlayer->m_Permille ? " +1grog" : "");
+					TileMoney, (PoliceMoneyTile && pAccount->m_PoliceLevel) ? aPolice : "", pAccount->m_VIP ? " +1premium" : "", m_pPlayer->m_Permille ? " +1grog" : "");
 
 				if (!IsWeaponIndicator() && !m_pPlayer->m_HideBroadcasts)
 				{
@@ -4869,7 +4869,7 @@ void CCharacter::FDDraceTick()
 				XP += AliveState + 1 + m_GrogSpirit;
 
 				if (pAccount->m_VIP)
-					XP += 2;
+					XP += 1;
 
 				m_pPlayer->GiveXP(XP);
 
@@ -4878,7 +4878,7 @@ void CCharacter::FDDraceTick()
 				str_format(aSurvival, sizeof(aSurvival), " +%dsurvival", AliveState);
 				str_format(aSpirit, sizeof(aSpirit), " +%dspirit", m_GrogSpirit);
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld] +1flag%s%s%s%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level),
-					pAccount->m_VIP ? " +2vip" : "",
+					pAccount->m_VIP ? " +1premium" : "",
 					AliveState ? aSurvival : "",
 					m_GrogSpirit ? aSpirit : "",
 					m_IsDoubleXp ? " (x2)" : "");

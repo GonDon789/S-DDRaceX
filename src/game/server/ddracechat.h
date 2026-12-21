@@ -69,4 +69,13 @@ CHAT_COMMAND("duel_money", "s[playername] i[stake] ?s[arena] ?i[scorelimit]", CF
 //vip
 CHAT_COMMAND("rainbow", "", CFGFLAG_CHAT, ConRainbowVIP, this, "Toggles rainbow for yourself", AUTHED_NO)
 CHAT_COMMAND("rainbowspeed", "?i[speed]", CFGFLAG_CHAT, ConRainbowSpeedVIP, this, "Sets rainbow speed for yourself", AUTHED_NO)
+
+//premium
+CHAT_COMMAND("premium", "", CFGFLAG_CHAT, ConPremium, this, "Shows information about Premium", AUTHED_NO)
+CHAT_COMMAND("ultra", "", CFGFLAG_CHAT, ConUltra, this, "Shows information about Ultra", AUTHED_NO)
+CHAT_COMMAND("weapons", "", CFGFLAG_CHAT, ConPremiumWeapons, this, "Gives shotgun, grenade and laser to Premium subscribers", AUTHED_NO)
+CHAT_COMMAND("report", "s[player name] r[reason]", CFGFLAG_CHAT, ConReport, this, "Reports a player to the moderators", AUTHED_NO)
+CHAT_COMMAND("rubles", "", CFGFLAG_CHAT, ConRubles, this, "Shows your rubles", AUTHED_NO)
+CHAT_COMMAND("support", "", CFGFLAG_CHAT, ConSupport, this, "Sends support link", AUTHED_NO)
+CHAT_COMMAND("telegram", "", CFGFLAG_CHAT, ConTelegram, this, "Sends Telegram channel link", AUTHED_NO)
 #undef CHAT_COMMAND

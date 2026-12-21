@@ -582,6 +582,25 @@ private:
 	void LoadMapDesignCache();
 	void WriteMapDesignCache();
 
+	// player reports (kept in memory for now, delivery to moderators will be added later)
+	struct SPlayerReport
+	{
+		int m_ReporterAccID;
+		int m_TargetAccID;
+		char m_aTargetName[32];
+		char m_aReason[256];
+		time_t m_Time;
+	};
+	struct SReportCooldown
+	{
+		int m_ReporterAccID;
+		int m_TargetAccID;
+		char m_aTargetName[32];
+		time_t m_LastReport;
+	};
+	std::vector<SPlayerReport> m_Reports;
+	std::vector<SReportCooldown> m_ReportCooldowns;
+
 	//DDRace Console Commands
 
 	static void ConKillPlayer(IConsole::IResult* pResult, void* pUserData);
@@ -616,6 +635,13 @@ private:
 	static void ConTeleport(IConsole::IResult* pResult, void* pUserData);
 
 	static void ConRules(IConsole::IResult* pResult, void* pUserData);
+	static void ConPremium(IConsole::IResult* pResult, void* pUserData);
+	static void ConUltra(IConsole::IResult* pResult, void* pUserData);
+	static void ConPremiumWeapons(IConsole::IResult* pResult, void* pUserData);
+	static void ConReport(IConsole::IResult* pResult, void* pUserData);
+	static void ConRubles(IConsole::IResult* pResult, void* pUserData);
+	static void ConSupport(IConsole::IResult* pResult, void* pUserData);
+	static void ConTelegram(IConsole::IResult* pResult, void* pUserData);
 	static void ConKill(IConsole::IResult* pResult, void* pUserData);
 	static void ConTogglePause(IConsole::IResult* pResult, void* pUserData);
 	static void ConToggleSpec(IConsole::IResult* pResult, void* pUserData);

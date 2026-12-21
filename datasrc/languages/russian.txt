@@ -2237,3 +2237,51 @@ None
 
 Load recent design?
 == Загрузить недавний дизайн?
+
++1 XP and money per sec on farm platforms
+== +1 к опыту и монетам/сек на фарм-платформах
+
++1 extra XP when holding the flag
+== +1 к опыту при удержании флага
+
+/rainbow - Toggles rainbow effect
+== /rainbow - Переключает эффект радуги
+
+/weapons - Gives shotgun, grenade and laser
+== /weapons - Выдает шотган, гранатомет и лазер
+
+Spooky Ghost - Hold TAB and shoot pistol twice
+== Призрак - Зажмите TAB и выстрелите из пистолета дважды
+
+Ultra status is currently in development.
+== Статус Ultra в настоящее время находится в разработке.
+
+New functionality and pricing will be announced soon!
+== Новый функционал и цены будут объявлены в ближайшее время!
+
+You must be logged in and at least level 10 to use this command
+== Вы должны войти в аккаунт и быть как минимум 10 уровня, чтобы использовать эту команду
+
+You cannot report yourself
+== Нельзя пожаловаться на себя
+
+Your report against '%s' was sent to the moderators
+== Ваша жалоба на '%s' отправлена модераторам
+
+You can report this player again in %d minutes.
+== Повторная жалоба на этого игрока доступна через %d мин.
+
+You must be logged in to use rubles.
+== Вы должны войти в аккаунт, чтобы использовать рубли.
+
+You have %lld rubles
+== У вас %lld рублей
+
+Support: https://t.me/teeunion_support
+== Тех.поддержка: https://t.me/teeunion_support
+
+Telegram channel: https://t.me/teeunion
+== Telegram канал: https://t.me/teeunion
+
+You need Premium subscription to use this command
+== Вам нужна подписка Premium, чтобы использовать эту команду
