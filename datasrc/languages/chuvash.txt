@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Рубль
+
+Subscription
+== Подписка
+
+none
+== ҫук

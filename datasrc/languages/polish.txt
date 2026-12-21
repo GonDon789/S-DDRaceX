@@ -2257,3 +2257,9 @@ The entered value is not a valid number
 
 Rubles
 == Ruble
+
+Subscription
+== Subskrypcja
+
+none
+== brak

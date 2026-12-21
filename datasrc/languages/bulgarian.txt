@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Рубли
+
+Subscription
+== Абонамент
+
+none
+== няма

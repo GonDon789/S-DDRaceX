@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == ルーブル
+
+Subscription
+== サブスクリプション
+
+none
+== なし

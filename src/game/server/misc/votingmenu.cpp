@@ -549,15 +549,16 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		str_format(aBuf, sizeof(aBuf), "%s: %lld", pPlayer->Localize("Rubles"), pAccount->m_Rubles);
 		DoLineText(Page, pNumOptions, aBuf);
 
+		const char *pSubscription = pPlayer->Localize("Subscription");
 		if (pAccount->m_VIP)
 		{
 			tmp = pAccount->m_ExpireDateVIP;
-			str_format(aBuf, sizeof(aBuf), "VIP%s: %s %s", pAccount->m_VIP == VIP_PLUS ? "+" : "", pPlayer->Localize("until", "/account"), GameServer()->GetDate(tmp));
+			str_format(aBuf, sizeof(aBuf), "%s%s: %s %s", pSubscription, pAccount->m_VIP == VIP_PLUS ? "+" : "", pPlayer->Localize("until", "/account"), GameServer()->GetDate(tmp));
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 		else
 		{
-			str_format(aBuf, sizeof(aBuf), "VIP: %s", pPlayer->Localize("not bought"));
+			str_format(aBuf, sizeof(aBuf), "%s: %s", pSubscription, pPlayer->Localize("none"));
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
@@ -652,7 +653,8 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 	if (pAccount->m_VIP)
 	{
 		DoLineSeperator(Page, pNumOptions);
-		DoLineTextSubheader(Page, pNumOptions, pAccount->m_VIP == VIP_PLUS ? "VIP+" : "VIP");
+		str_format(aBuf, sizeof(aBuf), "%s%s", pPlayer->Localize("Subscription"), pAccount->m_VIP == VIP_PLUS ? "+" : "");
+		DoLineTextSubheader(Page, pNumOptions, aBuf);
 		DoLineToggleOption(Page, pNumOptions, ACC_VIP_RAINBOW, (pChr && pChr->m_Rainbow) || pPlayer->m_InfRainbow);
 		if (pAccount->m_VIP == VIP_PLUS)
 		{

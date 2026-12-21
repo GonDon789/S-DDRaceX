@@ -2210,3 +2210,9 @@ The entered value is not a valid number
 
 Rubles
 == Roubles
+
+Subscription
+== Abonnement
+
+none
+== aucun

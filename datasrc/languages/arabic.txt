@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == روبل
+
+Subscription
+== الاشتراك
+
+none
+== لا شيء

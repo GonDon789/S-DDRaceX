@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Ρούβλια
+
+Subscription
+== Συνδρομή
+
+none
+== καμία

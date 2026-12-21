@@ -2210,3 +2210,9 @@ No weapon fix (only for clients without patch)
 
 Rubles
 == Rubel
+
+Subscription
+== Abonnement
+
+none
+== keins

@@ -2228,3 +2228,9 @@ Security pins are disabled on this server
 
 Rubles
 == Рубли
+
+Subscription
+== Подписка
+
+none
+== нет

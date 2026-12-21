@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Rubly
+
+Subscription
+== Předplatné
+
+none
+== žádné

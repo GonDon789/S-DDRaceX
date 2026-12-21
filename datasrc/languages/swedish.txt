@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Rubel
+
+Subscription
+== Prenumeration
+
+none
+== ingen

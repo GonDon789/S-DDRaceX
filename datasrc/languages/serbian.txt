@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Rublje
+
+Subscription
+== Pretplata
+
+none
+== nema

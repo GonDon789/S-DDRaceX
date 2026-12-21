@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Rublad
+
+Subscription
+== Tellimus
+
+none
+== puudub

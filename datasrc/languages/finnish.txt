@@ -2214,3 +2214,9 @@ Preset loading aborted
 
 Rubles
 == Ruplaa
+
+Subscription
+== Tilaus
+
+none
+== ei ole
