@@ -1643,12 +1643,13 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	}
 
 	bool CountKill = true;
+	bool SameIP = GameServer()->m_Accounts.SameIP(m_pPlayer->GetCID(), m_Core.m_Killer.m_ClientID);
 	if (GameServer()->Collision()->m_pSwitchers && m_LastTouchedSwitcher != -1)
 	{
 		if (GameServer()->Collision()->m_pSwitchers[m_LastTouchedSwitcher].m_ClientID[Team()] == m_Core.m_Killer.m_ClientID)
 			CountKill = false;
 	}
-	if (GameServer()->m_Accounts.SameIP(m_pPlayer->GetCID(), m_Core.m_Killer.m_ClientID))
+	if (SameIP)
 		CountKill = false;
 
 	// if no killer exists its a selfkill
@@ -1693,7 +1694,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 			}
 		}
 
-		if (m_KillStreak >= 5)
+		if (CountKill && m_KillStreak >= 5)
 		{
 			if (IsBlock)
 			{
@@ -1726,7 +1727,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 					pKiller->GiveBlockPoints(1, m_pPlayer->GetCID());
 		}
 
-		if (m_pPlayer->GetAccID() >= ACC_START)
+		if (CountKill && m_pPlayer->GetAccID() >= ACC_START)
 		{
 			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
 
@@ -1753,7 +1754,11 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	Msg.m_ModeSpecial = ModeSpecial;
 
 	// send the kill message
-	if (!m_pPlayer->m_ShowName || (pKiller && !pKiller->m_ShowName))
+	if (SameIP)
+	{
+		// Same IP kills (e.g. own dummy) are not shown in the killfeed
+	}
+	else if (!m_pPlayer->m_ShowName || (pKiller && !pKiller->m_ShowName))
 	{
 		if (pKiller && !pKiller->m_ShowName)
 			pKiller->ShowNameShort();
