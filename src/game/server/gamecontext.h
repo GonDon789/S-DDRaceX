@@ -570,6 +570,7 @@ private:
 
 	static void ConNinja(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnSolo(IConsole::IResult* pResult, void* pUserData);
+	static void ConDeep(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnDeep(IConsole::IResult* pResult, void* pUserData);
 	static void ConUnSuper(IConsole::IResult* pResult, void* pUserData);
 	static void ConSuper(IConsole::IResult* pResult, void* pUserData);
