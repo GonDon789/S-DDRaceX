@@ -186,7 +186,7 @@ void CShop::BuyItem(int ClientID, int Item)
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	if (pPlayer->GetAccID() < ACC_START)
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You are not logged in"));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You must be logged in to use the shop."));
 		return;
 	}
 	if (Item <= PAGE_MAIN || Item >= m_NumItemsList)

@@ -282,7 +282,7 @@ That player is not logged in
 == Этот игрок не авторизован
 
 You don't have enough money
-== У вас недостаточно денег
+== У вас недостаточно монет
 
 You can't pay nothing
 == Вы не можете перевести ничего
@@ -2375,3 +2375,6 @@ This item is currently not available.
 
 You don't have enough rubles
 == У вас недостаточно рублей
+
+You must be logged in to use the shop.
+== Вы должны войти в аккаунт, чтобы использовать магазин.

@@ -2234,3 +2234,6 @@ This item is currently not available.
 
 You don't have enough rubles
 == You don't have enough rubles
+
+You must be logged in to use the shop.
+== You must be logged in to use the shop.
