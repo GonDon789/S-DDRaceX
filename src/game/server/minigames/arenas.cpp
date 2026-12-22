@@ -213,6 +213,13 @@ bool CArenas::CanPayStake(int ClientID, int64 Stake)
 	return AccID >= ACC_START && GameServer()->m_Accounts.Get(AccID).m_Money >= Stake;
 }
 
+bool CArenas::IsDummyClient(int ClientID)
+{
+	if (ClientID < 0 || ClientID >= MAX_CLIENTS || !GameServer()->m_apPlayers[ClientID])
+		return false;
+	return GameServer()->m_apPlayers[ClientID]->m_IsDummy || !Server()->IsMain(ClientID);
+}
+
 bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 Stake, int ScoreLimit)
 {
 	CConfig *pConfig = GameServer()->Config();
@@ -229,7 +236,7 @@ bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 S
 		return false;
 	}
 
-	if (!pConfig->m_SvDuelAllowDummy && (Server()->GetDummy(ClientID) != -1 || Server()->GetDummy(Participant) != -1))
+	if (!pConfig->m_SvDuelAllowDummy && (IsDummyClient(ClientID) || IsDummyClient(Participant)))
 	{
 		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Duels with a dummy are not allowed"));
 		return false;
@@ -663,7 +670,7 @@ bool CArenas::AcceptFight(int Creator, int ClientID, int64 Stake)
 		return false;
 
 	if (pFight->m_Preset && !GameServer()->Config()->m_SvDuelAllowDummy
-		&& (Server()->GetDummy(ClientID) != -1 || Server()->GetDummy(Creator) != -1))
+		&& (IsDummyClient(ClientID) || IsDummyClient(Creator)))
 	{
 		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Duels with a dummy are not allowed"));
 		return true; // handled, do not accept
