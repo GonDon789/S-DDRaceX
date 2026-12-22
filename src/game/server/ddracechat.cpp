@@ -687,6 +687,12 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	char aBuf[128];
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		str_format(aBuf, sizeof(aBuf), pAsker->Localize("%s' is not logged in"), pSelf->Server()->ClientName(ID));
+		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+		return;
+	}
 	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
 
 	str_format(aBuf, sizeof(aBuf), "--- %s's %s ---", pSelf->Server()->ClientName(ID), pAsker->Localize("Stats"));
@@ -719,12 +725,6 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
-	if (pPlayer->GetAccID() >= ACC_START)
-	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are already logged in"));
-		return;
-	}
-
 	char aUsername[32];
 	char aPassword[32];
 	char aPassword2[32];
@@ -734,13 +734,13 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 
 	if (str_length(aUsername) > MAX_USERNAME_LENGTH || str_length(aUsername) < MIN_USERNAME_LENGTH)
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The username is too long or too short"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The login is too long or too short"));
 		return;
 	}
 
 	if (str_check_special_chars(aUsername) == 0)
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Your username can only consist of letters and numbers"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Your login can only consist of letters and numbers"));
 		return;
 	}
 
@@ -750,7 +750,7 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
-	if (str_length(aPassword) > MAX_PASSWORD_LENGTH || str_length(aPassword) < 3)
+	if (str_length(aPassword) > MAX_PASSWORD_LENGTH || str_length(aPassword) < 4)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The password is too long or too short"));
 		return;
@@ -761,7 +761,7 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 
 	if (!str_comp_nocase(pSelf->m_Accounts.Get(ID).m_Username, aUsername))
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Username already exists"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Login already exists"));
 		pSelf->m_Accounts.FreeAccount(ID);
 		return;
 	}
@@ -830,14 +830,9 @@ void CGameContext::ConLogout(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
-	if (pSelf->Config()->m_SvKillLogout && pPlayer->GetCharacter())
-	{
-		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Kill logout is activated, kill within %d seconds to logout"), pSelf->Config()->m_SvKillLogout);
-		pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
-		pPlayer->GetCharacter()->m_LastLogoutAttempt = pSelf->Server()->Tick();
+	CCharacter *pChr = pPlayer->GetCharacter();
+	if (pChr && pSelf->Config()->m_SvKillLogout && pSelf->Server()->Tick() - pChr->m_SpawnTick > pSelf->Server()->TickSpeed() * pSelf->Config()->m_SvKillLogout)
 		return;
-	}
 
 	pSelf->m_Accounts.Logout(ID);
 }
@@ -874,7 +869,7 @@ void CGameContext::ConChangePassword(IConsole::IResult* pResult, void* pUserData
 		return;
 	}
 
-	if (str_length(pResult->GetString(1)) > MAX_PASSWORD_LENGTH || str_length(pResult->GetString(1)) < 3)
+	if (str_length(pResult->GetString(1)) > MAX_PASSWORD_LENGTH || str_length(pResult->GetString(1)) < 4)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The password is too long or too short"));
 		return;
@@ -900,7 +895,7 @@ void CGameContext::ConContact(IConsole::IResult* pResult, void* pUserData)
 
 	if (pPlayer->GetAccID() < ACC_START)
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in to use money."));
 		return;
 	}
 
@@ -951,7 +946,7 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 	}
 	if (pPlayer->GetAccID() < ACC_START)
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in to use money."));
 		return;
 	}
 	if (pPlayer->m_LastMoneyPay > pSelf->Server()->Tick() - pSelf->Server()->TickSpeed())
@@ -1013,45 +1008,15 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 	if (!pPlayer)
 		return;
 
+	if (pPlayer->GetAccID() < ACC_START)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in to use money."));
+		return;
+	}
+
 	if (pResult->NumArguments() > 0)
 	{
-		if (str_comp_nocase(pResult->GetString(0), "drop") != 0)
-		{
-			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Invalid argument"));
-			return;
-		}
-
-		if (pPlayer->GetAccID() < ACC_START)
-		{
-			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
-			return;
-		}
-
-		if (pPlayer->GetCharacter())
-		{
-			int Amount = pResult->GetInteger(1);
-			if (Amount <= 0)
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't drop nothing"));
-				return;
-			}
-			if (Amount > 100000)
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't drop money bags over 100.000"));
-				return;
-			}
-			if (Amount > pPlayer->GetUsableMoney())
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough money"));
-				return;
-			}
-
-			if (pPlayer->GetCharacter()->m_LastMoneyDrop < pSelf->Server()->Tick() - pSelf->Server()->TickSpeed() * pSelf->Config()->m_SvMoneyDropDelay)
-			{
-				pPlayer->GetCharacter()->DropMoney(Amount);
-				pPlayer->GetCharacter()->m_LastMoneyDrop = pSelf->Server()->Tick();
-			}
-		}
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Invalid argument"));
 		return;
 	}
 
@@ -1100,7 +1065,15 @@ void CGameContext::ConDesign(IConsole::IResult* pResult, void* pUserData)
 
 	if (pResult->NumArguments())
 	{
-		pSelf->Server()->ChangeMapDesign(pResult->m_ClientID, pResult->GetString(0));
+		const char *pDesign = pResult->GetString(0);
+		if (!pSelf->Server()->IsValidMapDesign(pDesign))
+		{
+			char aBuf[128];
+			str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Design '%s' not found."), pDesign);
+			pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
+			return;
+		}
+		pSelf->Server()->ChangeMapDesign(pResult->m_ClientID, pDesign);
 		return;
 	}
 
@@ -1324,28 +1297,7 @@ void CGameContext::ConTaserInfo(IConsole::IResult* pResult, void* pUserData)
 			}
 			return;
 		}
-		if (str_comp_nocase(pArg, "drop") != 0)
-		{
-			pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Invalid argument"));
-			return;
-		}
-
-		if (pPlayer->GetCharacter())
-		{
-			int Amount = pResult->GetInteger(1);
-			if (Amount <= 0)
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't drop nothing"));
-				return;
-			}
-			if (Amount > pAccount->m_TaserBattery)
-			{
-				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough taser batteries"));
-				return;
-			}
-
-			pPlayer->GetCharacter()->DropBattery(WEAPON_TASER, Amount);
-		}
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Invalid argument"));
 		return;
 	}
 

@@ -2102,7 +2102,7 @@ void CGameContext::MapDesignChangeDone(int ClientID)
 	SendTuningParams(ClientID, Zone);
 
 	if (Server()->GetDummy(ClientID) != -1)
-		SendChatTarget(ClientID, m_apPlayers[ClientID]->Localize("[WARNING] You need to reconnect your dummy after the design change is done, so it can get back it's old state."));
+		SendChatTarget(ClientID, m_apPlayers[ClientID]->Localize("[WARNING] You need to reconnect your dummy after the design change is done, so it can get back its old state."));
 }
 
 const char *CGameContext::GetPreferredMapDesign(int ClientID)
@@ -3407,9 +3407,6 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			}
 			else
 			{
-				if (pChr->m_LastLogoutAttempt && pChr->m_LastLogoutAttempt + Server()->TickSpeed() * Config()->m_SvKillLogout > Server()->Tick())
-					m_Accounts.Logout(pPlayer->GetAccID());
-
 				pPlayer->KillCharacter(WEAPON_SELF);
 				pPlayer->Respawn();
 			}

@@ -39,8 +39,8 @@ CHAT_COMMAND("contact", "?r[option]", CFGFLAG_CHAT, ConContact, this, "Sets cont
 CHAT_COMMAND("pin", "?s[pin]", CFGFLAG_CHAT, ConPin, this, "Sets a new security pin for your account", AUTHED_NO)
 
 CHAT_COMMAND("pay", "?s[name] ?i[amount]", CFGFLAG_CHAT, ConPayMoney, this, "Pays amount of money to player name", AUTHED_NO)
-CHAT_COMMAND("money", "?s['drop'] ?i[amount]", CFGFLAG_CHAT, ConMoney, this, "Shows your current balance and last transactions, or drops i amount", AUTHED_NO)
-CHAT_COMMAND("taser", "?s['on'|'off'|'drop'] ?i[amount]", CFGFLAG_CHAT, ConTaserInfo, this, "Shows your current taser stats, equips/unequips the taser, or drops amount", AUTHED_NO)
+CHAT_COMMAND("money", "", CFGFLAG_CHAT, ConMoney, this, "Shows your current balance and last transactions", AUTHED_NO)
+CHAT_COMMAND("taser", "?s['on'|'off']", CFGFLAG_CHAT, ConTaserInfo, this, "Shows your current taser stats, or equips/unequips the taser", AUTHED_NO)
 
 
 //plots

@@ -330,7 +330,7 @@ bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 S
 	else
 		str_copy(aParameters, Server()->ClientName(ClientID), sizeof(aParameters));
 
-	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[Participant]->Localize("You have been invited to a duel by '%s', type '/1vs1 %s' to accept"), Server()->ClientName(ClientID), aParameters);
+	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[Participant]->Localize("You have been invited to a duel by '%s', type '/1vs1 %s' to join"), Server()->ClientName(ClientID), aParameters);
 	GameServer()->SendChatTarget(Participant, aBuf);
 
 	return true;

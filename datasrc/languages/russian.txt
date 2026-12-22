@@ -201,7 +201,7 @@ You are not logged in
 == Вы не авторизованы
 
 You can't logout in a minigame
-== Вы не можете выйти из системы в мини-игре
+== Вы не можете выйти из аккаунта в мини-игре
 
 You can't logout while being arrested
 == Вы не можете выйти из системы, пока находитесь под арестом
@@ -885,7 +885,7 @@ That account doesn't exist, please register first
 == Такого аккаунта не существует, пожалуйста, сначала зарегистрируйтесь
 
 This account is already logged in
-== Этот аккаунт уже активен
+== Этот аккаунт уже в сети
 
 This account is already logged in on another server
 == Этот аккаунт уже активен на другом сервере
@@ -1569,7 +1569,7 @@ You can't change teams that fast!
 == Вы не можете менять команды так быстро!
 
 You can't join teams in this minigame
-== Вы не можете присоединяться к командам в этой мини-игре
+== Вы не можете вступать в команды в этой мини-игре
 
 This team is locked using /lock. Only members of the team can unlock it using /lock.
 == Эта команда заблокирована с помощью /lock. Только члены команды могут разблокировать ее с помощью /lock.
@@ -2287,13 +2287,13 @@ You need Premium subscription to use this command
 == Вам нужна подписка Premium, чтобы использовать эту команду
 
 You are in team %d
-== Вы в команде %d
+== You are in team %d
 
 not specified
 == не указан
 
 You need to enter a way to contact you, for example: Discord, E-Mail, Telegram, etc.
-== Вам нужно указать способ связи с вами, например: Discord, E-Mail, Telegram и т.д.
+== Вы должны ввести способ связи с вами, например: Discord, E-Mail, Telegram и т.д.
 
 Example: '/contact Tg: MyTelegramTag'
 == Пример: '/contact Tg: MyTelegramTag'
@@ -2387,3 +2387,39 @@ F4: no
 
 Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.
 == Используя этот предмет, вы можете прятаться от других игроков за кустами. Если ваш призрак активирован, вы сможете стрелять плазменными снарядами.
+
+You must be logged in to use money.
+== Вы должны войти в аккаунт, чтобы использовать монеты.
+
+You have been invited to a duel by '%s', type '/1vs1 %s' to join
+== Вы были приглашены на дуэль игроком '%s', введите '/1vs1 %s' для принятия вызова
+
+You can't duel against yourself
+== Вы не можете вызвать на дуэль самого себя
+
+The specified arena was not found, use one of the available ones: %s
+== Указанная арена не найдена, используйте одну из доступных: %s
+
+Design '%s' not found.
+== Дизайн '%s' не найден.
+
+[WARNING] You need to reconnect your dummy after the design change is done, so it can get back its old state.
+== [ВНИМАНИЕ] Вам нужно переподключить дамми после смены дизайна, чтобы вернуть его старое состояние.
+
+Account disabled.
+== Аккаунт отключен.
+
+The login is too long or too short
+== Логин слишком длинный или слишком короткий
+
+Your login can only consist of letters and numbers
+== Ваш логин может состоять только из букв и цифр
+
+Login already exists
+== Логин уже существует
+
+%s' is not logged in
+== %s' не авторизован
+
+This area is for Premium only, buy it in the shop
+== Эта зона только для Premium, купите его в магазине

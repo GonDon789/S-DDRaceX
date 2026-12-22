@@ -94,7 +94,7 @@ void CAccounts::Init(CGameContext *pGameServer)
 	for (int i = 0; i < DIFFERENCE_XP_END; i++)
 		m_aNeededXP[i] = aNeededXP[i];
 
-	int aTaserPrice[] = { 50000, 75000, 100000, 150000, 200000, 200000, 200000, 300000, 300000, 400000 };
+	int aTaserPrice[] = { 50000, 75000, 100000, 150000, 200000, 600000, 200000, 300000, 300000, 400000 };
 	for (int i = 0; i < NUM_TASER_LEVELS; i++)
 		m_aTaserPrice[i] = aTaserPrice[i];
 
@@ -253,9 +253,12 @@ bool CAccounts::IsAccountSystemBanned(int ClientID, bool ChatMsg)
 
 	if (AccountSystemBanned > 0)
 	{
-		char aBuf[128];
-		str_format(aBuf, sizeof aBuf, GameServer()->m_apPlayers[ClientID]->Localize("You are banned from the account system for the next %d seconds."), AccountSystemBanned);
-		GameServer()->SendChatTarget(ClientID, aBuf);
+		if (ChatMsg)
+		{
+			char aBuf[128];
+			str_format(aBuf, sizeof aBuf, GameServer()->m_apPlayers[ClientID]->Localize("You are banned from the account system for the next %d seconds."), AccountSystemBanned);
+			GameServer()->SendChatTarget(ClientID, aBuf);
+		}
 		return true;
 	}
 
@@ -901,7 +904,7 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 
 	if (m_Accounts[ID].m_Username[0] == '\0')
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("That account doesn't exist, please register first"));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Wrong login or password"));
 		FreeAccount(ID);
 		return false;
 	}
@@ -918,7 +921,7 @@ bool CAccounts::Login(int ClientID, const char *pUsername, const char *pPassword
 
 	if (m_Accounts[ID].m_Disabled)
 	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("This account is disabled"));
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Account disabled."));
 		FreeAccount(ID);
 		return false;
 	}

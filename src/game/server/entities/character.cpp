@@ -3221,7 +3221,7 @@ void CCharacter::HandleTiles(int Index)
 
 	if ((m_MoveRestrictions&CANTMOVE_VIP_PLUS_ONLY) && m_VipPlusAntiSpamTick < Server()->Tick())
 	{
-		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("This area is for VIP+ only, buy it in the shop"));
+		GameServer()->SendChatTarget(m_pPlayer->GetCID(), m_pPlayer->Localize("This area is for Premium only, buy it in the shop"));
 		m_VipPlusAntiSpamTick = Server()->Tick() + Server()->TickSpeed() * 5;
 	}
 

@@ -2293,3 +2293,45 @@ F4: no
 
 Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.
 == Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.
+
+You must be logged in to use money.
+== You must be logged in to use money.
+
+You have been invited to a duel by '%s', type '/1vs1 %s' to join
+== You have been invited to a duel by '%s', type '/1vs1 %s' to join
+
+You can't duel against yourself
+== You can't duel against yourself
+
+The specified arena was not found, use one of the available ones: %s
+== The specified arena was not found, use one of the available ones: %s
+
+You need to enter a way to contact you, for example: Discord, E-Mail, Telegram, etc.
+== You need to enter a way to contact you, for example: Discord, E-Mail, Telegram, etc.
+
+Example: '/contact Tg: MyTelegramTag'
+== Example: '/contact Tg: MyTelegramTag'
+
+Design '%s' not found.
+== Design '%s' not found.
+
+[WARNING] You need to reconnect your dummy after the design change is done, so it can get back its old state.
+== [WARNING] You need to reconnect your dummy after the design change is done, so it can get back its old state.
+
+Account disabled.
+== Account disabled.
+
+The login is too long or too short
+== The login is too long or too short
+
+Your login can only consist of letters and numbers
+== Your login can only consist of letters and numbers
+
+Login already exists
+== Login already exists
+
+%s' is not logged in
+== %s' is not logged in
+
+This area is for Premium only, buy it in the shop
+== This area is for Premium only, buy it in the shop
