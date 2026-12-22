@@ -34,6 +34,11 @@ enum
 	WEAPON_WORLD = -1, // death tiles etc
 };
 
+enum
+{
+	CHAT_COMMAND_LIMIT = 2,
+};
+
 // player object
 class CPlayer
 {
@@ -105,7 +110,7 @@ public:
 	int m_LastChangeInfo;
 	int m_LastEmote;
 	int m_LastKill;
-	int m_LastCommands[4];
+	int m_LastCommands[CHAT_COMMAND_LIMIT];
 	int m_LastCommandPos;
 	int m_LastWhisperTo;
 	int m_LastReadyChange;

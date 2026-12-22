@@ -58,6 +58,8 @@ void CPlayer::Reset()
 	// S-DDRaceX
 
 	m_LastCommandPos = 0;
+	for (int i = 0; i < CHAT_COMMAND_LIMIT; i++)
+		m_LastCommands[i] = 0;
 	m_LastPlaytime = 0;
 	m_Sent1stAfkWarning = 0;
 	m_Sent2ndAfkWarning = 0;

@@ -2570,6 +2570,31 @@ void *CGameContext::PreProcessMsg(int MsgID, CUnpacker *pUnpacker, int ClientID)
 	return m_NetObjHandler.SecureUnpackMsg(MsgID, pUnpacker);
 }
 
+static bool CheckChatCommandCooldown(CGameContext *pSelf, CPlayer *pPlayer, const char *pCommand)
+{
+	const int64 Now = pSelf->Server()->Tick();
+	const int64 TickSpeed = pSelf->Server()->TickSpeed();
+
+	if (pSelf->Config()->m_SvSpamprotection && !str_startswith(pCommand, "timeout "))
+	{
+		bool AllRecent = true;
+		for (int i = 0; i < CHAT_COMMAND_LIMIT; i++)
+		{
+			if (!pPlayer->m_LastCommands[i] || pPlayer->m_LastCommands[i] + TickSpeed <= Now)
+			{
+				AllRecent = false;
+				break;
+			}
+		}
+		if (AllRecent)
+			return false;
+	}
+
+	pPlayer->m_LastCommands[pPlayer->m_LastCommandPos] = Now;
+	pPlayer->m_LastCommandPos = (pPlayer->m_LastCommandPos + 1) % CHAT_COMMAND_LIMIT;
+	return true;
+}
+
 void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 {
 	void *pRawMsg = PreProcessMsg(MsgID, pUnpacker, ClientID);
@@ -2685,17 +2710,8 @@ void CGameContext::OnMessage(int MsgID, CUnpacker *pUnpacker, int ClientID)
 			if (Command && Mode != CHAT_WHISPER)
 			{
 				CPlayer *pPlayer = m_apPlayers[ClientID];
-				if (Config()->m_SvSpamprotection && !str_startswith(pMsg->m_pMessage + 1, "timeout ")
-					&& pPlayer->m_LastCommands[0] && pPlayer->m_LastCommands[0] + Server()->TickSpeed() > Server()->Tick()
-					&& pPlayer->m_LastCommands[1] && pPlayer->m_LastCommands[1] + Server()->TickSpeed() > Server()->Tick()
-					&& pPlayer->m_LastCommands[2] && pPlayer->m_LastCommands[2] + Server()->TickSpeed() > Server()->Tick()
-					&& pPlayer->m_LastCommands[3] && pPlayer->m_LastCommands[3] + Server()->TickSpeed() > Server()->Tick()
-					)
+				if (!CheckChatCommandCooldown(this, pPlayer, pMsg->m_pMessage + 1))
 					return;
-
-				int64 Now = Server()->Tick();
-				pPlayer->m_LastCommands[pPlayer->m_LastCommandPos] = Now;
-				pPlayer->m_LastCommandPos = (pPlayer->m_LastCommandPos + 1) % 4;
 
 				m_ChatResponseTargetID = ClientID;
 				Server()->RestrictRconOutput(ClientID);
@@ -4339,19 +4355,8 @@ void CGameContext::LegacyCommandCallback(IConsole::IResult *pResult, void *pCont
 
 	//Do Spam protection
 	CPlayer *pPlayer = pSelf->m_apPlayers[pComContext->m_ClientID];
-	const int64 Now = pSelf->Server()->Tick();
-	const int64 TickSpeed = pSelf->Server()->TickSpeed();
-
-	if (pSelf->Config()->m_SvSpamprotection && !str_startswith(pComContext->m_pCommand, "timeout ")
-		&& pPlayer->m_LastCommands[0] && pPlayer->m_LastCommands[0] + TickSpeed > Now
-		&& pPlayer->m_LastCommands[1] && pPlayer->m_LastCommands[1] + TickSpeed > Now
-		&& pPlayer->m_LastCommands[2] && pPlayer->m_LastCommands[2] + TickSpeed > Now
-		&& pPlayer->m_LastCommands[3] && pPlayer->m_LastCommands[3] + TickSpeed > Now
-		)
+	if (!CheckChatCommandCooldown(pSelf, pPlayer, pComContext->m_pCommand))
 		return;
-
-	pPlayer->m_LastCommands[pPlayer->m_LastCommandPos] = Now;
-	pPlayer->m_LastCommandPos = (pPlayer->m_LastCommandPos + 1) % 4;
 
 	// Patch up the Result
 	pResult->m_ClientID = pComContext->m_ClientID;
