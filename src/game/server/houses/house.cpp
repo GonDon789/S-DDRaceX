@@ -165,7 +165,10 @@ void CHouse::OnKeyPress(int ClientID, int Dir)
 void CHouse::ConfirmAssignment(int ClientID)
 {
 	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "%s\n\nF3: yes\nF4: no", GameServer()->m_apPlayers[ClientID]->Localize(GetConfirmMessage(ClientID)));
+	str_format(aBuf, sizeof(aBuf), "%s\n\n%s\n%s",
+		GameServer()->m_apPlayers[ClientID]->Localize(GetConfirmMessage(ClientID)),
+		GameServer()->m_apPlayers[ClientID]->Localize("F3: yes"),
+		GameServer()->m_apPlayers[ClientID]->Localize("F4: no"));
 	SendWindow(ClientID, aBuf);
 	m_aClients[ClientID].m_State = STATE_CONFIRM;
 }

@@ -2284,3 +2284,9 @@ You don't have enough rubles
 
 You must be logged in to use the shop.
 == You must be logged in to use the shop.
+
+F3: yes
+== F3: yes
+
+F4: no
+== F4: no
