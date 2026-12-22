@@ -2026,6 +2026,10 @@ bool CCharacter::CanSnapCharacter(int SnappingClient)
 	if (SnappingClient < 0)
 		return true;
 
+	// The shop merchant is always visible to everyone
+	if (m_pPlayer->GetDummyMode() == DUMMYMODE_SHOP_DUMMY)
+		return true;
+
 	CCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClient);
 	CPlayer *pSnapPlayer = GameServer()->m_apPlayers[SnappingClient];
 
