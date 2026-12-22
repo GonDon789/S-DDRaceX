@@ -1154,7 +1154,7 @@ void CCharacter::FireWeapon()
 			{
 				if (m_pPlayer->m_SpookyGhost)
 					UnsetSpookyGhost();
-				else if (pAccount->m_SpookyGhost || m_pPlayer->m_HasSpookyGhost)
+				else if (pAccount->m_VIP || pAccount->m_SpookyGhost || m_pPlayer->m_HasSpookyGhost)
 					SetSpookyGhost();
 			}
 
