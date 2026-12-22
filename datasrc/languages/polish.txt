@@ -2290,3 +2290,6 @@ F3: yes
 
 F4: no
 == F4: no
+
+Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.
+== Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.

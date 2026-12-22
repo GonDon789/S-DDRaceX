@@ -2384,3 +2384,6 @@ F3: yes
 
 F4: no
 == F4: нет
+
+Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles.
+== Используя этот предмет, вы можете прятаться от других игроков за кустами. Если ваш призрак активирован, вы сможете стрелять плазменными снарядами.

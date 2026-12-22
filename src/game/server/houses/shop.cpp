@@ -25,7 +25,7 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 	AddItem("Taser", 65, -1, TIME_FOREVER, Localizable("Taser is a rifle that freezes a player. For more information about the taser and your taser stats, please visit '/taser'."));
 	AddItem("Projectile Hammer", 20, 25000, TIME_DISCONNECT, Localizable("Using this item you can redirect projectiles by hitting them with your hammer."));
 	AddItem("Premium", 1, 150, TIME_30_DAYS, Localizable("Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support"), 1, CURRENCY_RUBLES);
-	AddItem("Ultra", 1, 0, TIME_FOREVER, "", 1, CURRENCY_MONEY, false);
+	AddItem("Ultra", 1, 0, TIME_FOREVER, Localizable("Soon..."), 1, CURRENCY_MONEY, false);
 
 	static char aaBuf2[NUM_TASER_LEVELS][32];
 	for (int i = 0; i < NUM_TASER_LEVELS; i++)
