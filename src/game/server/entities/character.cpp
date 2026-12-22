@@ -4055,7 +4055,7 @@ void CCharacter::FDDraceInit()
 	int64 Now = Server()->Tick();
 
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
-	if (pAccount->m_VIP == VIP_PLUS)
+	if (pAccount->m_VIP)
 		m_Core.m_MoveRestrictionExtra.m_VipPlus = true;
 	m_VipPlusAntiSpamTick = Now;
 

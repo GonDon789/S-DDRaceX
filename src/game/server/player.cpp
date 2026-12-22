@@ -1925,7 +1925,7 @@ void CPlayer::OnLogin(bool AutoLogin)
 
 	if (m_pCharacter)
 	{
-		if (pAccount->m_VIP == VIP_PLUS)
+		if (pAccount->m_VIP)
 			m_pCharacter->Core()->m_MoveRestrictionExtra.m_VipPlus = true;
 	}
 
@@ -1956,7 +1956,7 @@ void CPlayer::OnLogout()
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(AccID);
 	if (m_pCharacter)
 	{
-		if (pAccount->m_VIP == VIP_PLUS)
+		if (pAccount->m_VIP)
 			m_pCharacter->Core()->m_MoveRestrictionExtra.m_VipPlus = false;
 
 		m_pCharacter->UnsetSpookyGhost();
