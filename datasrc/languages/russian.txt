@@ -86,9 +86,6 @@ Level
 (not logged in)
 == (не авторизован)
 
-Bank
-== Money
-
 Wallet
 == Кошелёк
 

@@ -173,9 +173,6 @@ Level
 (not logged in)
 == （未登录）
 
-Bank
-== Money
-
 Wallet
 == 钱包
 

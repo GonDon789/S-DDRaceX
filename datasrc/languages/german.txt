@@ -86,9 +86,6 @@ Level
 (not logged in)
 == (nicht eingeloggt)
 
-Bank
-== Money
-
 Wallet
 == Geldbörse
 

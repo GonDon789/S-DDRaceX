@@ -383,7 +383,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		}
 		else
 		{
-			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Bank"), pAccount->m_Money);
+			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Money"), pAccount->m_Money);
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Collectables", "vote-header"));

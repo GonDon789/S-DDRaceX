@@ -177,9 +177,6 @@ Level
 (not logged in)
 == 
 
-Bank
-== Money
-
 Wallet
 == 
 
