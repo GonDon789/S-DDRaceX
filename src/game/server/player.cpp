@@ -959,10 +959,6 @@ void CPlayer::FakeSnap()
 
 int CPlayer::GetHidePlayerTeam(int Asker)
 {
-	// The shop merchant is always visible to everyone
-	if (m_DummyMode == DUMMYMODE_SHOP_DUMMY)
-		return m_Team;
-
 	CPlayer *pAsker = GameServer()->m_apPlayers[Asker];
 	if (m_TeeControllerID != Asker && m_Team != TEAM_SPECTATORS && ((GameServer()->Config()->m_SvHideDummies && m_IsDummy)
 		|| (GameServer()->Config()->m_SvHideMinigamePlayers && !GameServer()->Arenas()->FightStarted(m_ClientID) && pAsker->m_Minigame != m_Minigame)))
