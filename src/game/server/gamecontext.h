@@ -406,6 +406,8 @@ public:
 
 	bool IsHouseDummy(int ClientID, int Type = -1);
 	int GetHouseDummy(int Type = -1);
+	void OnShopPurchase(int64 Price, int Currency);
+	void OnMerchantHit(int AttackerID);
 	void ConnectHouseDummy(int Type, bool SpawnTileOnly = false);
 
 	bool GetShopDummySpawnPos(vec2 *pOutPos);
@@ -545,24 +547,29 @@ private:
 	bool GetCachedMapDesign(const NETADDR *pAddr, char *pOut, int OutSize) const;
 	bool GetMapDesignCacheKey(const NETADDR *pAddr, char *pOut, int OutSize) const;
 
-	// player reports (kept in memory for now, delivery to moderators will be added later)
+	// player reports (persisted to dumps/reports.txt and shared by servers)
 	struct SPlayerReport
 	{
-		int m_ReporterAccID;
-		int m_TargetAccID;
+		char m_aReporter[32];
+		char m_aTargetAcc[32];
 		char m_aTargetName[32];
 		char m_aReason[256];
 		time_t m_Time;
-	};
-	struct SReportCooldown
-	{
-		int m_ReporterAccID;
-		int m_TargetAccID;
-		char m_aTargetName[32];
-		time_t m_LastReport;
+		int m_Port;
 	};
 	std::vector<SPlayerReport> m_Reports;
-	std::vector<SReportCooldown> m_ReportCooldowns;
+
+	struct SShopStats
+	{
+		int64 m_TotalPurchases;
+		int64 m_CoinsSpent;
+		int64 m_MerchantHits;
+		int64 m_FineCoins;
+	} m_ShopStats;
+	void LoadShopStats();
+	void SaveShopStats();
+	void LoadReports();
+	void SaveReports();
 
 	//DDRace Console Commands
 

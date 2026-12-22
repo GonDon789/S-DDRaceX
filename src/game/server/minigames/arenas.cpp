@@ -926,11 +926,11 @@ bool CArenas::OnCharacterSpawn(CCharacter *pChr)
 		return false;
 
 	pChr->GiveWeapon(WEAPON_GUN);
-	pChr->SetActiveWeapon(WEAPON_GUN);
 	pChr->GiveWeapon(WEAPON_HAMMER, !m_aFights[Fight].m_Weapons.m_Hammer);
 	pChr->GiveWeapon(WEAPON_SHOTGUN, !m_aFights[Fight].m_Weapons.m_Shotgun);
 	pChr->GiveWeapon(WEAPON_GRENADE, !m_aFights[Fight].m_Weapons.m_Grenade);
 	pChr->GiveWeapon(WEAPON_LASER, !m_aFights[Fight].m_Weapons.m_Laser);
+	pChr->SetActiveWeapon(m_aFights[Fight].m_Weapons.m_Hammer ? WEAPON_HAMMER : WEAPON_GUN);
 
 	pChr->Freeze(m_aFights[Fight].m_LongFreezeStart ? 10 : 3);
 	return true;

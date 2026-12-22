@@ -35,6 +35,31 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 	}
 }
 
+void CShop::AnnounceUnlockedItems(CPlayer *pPlayer, int OldLevel, int NewLevel)
+{
+	if (!pPlayer || NewLevel <= OldLevel)
+		return;
+
+	char aItems[512] = "";
+	for (int i = PAGE_MAIN + 1; i < m_NumItemsList; i++)
+	{
+		if (!m_aItems[i].m_Used || !m_aItems[i].m_Available)
+			continue;
+		if (m_aItems[i].m_Level <= OldLevel || m_aItems[i].m_Level > NewLevel)
+			continue;
+		if (aItems[0] != '\0')
+			str_append(aItems, ", ", sizeof(aItems));
+		str_append(aItems, m_aItems[i].m_pName, sizeof(aItems));
+	}
+
+	if (aItems[0] == '\0')
+		return;
+
+	char aBuf[768];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Unlocked in the shop: %s"), aItems);
+	GameServer()->SendChatTarget(pPlayer->GetCID(), aBuf);
+}
+
 void CShop::AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount, int Currency, bool Available)
 {
 	for (int i = 0; i < m_NumItems; i++)
@@ -311,4 +336,6 @@ void CShop::BuyItem(int ClientID, int Item)
 	case ITEM_TASER:			pAccount->m_TaserLevel++; break;
 	case ITEM_PROJECTILE_HAMMER:pPlayer->m_HasProjectileHammer = true; pChr->ProjectileHammer(true, -1, true); break;
 	}
+
+	GameServer()->OnShopPurchase((int64)Price, m_aItems[ItemID].m_Currency);
 }

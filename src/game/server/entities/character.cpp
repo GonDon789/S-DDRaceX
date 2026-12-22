@@ -712,7 +712,7 @@ void CCharacter::FireWeapon()
 							pTarget->TakeDamage((vec2(0.f, -1.0f) + Temp) * Tuning()->m_HammerStrength, Dir * -1, g_pData->m_Weapons.m_Hammer.m_pBase->m_Damage, m_pPlayer->GetCID(), GetActiveWeapon());
 
 							if (m_FreezeHammer)
-								pTarget->Freeze();
+								pTarget->Freeze(Config()->m_SvFreezeDelay, m_pPlayer->GetCID());
 						}
 
 						Antibot()->OnHammerHit(m_pPlayer->GetCID(), TargetCID);
@@ -1623,6 +1623,8 @@ bool CCharacter::IncreaseArmor(int Amount)
 
 void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 {
+	m_pPlayer->FlushFarmSession();
+
 	// make sure we are not saved as killer for someone else after we joined a minigame, so we cant take the flag to a minigame
 	if (Weapon == WEAPON_MINIGAME_CHANGE)
 		GameWorld()->UnsetKiller(m_pPlayer->GetCID());
@@ -1635,8 +1637,45 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	// drop armor, hearts and weapons
 	DropLoot(Weapon);
 
-	// reset if killed by the game or if not killed by a player or deathtile while unfrozen
-	if (Weapon == WEAPON_MINIGAME_CHANGE || Weapon == WEAPON_GAME || (!m_FreezeTime && Weapon != WEAPON_PLAYER && Weapon != WEAPON_WORLD))
+	// Determine kill credit for death tiles and frozen players
+	bool WasFrozen = (m_FreezeTime > 0 || m_FreezeTime == -1 || m_DeepFreeze);
+	int CreditKiller = -1;
+	int CreditWeapon = -1;
+	if (Weapon != WEAPON_MINIGAME_CHANGE)
+	{
+		if (WasFrozen && (Weapon == WEAPON_WORLD || Weapon == WEAPON_SELF || Weapon == WEAPON_GAME))
+		{
+			int Candidate = (m_LastInteractID >= 0 && m_LastInteractTick >= m_LastFreezeTick) ? m_LastInteractID : m_LastFreezerID;
+			if (Candidate >= 0 && Candidate < MAX_CLIENTS && Candidate != m_pPlayer->GetCID() && GameServer()->m_apPlayers[Candidate])
+			{
+				CreditKiller = Candidate;
+				CreditWeapon = (Candidate == m_LastInteractID && m_LastInteractWeapon >= 0) ? m_LastInteractWeapon : WEAPON_WORLD;
+			}
+		}
+		else if (Weapon == WEAPON_WORLD && !WasFrozen)
+		{
+			if (m_LastInteractID >= 0 && m_LastInteractID < MAX_CLIENTS && m_LastInteractID != m_pPlayer->GetCID()
+				&& GameServer()->m_apPlayers[m_LastInteractID]
+				&& Server()->Tick() - m_LastInteractTick <= Server()->TickSpeed() * 10)
+			{
+				CreditKiller = m_LastInteractID;
+				CreditWeapon = m_LastInteractWeapon >= 0 ? m_LastInteractWeapon : WEAPON_WORLD;
+			}
+		}
+	}
+
+	bool UseCustomCredit = (Weapon == WEAPON_WORLD || (WasFrozen && (Weapon == WEAPON_SELF || Weapon == WEAPON_GAME)));
+	if (Weapon == WEAPON_MINIGAME_CHANGE)
+	{
+		m_Core.m_Killer.m_ClientID = -1;
+		m_Core.m_Killer.m_Weapon = -1;
+	}
+	else if (UseCustomCredit)
+	{
+		m_Core.m_Killer.m_ClientID = CreditKiller;
+		m_Core.m_Killer.m_Weapon = CreditKiller >= 0 ? CreditWeapon : -1;
+	}
+	else if (!WasFrozen && Weapon != WEAPON_PLAYER && Weapon != WEAPON_WORLD)
 	{
 		m_Core.m_Killer.m_ClientID = -1;
 		m_Core.m_Killer.m_Weapon = -1;
@@ -1679,10 +1718,38 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 	// account kills and deaths
 	if (pKiller)
 	{
-		// killing spree
 		bool IsBlock = !pKiller->IsMinigame();
 		CCharacter* pKillerChar = pKiller->GetCharacter();
-		if (CountKill && pKillerChar && (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking))
+		bool DummyOk = (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking);
+		bool InDuel = pKiller->m_Minigame == MINIGAME_1VS1 || m_pPlayer->m_Minigame == MINIGAME_1VS1;
+		bool KillXpAllowed = CountKill && pKiller->GetAccID() >= ACC_START && !pKiller->m_Afk && !InDuel && !SameIP && DummyOk;
+
+		int BaseKillXP = 0;
+		if (KillXpAllowed)
+		{
+			int AliveState = GetAliveState();
+			if (m_FarmedThisLife && AliveState >= 1)
+				BaseKillXP = AliveState * 250;
+			else
+			{
+				int64 AliveTicks = Server()->Tick() - m_SpawnTick;
+				BaseKillXP = (int)(AliveTicks / ((int64)Server()->TickSpeed() * 2));
+				BaseKillXP = clamp(BaseKillXP, 0, 250);
+			}
+		}
+
+		int SubscriptionMultiplier = 100;
+		if (pKiller->GetAccID() >= ACC_START)
+		{
+			int VIP = GameServer()->m_Accounts.Get(pKiller->GetAccID()).m_VIP;
+			if (VIP == VIP_PLUS)
+				SubscriptionMultiplier = 200;
+			else if (VIP == VIP_CLASSIC)
+				SubscriptionMultiplier = 150;
+		}
+
+		// killing spree
+		if (CountKill && pKillerChar && DummyOk)
 		{
 			pKillerChar->m_KillStreak++;
 			if (pKillerChar->m_KillStreak % 5 == 0)
@@ -1692,6 +1759,14 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 				else
 					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s is on a killing spree with %d kills"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
 			}
+		}
+
+		if (KillXpAllowed && BaseKillXP > 0)
+		{
+			int KillXP = BaseKillXP * SubscriptionMultiplier / 100;
+			pKiller->GiveXP(KillXP);
+			if (pKillerChar)
+				pKillerChar->m_SpreeBaseXP += BaseKillXP;
 		}
 
 		if (CountKill && m_KillStreak >= 5)
@@ -1706,13 +1781,14 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s's blocking spree was ended by %s (%d kills)"),
 					Server()->ClientName(m_pPlayer->GetCID()), Server()->ClientName(Killer), m_KillStreak);
 			}
-			pKiller->GiveXP(250, "for ending a killing spree");
-			if (pKillerChar)
+			if (KillXpAllowed)
 			{
+				int SpreeBaseXP = 250 + m_SpreeBaseXP;
+				pKiller->GiveXP((int64)SpreeBaseXP * SubscriptionMultiplier / 100, "for ending a killing spree");
 			}
 		}
 
-		if (CountKill && pKiller->GetAccID() >= ACC_START && (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking))
+		if (CountKill && pKiller->GetAccID() >= ACC_START && DummyOk)
 		{
 			CAccounts::AccountInfo *pKillerAccount = &GameServer()->m_Accounts.Get(pKiller->GetAccID());
 
@@ -1723,7 +1799,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 			pKillerAccount->m_Kills++;
 
 			if (Server()->Tick() >= m_SpawnTick + Server()->TickSpeed() * Config()->m_SvBlockPointsDelay)
-				if (!m_pPlayer->m_IsDummy || Config()->m_SvDummyBlocking)
+				if (DummyOk)
 					pKiller->GiveBlockPoints(1, m_pPlayer->GetCID());
 		}
 
@@ -1836,6 +1912,17 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 
 bool CCharacter::TakeDamage(vec2 Force, vec2 Source, int Dmg, int From, int Weapon)
 {
+	// count hits and collect fines when players hit the shop merchant
+	if (GameServer()->IsHouseDummy(m_pPlayer->GetCID(), HOUSE_SHOP) && From >= 0 && From != m_pPlayer->GetCID() && GameServer()->m_apPlayers[From])
+		GameServer()->OnMerchantHit(From);
+
+	if (From >= 0 && From < MAX_CLIENTS && From != m_pPlayer->GetCID() && GameServer()->m_apPlayers[From])
+	{
+		m_LastInteractID = From;
+		m_LastInteractTick = Server()->Tick();
+		m_LastInteractWeapon = Weapon;
+	}
+
 	// avoid farming by shooting people with gun for example, because it doesnt change velocity so it doesnt influence whether you died or not
 	bool SetKiller = (m_pPlayer->m_Gamemode == GAMEMODE_VANILLA || (Weapon != WEAPON_GUN && Weapon != WEAPON_HEART_GUN && Weapon != WEAPON_LIGHTSABER));
 	if (SetKiller && From >= 0 && GameServer()->m_apPlayers[From] && From != m_pPlayer->GetCID())
@@ -2762,7 +2849,8 @@ void CCharacter::HandleTiles(int Index)
 				}
 
 				// give money and xp
-				m_pPlayer->BankTransaction(Money, "from moneytile");
+				m_pPlayer->AddFarmMoney(Money);
+				m_FarmedThisLife = true;
 				m_pPlayer->GiveXP(XP);
 
 				// broadcast
@@ -3846,7 +3934,7 @@ bool CCharacter::DDracePostCoreTick()
 	return false;
 }
 
-bool CCharacter::Freeze(float Seconds)
+bool CCharacter::Freeze(float Seconds, int FromID)
 {
 	m_IsFrozen = true;
 
@@ -3865,6 +3953,19 @@ bool CCharacter::Freeze(float Seconds)
 		}
 		m_FreezeTime = Seconds == -1 ? Seconds : Seconds * Server()->TickSpeed();
 		m_FreezeTick = Server()->Tick();
+
+		m_LastFreezeTick = Server()->Tick();
+		if (FromID >= 0 && FromID < MAX_CLIENTS && FromID != m_pPlayer->GetCID() && GameServer()->m_apPlayers[FromID])
+		{
+			m_LastFreezerID = FromID;
+			m_LastInteractID = FromID;
+			m_LastInteractTick = Server()->Tick();
+			m_LastInteractWeapon = -1;
+		}
+		else
+		{
+			m_LastFreezerID = -1;
+		}
 		return true;
 	}
 	return false;
@@ -3872,7 +3973,7 @@ bool CCharacter::Freeze(float Seconds)
 
 bool CCharacter::Freeze()
 {
-	return Freeze(Config()->m_SvFreezeDelay);
+	return Freeze(Config()->m_SvFreezeDelay, -1);
 }
 
 bool CCharacter::UnFreeze()
@@ -3890,6 +3991,9 @@ bool CCharacter::UnFreeze()
 		{
 			GameServer()->SendTuningParams(m_pPlayer->GetCID(), m_TuneZone);
 		}
+
+		m_LastFreezerID = -1;
+		m_LastFreezeTick = 0;
 
 		if (!m_GotLasered && !GameServer()->Arenas()->FightStarted(m_pPlayer->GetCID()))
 		{
@@ -4066,7 +4170,14 @@ void CCharacter::FDDraceInit()
 	m_MoneyTile = MONEYTILE_NONE;
 	m_ProcessedMoneyTile = false;
 	m_GotLasered = false;
+	m_FarmedThisLife = false;
 	m_KillStreak = 0;
+	m_SpreeBaseXP = 0;
+	m_LastFreezerID = -1;
+	m_LastFreezeTick = 0;
+	m_LastInteractID = -1;
+	m_LastInteractTick = 0;
+	m_LastInteractWeapon = -1;
 	m_pTeeControlCursor = 0;
 
 	m_LastTouchedSwitcher = -1;
@@ -4466,20 +4577,8 @@ void CCharacter::SetLastTouchedSwitcher(int Number)
 
 void CCharacter::DropMoney(int64 Amount, int Dir, bool GlobalPickupDelay, bool OnDeath)
 {
-	if (Amount <= 0 || m_pPlayer->GetAccID() < ACC_START || Amount > m_pPlayer->GetUsableMoney())
-		return;
-
-	if (Dir == -3)
-		Dir = GetAimDir();
-	else
-		Dir = ((rand() % 50 - 25 + 1) * 0.1); // in a range of -2.5 to +2.5
-	new CMoney(GameWorld(), m_Pos, Amount, m_pPlayer->GetCID(), Dir, GlobalPickupDelay);
-	m_pPlayer->BankTransaction(-Amount, "dropped");
-
-	char aBuf[64];
-	str_format(aBuf, sizeof(aBuf), "-%lld", Amount);
-	GameWorld()->CreateLaserText(m_Pos, m_pPlayer->GetCID(), aBuf, GameWorld()->MoneyLaserTextTime(Amount));
-	GameServer()->CreateSound(m_Pos, SOUND_WEAPON_SPAWN, TeamMask());
+	// Coins can no longer be dropped on the ground
+	return;
 }
 
 void CCharacter::DropFlag(int Dir)
@@ -5045,10 +5144,10 @@ bool CCharacter::CanSwitchSeats()
 
 int CCharacter::GetAliveState()
 {
-	for (int i = 4; i > 0; i--)
+	for (int i = 6; i > 0; i--)
 	{
 		int Offset=i<3?0:1;
-		int Seconds = 300*(i*(i+Offset)); // 300 (5min), 1200 (20min), 3600 (60min), 6000 (100min)
+		int Seconds = 300*(i*(i+Offset)); // survival levels 1..6
 		if (Server()->Tick() >= m_SpawnTick + Server()->TickSpeed() * Seconds)
 			return i;
 	}
@@ -5298,6 +5397,12 @@ void CCharacter::OnPlayerHook()
 	if (!pHookedTee)
 		return;
 
+	if (m_pPlayer->GetCID() != pHookedTee->GetPlayer()->GetCID())
+	{
+		pHookedTee->m_LastInteractID = m_pPlayer->GetCID();
+		pHookedTee->m_LastInteractTick = Server()->Tick();
+		pHookedTee->m_LastInteractWeapon = -1;
+	}
 }
 
 void CCharacter::ReleaseHook(bool Other)

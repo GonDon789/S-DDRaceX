@@ -7,6 +7,8 @@
 #include <engine/shared/protocol.h>
 #include <game/mapitems.h>
 
+class CPlayer;
+
 enum ShopItems
 {
 	ITEM_SHOTGUN = PAGE_MAIN+1,
@@ -96,6 +98,7 @@ public:
 	virtual ~CShop() {};
 
 	const char *GetItemName(int Item) { return m_aItems[Item].m_pName; }
+	void AnnounceUnlockedItems(CPlayer *pPlayer, int OldLevel, int NewLevel);
 
 	virtual void OnPageChange(int ClientID);
 	virtual void OnSuccess(int ClientID);

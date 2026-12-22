@@ -157,7 +157,7 @@ void CCustomProjectile::HitCharacter()
 		GameServer()->CreateDeath(pHit->GetPos(), pHit->GetPlayer()->GetCID(), m_TeamMask);
 
 	if (m_Freeze)
-		pHit->Freeze();
+		pHit->Freeze(Config()->m_SvFreezeDelay, m_Owner);
 	else if (m_Unfreeze)
 		pHit->UnFreeze();
 

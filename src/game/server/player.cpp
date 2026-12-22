@@ -218,6 +218,10 @@ void CPlayer::Reset()
 	m_aDesignSuggestion[0] = '\0';
 	m_LastRedirectTryTick = 0;
 	m_LastMoneyPay = 0;
+	m_FarmSessionActive = false;
+	m_FarmSessionStartTick = 0;
+	m_FarmLastIncomeTick = 0;
+	m_FarmSessionMoney = 0;
 
 	m_IsBirthdayGift = false;
 	m_LastCustomColorsCheckTick = 0;
@@ -392,6 +396,9 @@ void CPlayer::Tick()
 
 	if (GameServer()->IsFullHour())
 		ExpireItems();
+
+	if (m_FarmSessionActive && Server()->Tick() - m_FarmLastIncomeTick >= (int64)Server()->TickSpeed() * 60)
+		FlushFarmSession();
 
 	MinigameRequestTick();
 	MinigameAfkCheck();
@@ -1767,6 +1774,48 @@ int64 CPlayer::GetUsableMoney()
 	return GameServer()->m_Accounts.Get(GetAccID()).m_Money;
 }
 
+void CPlayer::AddFarmMoney(int64 Amount)
+{
+	if (GetAccID() < ACC_START || Amount <= 0)
+		return;
+
+	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(GetAccID());
+	pAccount->m_Money += Amount;
+
+	if (!m_FarmSessionActive)
+	{
+		m_FarmSessionActive = true;
+		m_FarmSessionStartTick = Server()->Tick();
+		m_FarmSessionMoney = 0;
+	}
+	m_FarmLastIncomeTick = Server()->Tick();
+	m_FarmSessionMoney += Amount;
+}
+
+void CPlayer::FlushFarmSession()
+{
+	if (!m_FarmSessionActive)
+		return;
+
+	int64 Amount = m_FarmSessionMoney;
+	int64 StartTick = m_FarmSessionStartTick;
+	m_FarmSessionActive = false;
+	m_FarmSessionStartTick = 0;
+	m_FarmLastIncomeTick = 0;
+	m_FarmSessionMoney = 0;
+
+	if (Amount <= 0 || GetAccID() < ACC_START)
+		return;
+
+	int Seconds = (int)((Server()->Tick() - StartTick) / Server()->TickSpeed());
+	if (Seconds < 1)
+		Seconds = 1;
+
+	char aDescription[128];
+	str_format(aDescription, sizeof(aDescription), "from moneytile (%ds)", Seconds);
+	ApplyMoneyHistoryMsg(Amount, aDescription);
+}
+
 void CPlayer::ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription)
 {
 	if (!pDescription[0] || GetAccID() < ACC_START)
@@ -1828,13 +1877,29 @@ void CPlayer::GiveXP(int64 Amount, const char *pMessage)
 		GameServer()->SendChatTarget(m_ClientID, aBuf);
 	}
 
-	if (pAccount->m_XP >= GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level))
+	if (pAccount->m_Level < 1)
+		pAccount->m_Level = 1;
+
+	int OldLevel = pAccount->m_Level;
+	int64 LevelCoins = 0;
+	while (pAccount->m_XP >= GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level))
 	{
 		pAccount->m_Level++;
+		LevelCoins += (int64)pAccount->m_Level * 50;
 
 		str_format(aBuf, sizeof(aBuf), Localize("You are now level %d!"), pAccount->m_Level);
 		GameServer()->SendChatTarget(m_ClientID, aBuf);
+	}
 
+	if (LevelCoins > 0)
+	{
+		BankTransaction(LevelCoins, "for leveling up");
+		str_format(aBuf, sizeof(aBuf), Localize("You received %lld coins for reaching level %d!"), LevelCoins, pAccount->m_Level);
+		GameServer()->SendChatTarget(m_ClientID, aBuf);
+
+		CShop *pShop = (CShop *)GameServer()->m_pHouses[HOUSE_SHOP];
+		if (pShop)
+			pShop->AnnounceUnlockedItems(this, OldLevel, pAccount->m_Level);
 	}
 }
 
@@ -1950,6 +2015,8 @@ void CPlayer::OnLogin(bool AutoLogin)
 
 void CPlayer::OnLogout()
 {
+	FlushFarmSession();
+
 	GameServer()->SendChatTarget(m_ClientID, Localize("Successfully logged out"));
 
 	int AccID = GetAccID();

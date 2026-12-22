@@ -118,20 +118,31 @@ void CGameContext::ConReport(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pTarget = pSelf->m_apPlayers[TargetID];
 	int TargetAccID = pTarget->GetAccID();
 	const char *pTargetClientName = pSelf->Server()->ClientName(TargetID);
+	char aTargetAcc[32] = "";
+	if (TargetAccID >= ACC_START)
+		str_copy(aTargetAcc, pSelf->m_Accounts.Get(TargetAccID).m_Username, sizeof(aTargetAcc));
+	const char *pReporterName = pReporterAccount->m_Username;
+
 	time_t Now;
 	time(&Now);
 
-	const int64 CooldownSec = 180 * 60;
-	for (const auto &Cooldown : pSelf->m_ReportCooldowns)
+	pSelf->LoadReports();
+
+	int ReportsLastMinute = 0;
+	for (const auto &Report : pSelf->m_Reports)
 	{
-		bool SameTarget = TargetAccID >= ACC_START
-			? (Cooldown.m_TargetAccID == TargetAccID)
-			: (Cooldown.m_TargetAccID < ACC_START && str_comp_nocase(Cooldown.m_aTargetName, pTargetClientName) == 0);
-		if (Cooldown.m_ReporterAccID != ReporterAccID || !SameTarget)
+		if (str_comp(Report.m_aReporter, pReporterName) != 0)
 			continue;
 
-		int64 Elapsed = (int64)Now - (int64)Cooldown.m_LastReport;
-		if (Elapsed < CooldownSec)
+		int64 Elapsed = (int64)Now - (int64)Report.m_Time;
+		if (Elapsed < 60)
+			ReportsLastMinute++;
+
+		bool SameTarget = aTargetAcc[0] != '\0'
+			? (Report.m_aTargetAcc[0] != '\0' && str_comp_nocase(Report.m_aTargetAcc, aTargetAcc) == 0)
+			: (Report.m_aTargetAcc[0] == '\0' && str_comp_nocase(Report.m_aTargetName, pTargetClientName) == 0);
+		const int64 CooldownSec = 180 * 60;
+		if (SameTarget && Elapsed < CooldownSec)
 		{
 			int RemainingMinutes = (int)((CooldownSec - Elapsed + 59) / 60);
 			char aBuf[256];
@@ -141,37 +152,22 @@ void CGameContext::ConReport(IConsole::IResult *pResult, void *pUserData)
 		}
 	}
 
+	if (ReportsLastMinute >= 3)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can send up to 3 reports per minute"));
+		return;
+	}
+
 	SPlayerReport Report;
-	Report.m_ReporterAccID = ReporterAccID;
-	Report.m_TargetAccID = TargetAccID;
+	mem_zero(&Report, sizeof(Report));
+	str_copy(Report.m_aReporter, pReporterName, sizeof(Report.m_aReporter));
+	str_copy(Report.m_aTargetAcc, aTargetAcc, sizeof(Report.m_aTargetAcc));
 	str_copy(Report.m_aTargetName, pTargetClientName, sizeof(Report.m_aTargetName));
 	str_copy(Report.m_aReason, pResult->GetString(1), sizeof(Report.m_aReason));
 	Report.m_Time = Now;
+	Report.m_Port = pSelf->Config()->m_SvPort;
 	pSelf->m_Reports.push_back(Report);
-
-	bool Updated = false;
-	for (auto &Cooldown : pSelf->m_ReportCooldowns)
-	{
-		bool SameTarget = TargetAccID >= ACC_START
-			? (Cooldown.m_TargetAccID == TargetAccID)
-			: (Cooldown.m_TargetAccID < ACC_START && str_comp_nocase(Cooldown.m_aTargetName, pTargetClientName) == 0);
-		if (Cooldown.m_ReporterAccID == ReporterAccID && SameTarget)
-		{
-			Cooldown.m_LastReport = Now;
-			str_copy(Cooldown.m_aTargetName, pTargetClientName, sizeof(Cooldown.m_aTargetName));
-			Updated = true;
-			break;
-		}
-	}
-	if (!Updated)
-	{
-		SReportCooldown Cooldown;
-		Cooldown.m_ReporterAccID = ReporterAccID;
-		Cooldown.m_TargetAccID = TargetAccID;
-		str_copy(Cooldown.m_aTargetName, pTargetClientName, sizeof(Cooldown.m_aTargetName));
-		Cooldown.m_LastReport = Now;
-		pSelf->m_ReportCooldowns.push_back(Cooldown);
-	}
+	pSelf->SaveReports();
 
 	char aBuf[256];
 	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Your report against '%s' was sent to the moderators"), pTargetClientName);
@@ -671,6 +667,21 @@ void CGameContext::ConAccount(IConsole::IResult* pResult, void* pUserData)
 	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
+static void FormatNumberWithSpaces(int64 Value, char *pOut, int OutSize)
+{
+	char aRaw[32];
+	str_format(aRaw, sizeof(aRaw), "%lld", (long long)Value);
+	int Len = str_length(aRaw);
+	int OutPos = 0;
+	for (int i = 0; i < Len && OutPos < OutSize - 1; i++)
+	{
+		if (i > 0 && (Len - i) % 3 == 0 && OutPos < OutSize - 1)
+			pOut[OutPos++] = ' ';
+		pOut[OutPos++] = aRaw[i];
+	}
+	pOut[OutPos] = '\0';
+}
+
 void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
@@ -678,6 +689,27 @@ void CGameContext::ConStats(IConsole::IResult* pResult, void* pUserData)
 	CPlayer *pAsker = pSelf->m_apPlayers[AskerID];
 	if (!pAsker)
 		return;
+
+	if (pResult->NumArguments() && !str_comp_nocase(pResult->GetString(0), "chuits"))
+	{
+		char aTotal[64], aCoins[64], aHits[64], aFines[64];
+		FormatNumberWithSpaces(pSelf->m_ShopStats.m_TotalPurchases, aTotal, sizeof(aTotal));
+		FormatNumberWithSpaces(pSelf->m_ShopStats.m_CoinsSpent, aCoins, sizeof(aCoins));
+		FormatNumberWithSpaces(pSelf->m_ShopStats.m_MerchantHits, aHits, sizeof(aHits));
+		FormatNumberWithSpaces(pSelf->m_ShopStats.m_FineCoins, aFines, sizeof(aFines));
+
+		char aBuf[256];
+		pSelf->SendChatTarget(AskerID, pAsker->Localize("--- Shop statistics ---"));
+		str_format(aBuf, sizeof(aBuf), pAsker->Localize("Total purchases: %s"), aTotal);
+		pSelf->SendChatTarget(AskerID, aBuf);
+		str_format(aBuf, sizeof(aBuf), pAsker->Localize("Coins spent on purchases: %s"), aCoins);
+		pSelf->SendChatTarget(AskerID, aBuf);
+		str_format(aBuf, sizeof(aBuf), pAsker->Localize("Hits on the merchant: %s"), aHits);
+		pSelf->SendChatTarget(AskerID, aBuf);
+		str_format(aBuf, sizeof(aBuf), pAsker->Localize("Coins collected in fines: %s"), aFines);
+		pSelf->SendChatTarget(AskerID, aBuf);
+		return;
+	}
 	int ID = pResult->NumArguments() ? pSelf->GetCIDByName(pResult->GetString(0)) : pResult->m_ClientID;
 	CPlayer *pPlayer = ID >= 0 ? pSelf->m_apPlayers[ID] : 0;
 	if (!pPlayer)
@@ -949,7 +981,7 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You must be logged in to use money."));
 		return;
 	}
-	if (pPlayer->m_LastMoneyPay > pSelf->Server()->Tick() - pSelf->Server()->TickSpeed())
+	if (pPlayer->m_LastMoneyPay > pSelf->Server()->Tick() - pSelf->Server()->TickSpeed() * 3)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't pay money that frequently"));
 		return;

@@ -51,7 +51,13 @@ void CLaser::LaserHitCharacter(CCharacter* pChar)
 
 void CLaser::TaserHitCharacter(CCharacter *pChar)
 {
-	pChar->Freeze((float)m_TaserStrength / 10.f);
+	if (m_Owner >= 0 && m_Owner != pChar->GetPlayer()->GetCID() && GameServer()->m_apPlayers[m_Owner])
+	{
+		pChar->m_LastInteractID = m_Owner;
+		pChar->m_LastInteractTick = Server()->Tick();
+		pChar->m_LastInteractWeapon = WEAPON_TASER;
+	}
+	pChar->Freeze((float)m_TaserStrength / 10.f, m_Owner);
 	pChar->m_GotLasered = true;
 }
 

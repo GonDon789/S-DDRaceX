@@ -210,7 +210,7 @@ void CProjectile::Tick()
 			int Num = GameWorld()->FindEntities(m_CurPos, 1.0f, (CEntity * *)apEnts, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
 			for (int i = 0; i < Num; ++i)
 				if (apEnts[i] && (m_Layer != LAYER_SWITCH || (m_Layer == LAYER_SWITCH && GameServer()->Collision()->m_pSwitchers[m_Number].m_Status[apEnts[i]->Team()])))
-					apEnts[i]->Freeze();
+					apEnts[i]->Freeze(Config()->m_SvFreezeDelay, m_Owner);
 		}
 		// S-DDRaceX
 		if (pTargetEntity)

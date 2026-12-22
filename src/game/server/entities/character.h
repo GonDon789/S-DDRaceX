@@ -284,7 +284,7 @@ public:
 	void ApplyLockedTunings(bool SendTuningParams = true);
 	void FillAntibot(CAntibotCharacterData *pData);
 	void Pause(bool Pause);
-	bool Freeze(float Seconds);
+	bool Freeze(float Seconds, int FromID = -1);
 	bool Freeze();
 	bool UnFreeze();
 	void GiveAllWeapons();
@@ -533,9 +533,16 @@ public:
 	int64 m_WeaponChangeTick;
 	int m_KillStreak;
 	int64 m_LastLogoutAttempt;
+	int m_SpreeBaseXP;
+	int m_LastFreezerID;
+	int m_LastFreezeTick;
+	int m_LastInteractID;
+	int m_LastInteractTick;
+	int m_LastInteractWeapon;
 
 	bool m_GotLasered;
 	bool m_IsGrounded;
+	bool m_FarmedThisLife;
 
 	int64 m_LastTaserUse;
 	int GetTaserStrength();

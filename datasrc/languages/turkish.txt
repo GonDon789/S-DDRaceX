@@ -2288,3 +2288,27 @@ Login already exists
 
 This area is for Premium only, buy it in the shop
 == This area is for Premium only, buy it in the shop
+
+You received %lld coins for reaching level %d!
+== You received %lld coins for reaching level %d!
+
+Unlocked in the shop: %s
+== Unlocked in the shop: %s
+
+--- Shop statistics ---
+== --- Shop statistics ---
+
+Total purchases: %s
+== Total purchases: %s
+
+Coins spent on purchases: %s
+== Coins spent on purchases: %s
+
+Hits on the merchant: %s
+== Hits on the merchant: %s
+
+Coins collected in fines: %s
+== Coins collected in fines: %s
+
+You can send up to 3 reports per minute
+== You can send up to 3 reports per minute

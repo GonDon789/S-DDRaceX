@@ -312,6 +312,12 @@ public:
 	bool BankTransaction(int64 Amount, const char *pDescription = "");
 	void ApplyMoneyHistoryMsg(int64 Amount, const char *pDescription);
 	int64 GetUsableMoney();
+	void AddFarmMoney(int64 Amount);
+	void FlushFarmSession();
+	bool m_FarmSessionActive;
+	int64 m_FarmSessionStartTick;
+	int64 m_FarmLastIncomeTick;
+	int64 m_FarmSessionMoney;
 
 	char m_aSecurityPin[5];
 

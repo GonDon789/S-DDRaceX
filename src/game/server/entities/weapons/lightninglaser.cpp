@@ -151,7 +151,7 @@ void CLightningLaser::HitCharacter()
 				if(distance(Point, pChrs->GetPos()) < 10)
 				{
 					// freeze if the player is near the light
-					pChrs->Freeze(3);
+					pChrs->Freeze(3, m_Owner);
 					pChrs->Core()->m_Vel = vec2(0.f, 0.f);
 				}
 			}

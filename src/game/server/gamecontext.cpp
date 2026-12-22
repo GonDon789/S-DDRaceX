@@ -91,6 +91,8 @@ void CGameContext::Construct(int Resetting)
 
 	m_pRandomMapResult = nullptr;
 	m_pMapVoteResult = nullptr;
+
+	mem_zero(&m_ShopStats, sizeof(m_ShopStats));
 }
 
 CGameContext::CGameContext(int Resetting)
@@ -4726,6 +4728,8 @@ void CGameContext::FDDraceInit()
 	CreateFolders();
 
 	m_Accounts.Init(this);
+	LoadShopStats();
+	LoadReports();
 
 	m_PlayerMapping.Init(this);
 	m_SavedTees.Init(this);
@@ -5529,11 +5533,6 @@ void CGameContext::CreateFolders()
 
 	char aPath[IO_MAX_PATH_LENGTH];
 
-	// money drops
-	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvMoneyDropsFilePath, aBuf, sizeof(aBuf)));
-	str_format(aPath, sizeof(aPath), "%s/%s", Config()->m_SvMoneyDropsFilePath, Server()->GetMapName());
-	fs_makedir(Storage()->GetBinaryPath(aPath, aBuf, sizeof(aBuf)));
-
 	// map designs
 	fs_makedir(Storage()->GetBinaryPath(Config()->m_SvMapDesignPath, aBuf, sizeof(aBuf)));
 	str_format(aPath, sizeof(aPath), "%s/%s", Config()->m_SvMapDesignPath, Server()->GetMapName());
@@ -5550,6 +5549,155 @@ void CGameContext::CreateFolders()
 	Storage()->CreateFolder(aPath, IStorage::TYPE_SAVE);
 	str_format(aPath, sizeof(aPath), "dumps/%s/x_redirect_tile", Config()->m_SvSavedTeesFilePath);
 	Storage()->CreateFolder(aPath, IStorage::TYPE_SAVE);
+}
+
+void CGameContext::LoadShopStats()
+{
+	mem_zero(&m_ShopStats, sizeof(m_ShopStats));
+	IOHANDLE File = Storage()->OpenFile("dumps/shop_stats.txt", IOFLAG_READ, IStorage::TYPE_SAVE);
+	if (!File)
+		return;
+
+	char aBuf[512];
+	int Len = io_read(File, aBuf, sizeof(aBuf) - 1);
+	io_close(File);
+	if (Len <= 0)
+		return;
+	aBuf[Len] = '\0';
+
+	sscanf(aBuf, "%lld %lld %lld %lld",
+		(long long *)&m_ShopStats.m_TotalPurchases,
+		(long long *)&m_ShopStats.m_CoinsSpent,
+		(long long *)&m_ShopStats.m_MerchantHits,
+		(long long *)&m_ShopStats.m_FineCoins);
+}
+
+void CGameContext::SaveShopStats()
+{
+	IOHANDLE File = Storage()->OpenFile("dumps/shop_stats.txt", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	if (!File)
+		return;
+
+	char aBuf[256];
+	str_format(aBuf, sizeof(aBuf), "%lld %lld %lld %lld\n",
+		(long long)m_ShopStats.m_TotalPurchases,
+		(long long)m_ShopStats.m_CoinsSpent,
+		(long long)m_ShopStats.m_MerchantHits,
+		(long long)m_ShopStats.m_FineCoins);
+	io_write(File, aBuf, str_length(aBuf));
+	io_close(File);
+}
+
+void CGameContext::OnShopPurchase(int64 Price, int Currency)
+{
+	m_ShopStats.m_TotalPurchases++;
+	if (Currency == CURRENCY_MONEY)
+		m_ShopStats.m_CoinsSpent += Price;
+	SaveShopStats();
+}
+
+void CGameContext::OnMerchantHit(int AttackerID)
+{
+	m_ShopStats.m_MerchantHits++;
+	if (AttackerID >= 0 && AttackerID < MAX_CLIENTS && m_apPlayers[AttackerID])
+	{
+		CPlayer *pAttacker = m_apPlayers[AttackerID];
+		if (pAttacker->GetAccID() >= ACC_START && pAttacker->GetUsableMoney() >= 1)
+		{
+			if (pAttacker->BankTransaction(-1, "fine for hitting the merchant"))
+				m_ShopStats.m_FineCoins++;
+		}
+	}
+	SaveShopStats();
+}
+
+static void SanitizeReportField(const char *pIn, char *pOut, int OutSize)
+{
+	int Out = 0;
+	for (const char *p = pIn; p && *p && Out < OutSize - 1; p++)
+	{
+		if (*p == '\t' || *p == '\r' || *p == '\n')
+			pOut[Out++] = ' ';
+		else
+			pOut[Out++] = *p;
+	}
+	pOut[Out] = '\0';
+}
+
+void CGameContext::LoadReports()
+{
+	m_Reports.clear();
+	IOHANDLE File = Storage()->OpenFile("dumps/reports.txt", IOFLAG_READ, IStorage::TYPE_SAVE);
+	if (!File)
+		return;
+
+	std::string Data;
+	char aChunk[4096];
+	int Len;
+	while ((Len = io_read(File, aChunk, sizeof(aChunk))) > 0)
+		Data.append(aChunk, Len);
+	io_close(File);
+
+	size_t Pos = 0;
+	while (Pos < Data.size())
+	{
+		size_t End = Data.find('\n', Pos);
+		if (End == std::string::npos)
+			End = Data.size();
+		std::string Line = Data.substr(Pos, End - Pos);
+		Pos = End + 1;
+		if (!Line.empty() && Line.back() == '\r')
+			Line.pop_back();
+		if (Line.empty())
+			continue;
+
+		std::vector<std::string> Fields;
+		size_t Start = 0;
+		for (int i = 0; i < 5; i++)
+		{
+			size_t Tab = Line.find('\t', Start);
+			if (Tab == std::string::npos)
+				break;
+			Fields.push_back(Line.substr(Start, Tab - Start));
+			Start = Tab + 1;
+		}
+		if (Fields.size() < 5)
+			continue;
+		Fields.push_back(Line.substr(Start));
+		if (Fields.size() < 6)
+			continue;
+
+		SPlayerReport Report;
+		mem_zero(&Report, sizeof(Report));
+		Report.m_Time = (time_t)atoll(Fields[0].c_str());
+		Report.m_Port = atoi(Fields[1].c_str());
+		str_copy(Report.m_aReporter, Fields[2].c_str(), sizeof(Report.m_aReporter));
+		str_copy(Report.m_aTargetAcc, Fields[3].c_str(), sizeof(Report.m_aTargetAcc));
+		str_copy(Report.m_aTargetName, Fields[4].c_str(), sizeof(Report.m_aTargetName));
+		str_copy(Report.m_aReason, Fields[5].c_str(), sizeof(Report.m_aReason));
+		m_Reports.push_back(Report);
+	}
+}
+
+void CGameContext::SaveReports()
+{
+	IOHANDLE File = Storage()->OpenFile("dumps/reports.txt", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	if (!File)
+		return;
+
+	for (const auto &Report : m_Reports)
+	{
+		char aLine[1024];
+		char aReporter[64], aTargetAcc[64], aTargetName[64], aReason[300];
+		SanitizeReportField(Report.m_aReporter, aReporter, sizeof(aReporter));
+		SanitizeReportField(Report.m_aTargetAcc, aTargetAcc, sizeof(aTargetAcc));
+		SanitizeReportField(Report.m_aTargetName, aTargetName, sizeof(aTargetName));
+		SanitizeReportField(Report.m_aReason, aReason, sizeof(aReason));
+		str_format(aLine, sizeof(aLine), "%lld\t%d\t%s\t%s\t%s\t%s\n",
+			(long long)Report.m_Time, Report.m_Port, aReporter, aTargetAcc, aTargetName, aReason);
+		io_write(File, aLine, str_length(aLine));
+	}
+	io_close(File);
 }
 
 int CGameContext::GetNextClientID()

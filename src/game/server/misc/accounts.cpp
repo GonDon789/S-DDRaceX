@@ -84,12 +84,18 @@ void CAccounts::Init(CGameContext *pGameServer)
 	m_LastDataSaveTick = Server()->Tick();
 	ReadMoneyListFile();
 
-	int64 aNeededXP[] = { 5000, 15000, 25000, 35000, 50000, 65000, 80000, 100000, 120000, 130000, 160000, 200000, 240000, 280000, 325000, 370000, 420000, 470000, 520000, 600000,
-	680000, 760000, 850000, 950000, 1200000, 1400000, 1600000, 1800000, 2000000, 2210000, 2430000, 2660000, 2900000, 3150000, 3500000, 3950000, 4500000, 5250000, 6100000, 7000000,
-	8000000, 9000000, 10000000, 11000000, 12000000, 13000000, 14000000, 15000000, 16000000, 17000000, 18000000, 19000000, 20000000, 21000000, 22000000, 23000000, 24000000, 25000000,
-	26000000, 27000000, 28000000, 29000000, 30000000, 31000000, 32000000, 33000000, 34000000, 35000000, 36000000, 37000000, 38000000, 39000000, 40000000, 41010000, 42020000, 43030000,
-	44040000, 45050000, 46060000, 47070000, 48080000, 49090000, 50100000, 51110000, 52120000, 53130000, 54140000, 55150000, 56160000, 57170000, 58180000, 59190000, 60200000, 61300000,
-	62400000, 63500000, 64600000, 65700000, 66800000, 68000000 };
+	int64 aNeededXP[] = {
+	0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500,
+	5000, 5500, 6000, 6500, 8000, 10300, 13100, 16400, 20200, 24700,
+	29900, 35800, 42500, 50100, 58700, 68200, 78900, 90700, 103800, 118100,
+	133900, 151200, 170100, 190600, 212800, 236900, 262900, 291000, 321200, 353600,
+	388300, 425400, 465100, 507400, 552500, 600400, 651200, 705200, 762300, 822700,
+	886600, 954000, 1025000, 1099900, 1178600, 1261400, 1348400, 1439700, 1535400, 1635600,
+	1740500, 1850300, 1965100, 2084900, 2210000, 2340500, 2476500, 2618200, 2765700, 2919200,
+	3078900, 3244800, 3417100, 3596000, 3781700, 3974200, 4173800, 4380700, 4594900, 4816700,
+	5046100, 5283500, 5528900, 5782500, 6044500, 6315000, 6594300, 6882500, 7179800, 7486300,
+	7802300, 8127900, 8463300, 8808700, 9164300, 9530200, 9906700, 10293900, 10692100, 11101400
+	};
 
 	for (int i = 0; i < DIFFERENCE_XP_END; i++)
 		m_aNeededXP[i] = aNeededXP[i];
@@ -544,7 +550,7 @@ int CAccounts::AddAccount()
 	Account.m_Password[0] = '\0';
 	Account.m_Username[0] = '\0';
 	Account.m_ClientID = -1;
-	Account.m_Level = 0;
+	Account.m_Level = 1;
 	Account.m_XP = 0;
 	Account.m_Money = 0;
 	Account.m_Kills = 0;
@@ -1254,42 +1260,10 @@ bool CAccounts::SameIP(int AccID, const NETADDR *pAddr)
 
 void CAccounts::ReadMoneyListFile()
 {
-	std::string data;
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "%s/%s/moneydrops.txt", Config()->m_SvMoneyDropsFilePath, Server()->GetCurrentMapName());
-	std::fstream MoneyDropsFile(aBuf);
-	getline(MoneyDropsFile, data);
-	const char *pStr = data.c_str();
-
-	while (1)
-	{
-		if (!pStr)
-			break;
-
-		vec2 Pos = vec2(-1, -1);
-		int Amount = 0;
-
-		sscanf(pStr, "%f/%f:%d", &Pos.x, &Pos.y, &Amount);
-		if (Amount > 0)
-			new CMoney(&GameServer()->m_World, vec2(Pos.x*32.f, Pos.y*32.f), Amount);
-
-		// jump to next comma, if it exists skip it so we can start the next loop run with the next money data
-		if ((pStr = str_find(pStr, ",")))
-			pStr++;
-	}
+	// Money drops are disabled; legacy moneydrops.txt files are ignored
 }
 
 void CAccounts::WriteMoneyListFile()
 {
-	char aFile[256];
-	str_format(aFile, sizeof(aFile), "%s/%s/moneydrops.txt", Config()->m_SvMoneyDropsFilePath, Server()->GetCurrentMapName());
-	std::ofstream MoneyDropsFile(aFile);
-
-	CMoney *pMoney = (CMoney *)GameServer()->m_World.FindFirst(CGameWorld::ENTTYPE_MONEY);
-	for (; pMoney; pMoney = (CMoney *)pMoney->TypeNext())
-	{
-		char aEntry[64];
-		str_format(aEntry, sizeof(aEntry), "%.2f/%.2f:%d,", pMoney->GetPos().x/32.f, pMoney->GetPos().y/32.f, pMoney->GetAmount());
-		MoneyDropsFile << aEntry;
-	}
+	// Money drops are disabled; do not persist ground coins
 }
