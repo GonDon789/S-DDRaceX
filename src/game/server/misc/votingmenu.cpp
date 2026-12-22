@@ -356,7 +356,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			DoLineText(Page, pNumOptions, aBuf);
 		}
 
-		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact);
+		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact[0] ? pAccount->m_aContact : pPlayer->Localize("not specified"));
 		DoLineText(Page, pNumOptions, aBuf);
 
 		// This does not count to NumEntries anymore, s_NumCollapseEntries is 0 by now again. We wanna add a seperator only if this thing is opened
