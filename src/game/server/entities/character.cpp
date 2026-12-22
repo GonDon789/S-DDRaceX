@@ -2869,7 +2869,7 @@ void CCharacter::HandleTiles(int Index)
 					m_IsDoubleXp ? " (x2)" : "");
 				str_format(m_aLineExp, sizeof(m_aLineExp), "XP [%lld/%lld]%s", pAccount->m_XP, GameServer()->m_Accounts.GetNeededXP(pAccount->m_Level), aPlusXP);
 
-				str_format(m_aLineMoney, sizeof(m_aLineMoney), "%s [%lld] +%d%s", m_pPlayer->Localize("Money"), pAccount->m_Money,
+				str_format(m_aLineMoney, sizeof(m_aLineMoney), "Money [%lld] +%d%s", pAccount->m_Money,
 					TileMoney, pAccount->m_VIP ? " +1premium" : "");
 
 				{
