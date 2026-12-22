@@ -219,6 +219,11 @@ void CGameContext::ConRemoveWeapon(IConsole::IResult *pResult, void *pUserData)
 	pSelf->ModifyWeapons(pResult, pUserData, pResult->GetInteger(0), true, true);
 }
 
+static bool IsRemovedWeapon(int Weapon)
+{
+	return Weapon == WEAPON_PORTAL_RIFLE || Weapon == WEAPON_DRAW_EDITOR;
+}
+
 void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, int Weapon, bool Remove, bool AddRemoveCommand)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
@@ -229,7 +234,7 @@ void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, in
 		return;
 
 	int NumWeapons = NUM_WEAPONS;
-	if (clamp(Weapon, -3, NumWeapons) != Weapon)
+	if (clamp(Weapon, -3, NumWeapons - 1) != Weapon || IsRemovedWeapon(Weapon))
 	{
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "info",
 				"invalid weapon id");
@@ -256,6 +261,8 @@ void CGameContext::ModifyWeapons(IConsole::IResult* pResult, void* pUserData, in
 		{
 			for (int i = NUM_VANILLA_WEAPONS; i < NUM_WEAPONS; i++)
 			{
+				if (IsRemovedWeapon(i))
+					continue;
 				pChr->GiveWeapon(i, Remove, Amount);
 			}
 		}

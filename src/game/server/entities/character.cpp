@@ -1265,7 +1265,7 @@ void CCharacter::GiveWeapon(int Weapon, bool Remove, int Ammo)
 void CCharacter::GiveAllWeapons()
 {
 	for (int i = WEAPON_GUN; i < NUM_WEAPONS; i++)
-		if (i != WEAPON_NINJA)
+		if (i != WEAPON_NINJA && i != WEAPON_PORTAL_RIFLE && i != WEAPON_DRAW_EDITOR)
 			GiveWeapon(i);
 }
 
@@ -2171,7 +2171,11 @@ int CCharacter::GetDDNetCharacterFlags(int SnappingClient)
 	{
 		for (int i = 0; i < NUM_WEAPONS; i++)
 			if (m_aWeapons[i].m_Got)
-				aGotWeapon[GameServer()->GetWeaponType(i)] = true;
+			{
+				int WeaponType = GameServer()->GetWeaponType(i);
+				if (WeaponType >= 0 && WeaponType < NUM_VANILLA_WEAPONS)
+					aGotWeapon[WeaponType] = true;
+			}
 	}
 
 	bool LocalHelicopter = Local && m_pVehicle;

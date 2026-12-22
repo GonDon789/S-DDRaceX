@@ -6491,6 +6491,10 @@ int CGameContext::GetWeaponType(int Weapon) const
 		return WEAPON_LASER;
 	case WEAPON_LIGHTNING_LASER:
 		return WEAPON_LASER;
+	case WEAPON_PORTAL_RIFLE:
+		return WEAPON_LASER;
+	case WEAPON_DRAW_EDITOR:
+		return WEAPON_NINJA;
 	}
 	return Weapon;
 }
