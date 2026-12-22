@@ -593,36 +593,19 @@ void CAccounts::ReadAccountStats(int ID, const char *pName)
 {
 	char aPath[256];
 	str_format(aPath, sizeof(aPath), "%s/%s.acc", Config()->m_SvAccFilePath, pName);
-	FILE *pFile = fopen(aPath, "rb");
-	if (!pFile)
+	std::ifstream AccFile(aPath, std::ios::binary);
+	if (!AccFile.is_open())
 		return;
 
-	char aData[8192];
-	size_t Total = fread(aData, 1, sizeof(aData) - 1, pFile);
-	fclose(pFile);
-	aData[Total] = '\0';
-
-	const char *pStart = aData;
-	const char *pEnd = aData + Total;
+	std::string Line;
 	int Var = 0;
-	while (Var < NUM_ACCOUNT_VARIABLES && pStart < pEnd)
+	while (Var < NUM_ACCOUNT_VARIABLES && std::getline(AccFile, Line))
 	{
-		const char *pNewLine = (const char *)memchr(pStart, '\n', pEnd - pStart);
-		const char *pLineEnd = pNewLine ? pNewLine : pEnd;
-		size_t Len = pLineEnd - pStart;
-		if (Len > 0 && pStart[Len - 1] == '\r')
-			Len--;
+		if (!Line.empty() && Line.back() == '\r')
+			Line.pop_back();
 
-		char aLine[512];
-		if (Len >= sizeof(aLine))
-			Len = sizeof(aLine) - 1;
-		mem_copy(aLine, pStart, Len);
-		aLine[Len] = '\0';
-
-		SetAccVar(ID, Var, aLine);
+		SetAccVar(ID, Var, Line.c_str());
 		Var++;
-
-		pStart = pNewLine ? pNewLine + 1 : pEnd;
 	}
 }
 

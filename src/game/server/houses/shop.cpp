@@ -3,6 +3,21 @@
 #include "shop.h"
 #include <game/server/gamecontext.h>
 
+static const char *ShopSupportURL(CGameContext *pGameServer, CPlayer *pPlayer)
+{
+	const char *pSupportURL = pGameServer->Config()->m_SvSupportURL;
+	return pSupportURL[0] ? pSupportURL : pPlayer->Localize("None");
+}
+
+static void FormatShopDescription(CGameContext *pGameServer, CPlayer *pPlayer, const char *pDescription, char *pOut, int OutSize)
+{
+	const char *pLocalized = pPlayer->Localize(pDescription);
+	if (str_find(pLocalized, "%s"))
+		str_format(pOut, OutSize, pLocalized, ShopSupportURL(pGameServer, pPlayer));
+	else
+		str_copy(pOut, pLocalized, OutSize);
+}
+
 CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 {
 	// shop types only
@@ -24,7 +39,7 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 	AddItem("Ninjajetpack", 30, 100000, TIME_FOREVER, Localizable("It will make your jetpack gun be a ninja. Toggle it using '/ninjajetpack'."));
 	AddItem("Taser", 65, -1, TIME_FOREVER, Localizable("Taser is a rifle that freezes a player. For more information about the taser and your taser stats, please visit '/taser'."));
 	AddItem("Projectile Hammer", 20, 25000, TIME_DISCONNECT, Localizable("Using this item you can redirect projectiles by hitting them with your hammer."));
-	AddItem("Premium", 1, 150, TIME_30_DAYS, Localizable("Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support"), 1, CURRENCY_RUBLES);
+	AddItem("Premium", 1, 150, TIME_30_DAYS, Localizable("Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s"), 1, CURRENCY_RUBLES);
 	AddItem("Ultra", 1, 0, TIME_FOREVER, Localizable("Soon..."), 1, CURRENCY_MONEY, false);
 
 	static char aaBuf2[NUM_TASER_LEVELS][32];
@@ -166,7 +181,9 @@ void CShop::OnPageChange(int ClientID)
 	}
 	else if (!m_aItems[Item].m_Available)
 	{
-		str_format(aMsg, sizeof(aMsg), "%s\n\n%s", GetHeadline(Item), GameServer()->m_apPlayers[ClientID]->Localize(m_aItems[Item].m_pDescription));
+		char aDescription[512];
+		FormatShopDescription(GameServer(), GameServer()->m_apPlayers[ClientID], m_aItems[Item].m_pDescription, aDescription, sizeof(aDescription));
+		str_format(aMsg, sizeof(aMsg), "%s\n\n%s", GetHeadline(Item), aDescription);
 		SendWindow(ClientID, aMsg, GameServer()->m_apPlayers[ClientID]->Localize("This item is currently not available."), Page);
 		m_aClients[ClientID].m_LastMotd = Server()->Tick();
 		return;
@@ -174,7 +191,7 @@ void CShop::OnPageChange(int ClientID)
 	else
 	{
 		char aDescription[512];
-		str_copy(aDescription, GameServer()->m_apPlayers[ClientID]->Localize(m_aItems[Item].m_pDescription), sizeof(aDescription));
+		FormatShopDescription(GameServer(), GameServer()->m_apPlayers[ClientID], m_aItems[Item].m_pDescription, aDescription, sizeof(aDescription));
 
 		char aAmount[64] = "\n";
 		if (m_aItems[Item].m_Amount > 1)

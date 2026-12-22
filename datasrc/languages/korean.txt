@@ -2224,8 +2224,8 @@ None
 Load recent design?
 == 최근 디자인을 불러오시겠습니까?
 
-Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
-== Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
+Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s
+== Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s
 
 
 Soon...

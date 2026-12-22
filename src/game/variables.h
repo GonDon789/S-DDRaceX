@@ -214,8 +214,10 @@ MACRO_CONFIG_STR(SvRedirectServerTilePorts, sv_redirect_server_tile_ports, 128, 
 MACRO_CONFIG_STR(SvConnLoggingServer, sv_conn_logging_server, 128, "", CFGFLAG_SERVER, "Unix socket server for IP address logging (Unix only)", AUTHED_ADMIN)
 #endif
 
-// discord
-MACRO_CONFIG_STR(SvDiscordURL, sv_discord_url, 128, "https://discord.gg/z5yncu3pMu", CFGFLAG_SERVER, "Discord server URL", AUTHED_ADMIN)
+// links
+MACRO_CONFIG_STR(SvDiscordURL, sv_discord_url, 128, "", CFGFLAG_SERVER, "Discord server URL", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvSupportURL, sv_support_url, 128, "", CFGFLAG_SERVER, "Support URL shown in /support and the shop", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvTelegramURL, sv_telegram_url, 128, "", CFGFLAG_SERVER, "Telegram channel URL shown in /telegram", AUTHED_ADMIN)
 
 // antibot
 MACRO_CONFIG_INT(SvAntibotThreshold, sv_antibot_threshold, 0, 0, 64, CFGFLAG_SERVER, "Threshold for antibot autoban (0=off)", AUTHED_ADMIN)

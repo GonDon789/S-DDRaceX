@@ -200,7 +200,10 @@ void CGameContext::ConSupport(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Support: https://t.me/teeunion_support"));
+	const char *pSupportURL = pSelf->Config()->m_SvSupportURL;
+	char aBuf[256];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Support: %s"), pSupportURL[0] ? pSupportURL : pPlayer->Localize("None"));
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
 void CGameContext::ConTelegram(IConsole::IResult *pResult, void *pUserData)
@@ -210,7 +213,10 @@ void CGameContext::ConTelegram(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 
-	pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Telegram channel: https://t.me/teeunion"));
+	const char *pTelegramURL = pSelf->Config()->m_SvTelegramURL;
+	char aBuf[256];
+	str_format(aBuf, sizeof(aBuf), pPlayer->Localize("Telegram channel: %s"), pTelegramURL[0] ? pTelegramURL : pPlayer->Localize("None"));
+	pSelf->SendChatTarget(pResult->m_ClientID, aBuf);
 }
 
 void ToggleSpecPause(IConsole::IResult *pResult, void *pUserData, int PauseType)

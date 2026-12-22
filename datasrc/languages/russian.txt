@@ -2277,11 +2277,11 @@ You must be logged in to use rubles.
 You have %lld rubles
 == У вас %lld рублей
 
-Support: https://t.me/teeunion_support
-== Тех.поддержка: https://t.me/teeunion_support
+Support: %s
+== Тех.поддержка: %s
 
-Telegram channel: https://t.me/teeunion
-== Telegram канал: https://t.me/teeunion
+Telegram channel: %s
+== Telegram канал: %s
 
 You need Premium subscription to use this command
 == Вам нужна подписка Premium, чтобы использовать эту команду
@@ -2361,8 +2361,8 @@ Grog permille: %.1f‰
 You will no longer see money broadcasts
 == Вы больше не будете видеть денежные оповещения
 
-Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
-== Premium предоставляет вам некоторые преимущества, проверьте '/premium'.\n\nРубли можно пополнить через тех.поддержку: https://t.me/teeunion_support
+Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s
+== Premium предоставляет вам некоторые преимущества, проверьте '/premium'.\n\nРубли можно пополнить через тех.поддержку: %s
 
 
 Soon...

@@ -2224,8 +2224,8 @@ None
 Load recent design?
 == Жакынкы дизайнды жүктөө?
 
-Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
-== Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
+Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s
+== Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: %s
 
 
 Soon...
