@@ -363,7 +363,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		DoLineSeperator(Page, pNumOptions);
 	}
 
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 9, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_STATS, "vote-header"), true, 7, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Level"), pAccount->m_Level);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -386,10 +386,6 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 			str_format(aBuf, sizeof(aBuf), "%s [%lld]", pPlayer->Localize("Money"), pAccount->m_Money);
 			DoLineText(Page, pNumOptions, aBuf);
 		}
-		DoLineTextSubheader(Page, pNumOptions, pPlayer->Localize("Collectables", "vote-header"));
-		str_format(aBuf, sizeof(aBuf), "%s [%d]", pPlayer->Localize("Taser battery"), pAccount->m_TaserBattery);
-		DoLineText(Page, pNumOptions, aBuf);
-
 		DoLineTextSubheader(Page, pNumOptions, "Block");
 		str_format(aBuf, sizeof(aBuf), "%s: %d", pPlayer->Localize("Points"), pAccount->m_BlockPoints);
 		DoLineText(Page, pNumOptions, aBuf);
