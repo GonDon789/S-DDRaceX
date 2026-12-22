@@ -499,8 +499,44 @@ void CVotingMenu::DoPageSettings(int ClientID, int *pNumOptions)
 
 void CVotingMenu::DoPageRules(int ClientID, int *pNumOptions)
 {
-	(void)ClientID;
-	(void)pNumOptions;
+	const int Page = GetPage(ClientID);
+
+	DoLineText(Page, pNumOptions, "1. Запрещены читы,");
+	DoLineText(Page, pNumOptions, "макросы и стороннее ПО.");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "2. Запрещён багоюз");
+	DoLineText(Page, pNumOptions, "(использование");
+	DoLineText(Page, pNumOptions, "недоработок карты и");
+	DoLineText(Page, pNumOptions, "мода).");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "3. Запрещено");
+	DoLineText(Page, pNumOptions, "покупать/продавать/пер");
+	DoLineText(Page, pNumOptions, "едавать/обменивать");
+	DoLineText(Page, pNumOptions, "аккаунт.");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "4. Запрещена реклама");
+	DoLineText(Page, pNumOptions, "сторонних проектов.");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "5. Запрещены оскорбления");
+	DoLineText(Page, pNumOptions, "проекта.");
+	DoLineText(Page, pNumOptions, "Конструктивная");
+	DoLineText(Page, pNumOptions, "критика и предложения");
+	DoLineText(Page, pNumOptions, "приветствуются.");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "6. Незнание правил не");
+	DoLineText(Page, pNumOptions, "защищает от");
+	DoLineText(Page, pNumOptions, "блокировки.");
+	DoLineSeperator(Page, pNumOptions);
+
+	DoLineText(Page, pNumOptions, "7. В любых спорных");
+	DoLineText(Page, pNumOptions, "ситуациях финальное");
+	DoLineText(Page, pNumOptions, "решение остается за");
+	DoLineText(Page, pNumOptions, "администрацией.");
 }
 
 void CVotingMenu::Tick()

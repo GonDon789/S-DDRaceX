@@ -20,11 +20,19 @@ void CGameContext::ConRules(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 
-	// Add one chat line per rule here. Empty for now.
-	const std::vector<const char *> vRules = {};
+	const std::vector<const char *> vRules = {
+		"=== Правила сервера ===",
+		"1. Запрещены читы, макросы и стороннее ПО.",
+		"2. Запрещён багоюз (использование недоработок карты и мода).",
+		"3. Запрещено покупать/продавать/передавать/обменивать аккаунт.",
+		"4. Запрещена реклама сторонних проектов.",
+		"5. Запрещены оскорбления проекта. Конструктивная критика и предложения приветствуются.",
+		"6. Незнание правил не защищает от блокировки.",
+		"7. В любых спорных ситуациях финальное решение остается за администрацией.",
+	};
 	for (const char *pRule : vRules)
 	{
-		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize(pRule));
+		pSelf->SendChatTarget(pResult->m_ClientID, pRule);
 	}
 }
 
