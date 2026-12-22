@@ -2359,3 +2359,15 @@ Coins collected in fines: %s
 
 You can send up to 3 reports per minute
 == You can send up to 3 reports per minute
+
+'%s' is on a blocking spree with %d blocks
+== '%s' is on a blocking spree with %d blocks
+
+'%s's blocking spree was ended by '%s' (%d blocks)
+== '%s's blocking spree was ended by '%s' (%d blocks)
+
+'%s' is on a killing spree with %d kills
+== '%s' is on a killing spree with %d kills
+
+'%s's blocking spree was ended by '%s' (%d kills)
+== '%s's blocking spree was ended by '%s' (%d kills)

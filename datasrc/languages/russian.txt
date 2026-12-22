@@ -2447,3 +2447,15 @@ Coins collected in fines: %s
 
 You can send up to 3 reports per minute
 == Вы можете отправить не более 3 жалоб в минуту
+
+'%s' is on a blocking spree with %d blocks
+== '%s' сделал серию из %d убийств
+
+'%s's blocking spree was ended by '%s' (%d blocks)
+== Серия убийств '%s' была прервана '%s' (%d убийств)
+
+'%s' is on a killing spree with %d kills
+== '%s' находится в серии убийств с %d убийствами
+
+'%s's blocking spree was ended by '%s' (%d kills)
+== Серия убийств '%s' была прервана '%s' (%d убийств)

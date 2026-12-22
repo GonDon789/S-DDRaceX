@@ -1755,9 +1755,9 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 			if (pKillerChar->m_KillStreak % 5 == 0)
 			{
 				if (IsBlock)
-					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s is on a killing spree with %d blocks"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
+					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("'%s' is on a blocking spree with %d blocks"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
 				else
-					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s is on a killing spree with %d kills"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
+					GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("'%s' is on a killing spree with %d kills"), Server()->ClientName(Killer), pKillerChar->m_KillStreak);
 			}
 		}
 
@@ -1773,12 +1773,12 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 		{
 			if (IsBlock)
 			{
-				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s's blocking spree was ended by %s (%d blocks)"),
+				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("'%s's blocking spree was ended by '%s' (%d blocks)"),
 					Server()->ClientName(m_pPlayer->GetCID()), Server()->ClientName(Killer), m_KillStreak);
 			}
 			else
 			{
-				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("%s's blocking spree was ended by %s (%d kills)"),
+				GameServer()->SendChatFormat(-1, CHAT_ALL, -1, CGameContext::CHATFLAG_ALL, Localizable("'%s's blocking spree was ended by '%s' (%d kills)"),
 					Server()->ClientName(m_pPlayer->GetCID()), Server()->ClientName(Killer), m_KillStreak);
 			}
 			if (KillXpAllowed)
