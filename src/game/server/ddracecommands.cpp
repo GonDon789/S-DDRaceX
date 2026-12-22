@@ -1781,7 +1781,7 @@ void CGameContext::ConAccInfo(IConsole::IResult *pResult, void *pUserData)
 				str_format(aDate, sizeof(aDate), " (%s)", pSelf->GetDate(str_toint(pValue)));
 		}
 
-		bool IsIp = i == ACC_ADDR || i == ACC_LAST_ADDR || i == ACC_SECURITY_PIN || i == ACC_PASSWORD;
+		bool IsIp = i == ACC_ADDR || i == ACC_LAST_ADDR || i == ACC_SECURITY_PIN;
 		str_format(aBuf, sizeof(aBuf), "%s: %s%s%s%s", pSelf->m_Accounts.GetAccVarName(i), IsIp ? "<{" : "", pValue, IsIp ? "}>" : "", aDate);
 		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_RESPONSE, "console", aBuf);
 	}
@@ -1828,7 +1828,7 @@ void CGameContext::ConAccEdit(IConsole::IResult* pResult, void* pUserData)
 	}
 
 	char aBuf[256];
-	bool IsIp = VariableID == ACC_ADDR || VariableID == ACC_LAST_ADDR || VariableID == ACC_SECURITY_PIN || VariableID == ACC_PASSWORD;
+	bool IsIp = VariableID == ACC_ADDR || VariableID == ACC_LAST_ADDR || VariableID == ACC_SECURITY_PIN;
 	if (pResult->NumArguments() <= 2 || VariableID == ACC_USERNAME)
 	{
 		str_format(aBuf, sizeof(aBuf), "Value: %s%s%s", IsIp ? "<{" : "", pSelf->m_Accounts.GetAccVarValue(ID, VariableID), IsIp ? "}>" : "");
