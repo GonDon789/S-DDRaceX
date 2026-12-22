@@ -119,10 +119,26 @@ void CArenas::Reset(int ClientID)
 {
 	m_aState[ClientID] = STATE_1VS1_NONE;
 	m_aInFight[ClientID] = false;
+	m_aFreezeOnSpawn[ClientID] = 0;
 	m_aLastDirection[ClientID] = 0;
 	m_aLastJump[ClientID] = 0;
 	m_aSelectedWeapon[ClientID] = -1;
 	m_aFirstGroundedFreezeTick[ClientID] = 0;
+}
+
+int CArenas::ConsumeFreezeOnSpawn(int ClientID)
+{
+	if (ClientID < 0 || ClientID >= MAX_CLIENTS)
+		return 0;
+	int Seconds = m_aFreezeOnSpawn[ClientID];
+	m_aFreezeOnSpawn[ClientID] = 0;
+	return Seconds;
+}
+
+void CArenas::ClearFreezeOnSpawn(int ClientID)
+{
+	if (ClientID >= 0 && ClientID < MAX_CLIENTS)
+		m_aFreezeOnSpawn[ClientID] = 0;
 }
 
 int CArenas::GetFreeArena()
@@ -715,6 +731,14 @@ void CArenas::EndFight(int Fight)
 	if (Fight < 0)
 		return;
 
+	bool aWasStarted[2] = { false, false };
+	for (int i = 0; i < 2; i++)
+	{
+		int ClientID = m_aFights[Fight].m_aParticipants[i].m_ClientID;
+		if (ClientID >= 0 && ClientID < MAX_CLIENTS && m_aInFight[ClientID])
+			aWasStarted[i] = true;
+	}
+
 	if (m_aFights[Fight].m_aParticipants[1].m_ClientID != PARTICIPANT_GLOBAL)
 		KillParticipants(Fight);
 	if (!m_aFights[Fight].m_Preset)
@@ -734,8 +758,11 @@ void CArenas::EndFight(int Fight)
 		((CGameControllerDDRace *)GameServer()->m_pController)->m_Teams.SetForceCharacterTeam(ClientID, 0);
 		GameServer()->m_pController->UpdateGameInfo(ClientID);
 		Reset(ClientID);
-		if (m_aFights[Fight].m_Preset && GameServer()->m_apPlayers[ClientID] && GameServer()->m_apPlayers[ClientID]->m_Minigame == MINIGAME_1VS1)
-			GameServer()->m_apPlayers[ClientID]->m_Minigame = MINIGAME_NONE;
+		CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
+		if (m_aFights[Fight].m_Preset && pPlayer && pPlayer->m_Minigame == MINIGAME_1VS1)
+			pPlayer->m_Minigame = MINIGAME_NONE;
+		if (aWasStarted[i] && pPlayer && pPlayer->GetTeam() != TEAM_SPECTATORS)
+			m_aFreezeOnSpawn[ClientID] = 10;
 	}
 	m_aFights[Fight].Reset();
 }
@@ -938,6 +965,7 @@ bool CArenas::OnCharacterSpawn(CCharacter *pChr)
 
 void CArenas::OnPlayerJoin(int ClientID)
 {
+	ClearFreezeOnSpawn(ClientID);
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientID];
 	GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Type '/1vs1 <playername>' to start a fight with someone"));
 	GameServer()->SendChatTarget(ClientID, pPlayer->Localize("For a stake, custom scorelimits or a kill-border use '/1vs1 <playername> <stake> <scorelimit> <killborder>'"));

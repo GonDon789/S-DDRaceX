@@ -122,6 +122,7 @@ class CArenas : public CMinigame
 	int m_aLastJump[MAX_CLIENTS];
 	int m_aSelectedWeapon[MAX_CLIENTS];
 	int m_aInFight[MAX_CLIENTS];
+	int m_aFreezeOnSpawn[MAX_CLIENTS];
 	int64 m_aFirstGroundedFreezeTick[MAX_CLIENTS];
 
 	void UpdateSnapPositions(int ClientID);
@@ -161,6 +162,8 @@ public:
 	bool FightStarted(int ClientID) { return m_aInFight[ClientID]; }
 	bool IsInArena(int Fight, vec2 Pos);
 	bool IsKillBorder(int Fight) { return m_aFights[Fight].m_KillBorder; }
+	int ConsumeFreezeOnSpawn(int ClientID);
+	void ClearFreezeOnSpawn(int ClientID);
 
 	bool IsConfiguring(int ClientID) { return m_aState[ClientID] != STATE_1VS1_NONE && m_aState[ClientID] != STATE_1VS1_DONE; }
 	bool HasJoined(int Fight, int Index) { return m_aFights[Fight].m_aParticipants[Index].m_Status == PARTICIPANT_OWNER || m_aFights[Fight].m_aParticipants[Index].m_Status == PARTICIPANT_ACCEPTED; }

@@ -1003,6 +1003,7 @@ void CPlayer::OnDisconnect()
 	KillCharacter();
 
 	GameServer()->Arenas()->OnPlayerLeave(m_ClientID, true);
+	GameServer()->Arenas()->ClearFreezeOnSpawn(m_ClientID);
 	GameServer()->m_Accounts.Logout(GetAccID());
 
 	CGameControllerDDRace* Controller = (CGameControllerDDRace*)GameServer()->m_pController;
@@ -1350,6 +1351,9 @@ void CPlayer::SetTeam(int Team, bool DoChatMsg)
 
 	KillCharacter();
 
+	if (Team == TEAM_SPECTATORS)
+		GameServer()->Arenas()->ClearFreezeOnSpawn(m_ClientID);
+
 	m_Team = Team;
 	m_LastActionTick = Server()->Tick();
 	m_SpecMode = SPEC_FREEVIEW;
@@ -1457,6 +1461,10 @@ void CPlayer::TryRespawn()
 			SpawnPos = m_pCharacter->GetPos();
 		}
 	}
+
+	int FreezeOnSpawn = GameServer()->Arenas()->ConsumeFreezeOnSpawn(m_ClientID);
+	if (FreezeOnSpawn > 0 && m_pCharacter && m_Minigame == MINIGAME_NONE)
+		m_pCharacter->Freeze((float)FreezeOnSpawn);
 
 	GameServer()->CreatePlayerSpawn(SpawnPos, m_pCharacter->TeamMask());
 
