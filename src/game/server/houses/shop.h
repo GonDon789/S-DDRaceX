@@ -9,14 +9,16 @@
 
 enum ShopItems
 {
-	ITEM_RAINBOW = PAGE_MAIN+1,
+	ITEM_SHOTGUN = PAGE_MAIN+1,
+	ITEM_GRENADE,
+	ITEM_LASER,
+	ITEM_RAINBOW,
 	ITEM_SPOOKY_GHOST,
-	ITEM_VIP,
-	ITEM_VIP_PLUS,
 	ITEM_NINJAJETPACK,
 	ITEM_TASER,
-	ITEM_TASER_BATTERY,
 	ITEM_PROJECTILE_HAMMER,
+	ITEM_PREMIUM,
+	ITEM_ULTRA,
 	NUM_ITEMS_SHOP_LIST,
 
 	TASER_LEVEL_1,
@@ -29,7 +31,17 @@ enum ShopItems
 	TASER_LEVEL_8,
 	TASER_LEVEL_9,
 	TASER_LEVEL_10,
-	NUM_ITEMS_SHOP
+	NUM_ITEMS_SHOP,
+
+	// aliases kept for existing account/expiration code
+	ITEM_VIP = ITEM_PREMIUM,
+	ITEM_VIP_PLUS = ITEM_ULTRA,
+};
+
+enum ShopCurrency
+{
+	CURRENCY_MONEY,
+	CURRENCY_RUBLES,
 };
 
 enum ShopTime
@@ -62,9 +74,11 @@ private:
 		int m_Time;
 		const char *m_pDescription;
 		int m_Amount;
+		int m_Currency;
+		bool m_Available;
 	} m_aItems[MAX_PLOTS];
 	
-	void AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount = 1);
+	void AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount = 1, int Currency = CURRENCY_MONEY, bool Available = true);
 	void BuyItem(int ClientID, int Item);
 	
 	const char *GetHeadline(int Item);

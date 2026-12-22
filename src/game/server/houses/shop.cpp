@@ -16,14 +16,16 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 	m_NumItems = NUM_ITEMS_SHOP;
 	m_NumItemsList = NUM_ITEMS_SHOP_LIST;
 
-	AddItem("Rainbow", 5, 1500, TIME_DEATH, Localizable("Rainbow will make your tee change the color very fast."));
-	AddItem("Spooky Ghost", 1, 1000000, TIME_FOREVER, Localizable("Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles. How it works: '/helptoggle'"));
-	AddItem("VIP Classic", 1, 500000, TIME_30_DAYS, Localizable("VIP Classic gives you some benefits, check '/vip'."));
-	AddItem("VIP+", 1, 1000000, TIME_20_DAYS, Localizable("VIP+ gives you even more benefits than VIP Classic, check '/vip'."));
-	AddItem("Ninjajetpack", 21, 10000, TIME_FOREVER, Localizable("It will make your jetpack gun be a ninja. Toggle it using '/ninjajetpack'."));
-	AddItem("Taser", 30, -1, TIME_FOREVER, Localizable("Taser is a rifle that freezes a player. For more information about the taser and your taser stats, please visit '/taser'."));
-	AddItem("Taser battery", 30, 100000, TIME_FOREVER, Localizable("Taser battery is required to use the taser. Maximum amount of ammo is 100. Please visit '/taser'."), 10);
-	AddItem("Projectile Hammer", 1, 10000, TIME_DISCONNECT, Localizable("Using this item you can redirect projectiles by hitting them with your hammer."));
+	AddItem("Shotgun", 2, 300, TIME_DEATH, "");
+	AddItem("Grenade", 3, 500, TIME_DEATH, "");
+	AddItem("Laser", 5, 750, TIME_DEATH, "");
+	AddItem("Rainbow", 10, 5000, TIME_DISCONNECT, Localizable("Rainbow will make your tee change the color very fast."));
+	AddItem("Spooky Ghost", 15, 10000, TIME_DISCONNECT, Localizable("Using this item you can hide from other players behind bushes. If your ghost is activated you will be able to shoot plasma projectiles."));
+	AddItem("Ninjajetpack", 30, 100000, TIME_FOREVER, Localizable("It will make your jetpack gun be a ninja. Toggle it using '/ninjajetpack'."));
+	AddItem("Taser", 65, -1, TIME_FOREVER, Localizable("Taser is a rifle that freezes a player. For more information about the taser and your taser stats, please visit '/taser'."));
+	AddItem("Projectile Hammer", 20, 25000, TIME_DISCONNECT, Localizable("Using this item you can redirect projectiles by hitting them with your hammer."));
+	AddItem("Premium", 1, 150, TIME_30_DAYS, Localizable("Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support"), 1, CURRENCY_RUBLES);
+	AddItem("Ultra", 1, 0, TIME_FOREVER, "", 1, CURRENCY_MONEY, false);
 
 	static char aaBuf2[NUM_TASER_LEVELS][32];
 	for (int i = 0; i < NUM_TASER_LEVELS; i++)
@@ -33,7 +35,7 @@ CShop::CShop(CGameContext *pGameServer, int Type) : CHouse(pGameServer, Type)
 	}
 }
 
-void CShop::AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount)
+void CShop::AddItem(const char *pName, int Level, float Price, int Time, const char *pDescription, int Amount, int Currency, bool Available)
 {
 	for (int i = 0; i < m_NumItems; i++)
 	{
@@ -45,6 +47,8 @@ void CShop::AddItem(const char *pName, int Level, float Price, int Time, const c
 			m_aItems[i].m_Time = Time;
 			m_aItems[i].m_pDescription = pDescription;
 			m_aItems[i].m_Amount = Amount;
+			m_aItems[i].m_Currency = Currency;
+			m_aItems[i].m_Available = Available;
 			m_aItems[i].m_Used = true;
 			break;
 		}
@@ -129,10 +133,18 @@ void CShop::OnPageChange(int ClientID)
 
 	// send page
 	int Item = m_aBackgroundItem[ClientID];
+	int Page = m_aClients[ClientID].m_Page;
 	char aMsg[1024];
 	if (m_aClients[ClientID].m_Page <= PAGE_MAIN)
 	{
 		str_copy(aMsg, GameServer()->m_apPlayers[ClientID]->Localize("Welcome to the shop!\n\nBy shooting to the right you go one site forward, and by shooting left you go one site back."), sizeof(aMsg));
+	}
+	else if (!m_aItems[Item].m_Available)
+	{
+		str_format(aMsg, sizeof(aMsg), "%s\n\n%s", GetHeadline(Item), GameServer()->m_apPlayers[ClientID]->Localize(m_aItems[Item].m_pDescription));
+		SendWindow(ClientID, aMsg, GameServer()->m_apPlayers[ClientID]->Localize("This item is currently not available."), Page);
+		m_aClients[ClientID].m_LastMotd = Server()->Tick();
+		return;
 	}
 	else
 	{
@@ -143,8 +155,11 @@ void CShop::OnPageChange(int ClientID)
 		if (m_aItems[Item].m_Amount > 1)
 			str_format(aAmount, sizeof(aAmount), "Amount: %d\n\n", m_aItems[Item].m_Amount);
 
-		char aPrice[16];
-		str_format(aPrice, sizeof(aPrice), "%d", (int)m_aItems[Item].m_Price);
+		char aPrice[32];
+		if (m_aItems[Item].m_Currency == CURRENCY_RUBLES)
+			str_format(aPrice, sizeof(aPrice), "%d RUB", (int)m_aItems[Item].m_Price);
+		else
+			str_format(aPrice, sizeof(aPrice), "%d", (int)m_aItems[Item].m_Price);
 
 		str_format(aMsg, sizeof(aMsg),
 			"%s\n\n"
@@ -162,7 +177,6 @@ void CShop::OnPageChange(int ClientID)
 		);
 	}
 
-	int Page = m_aClients[ClientID].m_Page;
 	SendWindow(ClientID, aMsg, GameServer()->m_apPlayers[ClientID]->Localize("If you want to buy an item, press F3"), Page);
 	m_aClients[ClientID].m_LastMotd = Server()->Tick();
 }
@@ -182,6 +196,13 @@ void CShop::BuyItem(int ClientID, int Item)
 	}
 
 	CCharacter *pChr = GameServer()->GetPlayerChar(ClientID);
+	if (!pChr)
+		return;
+	if (!m_aItems[Item].m_Available)
+	{
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("This item is currently not available."));
+		return;
+	}
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(pPlayer->GetAccID());
 
 	char aMsg[128];
@@ -197,12 +218,14 @@ void CShop::BuyItem(int ClientID, int Item)
 			ItemID = m_aBackgroundItem[ClientID];
 
 		// Check whether we have the item already
-		if ((Item == ITEM_RAINBOW				&& (pChr->m_Rainbow || pPlayer->m_InfRainbow))
+		if ((Item == ITEM_SHOTGUN				&& pChr->GetWeaponGot(WEAPON_SHOTGUN))
+			|| (Item == ITEM_GRENADE			&& pChr->GetWeaponGot(WEAPON_GRENADE))
+			|| (Item == ITEM_LASER				&& pChr->GetWeaponGot(WEAPON_LASER))
+			|| (Item == ITEM_RAINBOW				&& (pChr->m_Rainbow || pPlayer->m_InfRainbow))
 			|| (Item == ITEM_SPOOKY_GHOST		&& pAccount->m_SpookyGhost)
 			//|| (Item == ITEM_VIP				&& pAccount->m_VIP) // vip can be bought unlimited times
 			|| (Item == ITEM_NINJAJETPACK		&& pAccount->m_Ninjajetpack)
 			|| (Item == ITEM_TASER				&& pAccount->m_TaserLevel >= NUM_TASER_LEVELS)
-			|| (Item == ITEM_TASER_BATTERY && pAccount->m_TaserBattery >= MAX_TASER_BATTERY)
 			|| (Item == ITEM_PROJECTILE_HAMMER  && (pPlayer->m_HasProjectileHammer && pChr->m_ProjectileHammer))
 			)
 		{
@@ -211,7 +234,6 @@ void CShop::BuyItem(int ClientID, int Item)
 			switch (Item)
 			{
 			case ITEM_TASER:															GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have the maximum taser level")); break;
-			case ITEM_TASER_BATTERY:													GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You already have a fully filled taser battery")); break;
 			case ITEM_SPOOKY_GHOST:									UseThe = true;
 				// fallthrough
 			default:
@@ -229,24 +251,23 @@ void CShop::BuyItem(int ClientID, int Item)
 			GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You can not buy this VIP level while owning another one"));
 			return;
 		}
-
-		if (Item == ITEM_TASER_BATTERY)
-		{
-			Amount = clamp(MAX_TASER_BATTERY-pAccount->m_TaserBattery, 0, Amount);
-		}
-
-		if (Item == ITEM_TASER_BATTERY)
-		{
-			str_format(aDescription, sizeof(aDescription), "%d %s", Amount, m_aItems[ItemID].m_pName);
-		}
 	}
 	if (Amount <= 0)
 		return;
 
 	float Price = Amount * (m_aItems[ItemID].m_Price/m_aItems[ItemID].m_Amount);
+	int64 RublePrice = (int64)Price;
 
 	// check for the correct price
-	if (pPlayer->GetUsableMoney() < Price)
+	if (m_aItems[ItemID].m_Currency == CURRENCY_RUBLES)
+	{
+		if (pAccount->m_Rubles < RublePrice)
+		{
+			GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You don't have enough rubles"));
+			return;
+		}
+	}
+	else if (pPlayer->GetUsableMoney() < Price)
 	{
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You don't have enough money"));
 		return;
@@ -260,34 +281,34 @@ void CShop::BuyItem(int ClientID, int Item)
 		return;
 	}
 
-	if (IsType(HOUSE_SHOP) && Item == ITEM_TASER_BATTERY && !pPlayer->GiveTaserBattery(Amount))
-	{
-		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Taser battery purchase failed"));
-		return;
-	}
-
 	// send a message that we bought the item
 	str_format(aMsg, sizeof(aMsg), pPlayer->Localize("You bought %s %s"), aDescription, m_aItems[ItemID].m_Time == TIME_DEATH ? pPlayer->Localize("until death") : m_aItems[ItemID].m_Time == TIME_DISCONNECT ? pPlayer->Localize("until disconnect") : "");
 	GameServer()->SendChatTarget(ClientID, aMsg);
-	if (Item == ITEM_VIP || Item == ITEM_VIP_PLUS)
+	if (Item == ITEM_VIP)
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("Check '/account' for more information about the expiration date"));
 
-	// apply a message to the history
-	str_format(aMsg, sizeof(aMsg), "money, bought '%s'", aDescription);
-	pPlayer->BankTransaction(-Price, aMsg);
+	// apply payment
+	if (m_aItems[ItemID].m_Currency == CURRENCY_RUBLES)
+	{
+		pAccount->m_Rubles -= RublePrice;
+	}
+	else
+	{
+		str_format(aMsg, sizeof(aMsg), "money, bought '%s'", aDescription);
+		pPlayer->BankTransaction(-Price, aMsg);
+	}
 
 	// give us the bought item
 	switch (Item)
 	{
+	case ITEM_SHOTGUN:			pChr->GiveWeapon(WEAPON_SHOTGUN); break;
+	case ITEM_GRENADE:			pChr->GiveWeapon(WEAPON_GRENADE); break;
+	case ITEM_LASER:			pChr->GiveWeapon(WEAPON_LASER); break;
 	case ITEM_RAINBOW:			pChr->Rainbow(true, -1, true); break;
 	case ITEM_SPOOKY_GHOST:		pAccount->m_SpookyGhost = true; break;
-	case ITEM_VIP_PLUS:			pChr->Core()->m_MoveRestrictionExtra.m_VipPlus = true;
-		// fallthrough
-	case ITEM_VIP:				pAccount->m_VIP = Item == ITEM_VIP ? VIP_CLASSIC : VIP_PLUS; pPlayer->SetExpireDate(Item); break;
-		// fallthrough
+	case ITEM_VIP:				pAccount->m_VIP = VIP_CLASSIC; pPlayer->SetExpireDate(Item); break;
 	case ITEM_NINJAJETPACK:		pAccount->m_Ninjajetpack = true; break;
 	case ITEM_TASER:			pAccount->m_TaserLevel++; break;
-	case ITEM_TASER_BATTERY:	break; // done above
 	case ITEM_PROJECTILE_HAMMER:pPlayer->m_HasProjectileHammer = true; pChr->ProjectileHammer(true, -1, true); break;
 	}
 }

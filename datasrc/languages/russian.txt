@@ -2360,3 +2360,18 @@ Grog permille: %.1f‰
 
 You will no longer see money broadcasts
 == Вы больше не будете видеть денежные оповещения
+
+Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
+== Premium предоставляет вам некоторые преимущества, проверьте '/premium'.\n\nРубли можно пополнить через тех.поддержку: https://t.me/teeunion_support
+
+
+Soon...
+== Скоро...
+
+
+This item is currently not available.
+== Этот товар в данный момент недоступен.
+
+
+You don't have enough rubles
+== У вас недостаточно рублей

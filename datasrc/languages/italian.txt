@@ -2223,3 +2223,18 @@ None
 
 Load recent design?
 == Caricare il design recente?
+
+Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
+== Premium gives you some benefits, check '/premium'.\n\nRUB top-up via support: https://t.me/teeunion_support
+
+
+Soon...
+== Soon...
+
+
+This item is currently not available.
+== This item is currently not available.
+
+
+You don't have enough rubles
+== You don't have enough rubles
