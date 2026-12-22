@@ -1314,7 +1314,7 @@ You have to be in a team with other tees to start
 Too many players on police tiles [%d/%d]
 == 
 
-You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'
+You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'
 == 
 
 Congratulations, +20%% taser shield, current: %d%%. Use '/taser' to check later.

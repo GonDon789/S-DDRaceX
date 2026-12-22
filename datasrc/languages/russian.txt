@@ -1187,8 +1187,8 @@ You lost, you can wait for another round or leave the lobby using '/leave'
 Too many players on police tiles [%d/%d]
 == Слишком много игроков на полицейских плитках [%d/%d]
 
-You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'
-== Вы должны быть авторизованы, чтобы использовать денежные плитки.\nПолучите аккаунт с помощью '/register <имя> <пароль> <пароль>'
+You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'
+== Вы должны войти в аккаунт, чтобы использовать монеты на этом сервере.\nСоздайте аккаунт с помощью '/register <логин> <пароль> <пароль>'
 
 Congratulations, +20%% taser shield, current: %d%%. Use '/taser' to check later.
 == Поздравляем, +20%% защиты от тазера, текущая: %d%%. Используйте '/taser' для проверки позже.

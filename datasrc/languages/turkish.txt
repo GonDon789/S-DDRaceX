@@ -1184,7 +1184,7 @@ You lost, you can wait for another round or leave the lobby using '/leave'
 Too many players on police tiles [%d/%d]
 == Polis alanlarında çok fazla oyuncu var [%d/%d]
 
-You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'
+You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'
 == Para alanlarını kullanmak için giriş yapmalısınız.\n'/register <ad> <şifre> <şifre>' ile hesap oluşturun
 
 Congratulations, +20%% taser shield, current: %d%%. Use '/taser' to check later.

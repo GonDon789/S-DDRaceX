@@ -1183,7 +1183,7 @@ You lost, you can wait for another round or leave the lobby using '/leave'
 Too many players on police tiles [%d/%d]
 == Zbyt dużo graczy na farm'ie police [%d/%d]
 
-You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'
+You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'
 == Musisz być zalogowany/a, żeby korzystać z money tile'ów.\nStwórz konto wpisując '/register <nazwa> <hasło> <hasło>' 
 
 Congratulations, +20%% taser shield, current: %d%%. Use '/taser' to check later.

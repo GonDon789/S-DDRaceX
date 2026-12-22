@@ -2818,7 +2818,7 @@ void CCharacter::HandleTiles(int Index)
 			{
 				if (m_pPlayer->GetAccID() < ACC_START)
 				{
-					GameServer()->SendBroadcast(Localizable("You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
+					GameServer()->SendBroadcast(Localizable("You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
 					return;
 				}
 
@@ -2916,7 +2916,7 @@ void CCharacter::HandleTiles(int Index)
 			if (m_pPlayer->GetAccID() < ACC_START)
 			{
 				if (Server()->Tick() % 50 == 0)
-					GameServer()->SendBroadcast(Localizable("You need to be logged in to use moneytiles.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
+					GameServer()->SendBroadcast(Localizable("You need to be logged in to use coins on this server.\nGet an account with '/register <name> <pw> <pw>'"), m_pPlayer->GetCID(), false);
 			}
 			else if (m_pPlayer->m_LastMoneyXPBomb < Server()->Tick() - Server()->TickSpeed() * Config()->m_SvMoneyXpBombDelay)
 			{
