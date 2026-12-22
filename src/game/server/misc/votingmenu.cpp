@@ -323,7 +323,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		return;
 	}
 
-	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 5, false))
+	if (DoLineCollapse(Page, pNumOptions, pPlayer->Localize(COLLAPSE_HEADER_ACC_INFO, "vote-header"), true, 6, false))
 	{
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Account Name"), pAccount->m_Username);
 		DoLineText(Page, pNumOptions, aBuf);
@@ -359,7 +359,7 @@ void CVotingMenu::DoPageAccount(int ClientID, int *pNumOptions)
 		str_format(aBuf, sizeof(aBuf), "%s: %s", pPlayer->Localize("Contact"), pAccount->m_aContact[0] ? pAccount->m_aContact : pPlayer->Localize("not specified"));
 		DoLineText(Page, pNumOptions, aBuf);
 
-		// This does not count to NumEntries anymore, s_NumCollapseEntries is 0 by now again. We wanna add a seperator only if this thing is opened
+		// Add an empty line before the collapse footer
 		DoLineSeperator(Page, pNumOptions);
 	}
 
