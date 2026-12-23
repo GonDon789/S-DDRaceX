@@ -5661,5 +5661,5 @@ void CCharacter::OnRainbowVIP()
 		return;
 	}
 
-	Rainbow(!(m_Rainbow || m_pPlayer->m_InfRainbow), m_pPlayer->GetCID());
+	InfRainbow(!(m_Rainbow || m_pPlayer->m_InfRainbow), m_pPlayer->GetCID());
 }
