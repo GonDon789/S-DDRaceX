@@ -245,6 +245,11 @@ void CShop::BuyItem(int ClientID, int Item)
 		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("This item is currently not available."));
 		return;
 	}
+	if (pPlayer->m_SpookyGhost && (Item == ITEM_SHOTGUN || Item == ITEM_GRENADE || Item == ITEM_LASER))
+	{
+		GameServer()->SendChatTarget(ClientID, pPlayer->Localize("You can't buy weapons while Spooky Ghost is active"));
+		return;
+	}
 	CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(pPlayer->GetAccID());
 
 	char aMsg[128];

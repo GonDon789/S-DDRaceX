@@ -261,13 +261,13 @@ bool CArenas::StartPresetFight(int ClientID, int Participant, int Arena, int64 S
 	if (Arena < 0 || Arena >= NUM_DUEL_ARENAS || !m_aDuelArenas[Arena].m_Enabled)
 		return false;
 
-	if (GetClientFight(ClientID) != -1)
+	if (GetClientFight(ClientID, false) != -1)
 	{
 		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Leave the current fight in order to join another one"));
 		return false;
 	}
 
-	if (GetClientFight(Participant) != -1)
+	if (GetClientFight(Participant, false) != -1)
 	{
 		GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("This player is already in a fight"));
 		return false;
@@ -391,6 +391,7 @@ void CArenas::StartConfiguration(int ClientID, int Participant, int64 Stake, int
 		return;
 	}
 
+	m_aFights[FreeArena].Reset();
 	m_aFights[FreeArena].m_Active = true;
 	m_aFights[FreeArena].m_Stake = Stake;
 	m_aFights[FreeArena].m_ScoreLimit = clamp(ScoreLimit, 0, 100);
@@ -710,8 +711,22 @@ bool CArenas::AcceptFight(int Creator, int ClientID, int64 Stake)
 			return true; // dont process further
 		}
 
-		GameServer()->m_apPlayers[ClientID]->BankTransaction(-Stake, "collected 1vs1 stake");
-		GameServer()->m_apPlayers[Creator]->BankTransaction(-Stake, "collected 1vs1 stake");
+		if (!GameServer()->m_apPlayers[Creator]->BankTransaction(-Stake, "collected 1vs1 stake"))
+		{
+			GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Fight cancelled, someone couldn't pay the stake."));
+			GameServer()->SendChatTarget(Creator, GameServer()->m_apPlayers[Creator]->Localize("Fight cancelled, someone couldn't pay the stake."));
+			EndFight(Fight);
+			return true;
+		}
+		if (!GameServer()->m_apPlayers[ClientID]->BankTransaction(-Stake, "collected 1vs1 stake"))
+		{
+			GameServer()->m_apPlayers[Creator]->BankTransaction(Stake, "return 1vs1 stake");
+			GameServer()->SendChatTarget(ClientID, GameServer()->m_apPlayers[ClientID]->Localize("Fight cancelled, someone couldn't pay the stake."));
+			GameServer()->SendChatTarget(Creator, GameServer()->m_apPlayers[Creator]->Localize("Fight cancelled, someone couldn't pay the stake."));
+			EndFight(Fight);
+			return true;
+		}
+		pFight->m_StakeCollected = true;
 	}
 
 	pFight->m_aParticipants[OwnSlot].m_Status = PARTICIPANT_ACCEPTED;
@@ -738,6 +753,9 @@ void CArenas::EndFight(int Fight)
 		if (ClientID >= 0 && ClientID < MAX_CLIENTS && m_aInFight[ClientID])
 			aWasStarted[i] = true;
 	}
+
+	// Any path that ends a fight must settle an already collected stake.
+	RefundStake(Fight);
 
 	if (m_aFights[Fight].m_aParticipants[1].m_ClientID != PARTICIPANT_GLOBAL)
 		KillParticipants(Fight);
@@ -812,7 +830,8 @@ const char *CArenas::StartGlobalArenaFight(int ClientID1, int ClientID2)
 		return "There is no global arena, create one first";
 	if (ClientID1 == ClientID2)
 		return "Players cant fight against theirselves";
-	if (ClientID1 < 0 || ClientID2 < 0 || !GameServer()->m_apPlayers[ClientID1] || !GameServer()->m_apPlayers[ClientID2])
+	if (ClientID1 < 0 || ClientID1 >= MAX_CLIENTS || ClientID2 < 0 || ClientID2 >= MAX_CLIENTS
+		|| !GameServer()->m_apPlayers[ClientID1] || !GameServer()->m_apPlayers[ClientID2])
 		return "Both players have to be online";
 	if (GameServer()->m_apPlayers[ClientID1]->m_Minigame != MINIGAME_1VS1 || GameServer()->m_apPlayers[ClientID2]->m_Minigame != MINIGAME_1VS1)
 		return "Both players have to be in the 1vs1 minigame already";
@@ -825,6 +844,7 @@ const char *CArenas::StartGlobalArenaFight(int ClientID1, int ClientID2)
 	for (int i = 0; i < 2; i++)
 		EndFight(GetClientFight(i == 0 ? ClientID1 : ClientID2));
 
+	m_aFights[FreeArena].Reset();
 	m_aFights[FreeArena].m_Active = true;
 	mem_copy(m_aFights[FreeArena].m_aCorners, m_GlobalArena.m_aCorners, sizeof(m_aFights[FreeArena].m_aCorners));
 	mem_copy(m_aFights[FreeArena].m_aSpawns, m_GlobalArena.m_aSpawns, sizeof(m_aFights[FreeArena].m_aSpawns));
@@ -928,14 +948,23 @@ void CArenas::IncreaseScore(int Fight, int Index)
 
 		Server()->SendWebhookMessage(GameServer()->Config()->m_SvWebhook1vs1URL, aBuf, GameServer()->Config()->m_SvWebhook1vs1Name, GameServer()->Config()->m_SvWebhook1vs1AvatarURL);
 
-		ProcessPlayerWin(ClientID, m_aFights[Fight].m_Stake);
+		ProcessPlayerWin(Fight, ClientID);
 		EndFight(Fight);
 	}
 }
 
-void CArenas::ProcessPlayerWin(int ClientID, int64 Stake)
+void CArenas::ProcessPlayerWin(int Fight, int ClientID)
 {
-	int64 Earnings = Stake * 2;
+	if (Fight < 0 || Fight >= MAX_FIGHTS)
+		return;
+
+	CFight *pFight = &m_aFights[Fight];
+	if (!pFight->m_StakeCollected || pFight->m_StakeSettled)
+		return;
+	if (ClientID < 0 || ClientID >= MAX_CLIENTS || !GameServer()->m_apPlayers[ClientID])
+		return;
+
+	int64 Earnings = pFight->m_Stake * 2;
 	if (Earnings <= 0)
 		return;
 
@@ -943,6 +972,25 @@ void CArenas::ProcessPlayerWin(int ClientID, int64 Stake)
 	GameServer()->m_apPlayers[ClientID]->BankTransaction(Earnings, "won 1vs1 round");
 	str_format(aBuf, sizeof(aBuf), GameServer()->m_apPlayers[ClientID]->Localize("You won this 1vs1 round! Your earnings: +%lld money."), Earnings);
 	GameServer()->SendChatTarget(ClientID, aBuf);
+	pFight->m_StakeSettled = true;
+}
+
+void CArenas::RefundStake(int Fight)
+{
+	if (Fight < 0 || Fight >= MAX_FIGHTS)
+		return;
+
+	CFight *pFight = &m_aFights[Fight];
+	if (!pFight->m_StakeCollected || pFight->m_StakeSettled || pFight->m_Stake <= 0)
+		return;
+
+	for (int i = 0; i < 2; i++)
+	{
+		int ClientID = pFight->m_aParticipants[i].m_ClientID;
+		if (ClientID >= 0 && ClientID < MAX_CLIENTS && GameServer()->m_apPlayers[ClientID])
+			GameServer()->m_apPlayers[ClientID]->BankTransaction(pFight->m_Stake, "return 1vs1 stake");
+	}
+	pFight->m_StakeSettled = true;
 }
 
 bool CArenas::OnCharacterSpawn(CCharacter *pChr)
@@ -973,8 +1021,9 @@ void CArenas::OnPlayerJoin(int ClientID)
 
 void CArenas::OnPlayerLeave(int ClientID, bool Disconnect, bool Shutdown)
 {
+	(void)Disconnect;
 	int Fight;
-	while ((Fight = GetClientFight(ClientID, !Disconnect)) >= 0)
+	while ((Fight = GetClientFight(ClientID, false)) >= 0)
 	{
 		if (FightStarted(ClientID))
 		{
@@ -1004,14 +1053,9 @@ void CArenas::OnPlayerLeave(int ClientID, bool Disconnect, bool Shutdown)
 			if (AnyPoints && !Shutdown)
 			{
 				// only process win when at least one point was given and server is not shutting down
-				ProcessPlayerWin(OtherID, m_aFights[Fight].m_Stake);
+				ProcessPlayerWin(Fight, OtherID);
 			}
-			else
-			{
-				// otherwise, no point or shutdown, give back stake
-				GameServer()->m_apPlayers[ClientID]->BankTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
-				GameServer()->m_apPlayers[OtherID]->BankTransaction(m_aFights[Fight].m_Stake, "return 1vs1 stake");
-			}
+			// If there is no winner, EndFight refunds the collected stake.
 		}
 
 		EndFight(Fight);

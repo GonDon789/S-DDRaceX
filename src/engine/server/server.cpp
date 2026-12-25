@@ -479,6 +479,8 @@ CServer::CServer() : m_DemoRecorder(&m_SnapshotDelta)
 	m_pCurrentMapData = 0;
 	m_CurrentMapSize = 0;
 
+	mem_zero(m_aMapDesign, sizeof(m_aMapDesign));
+
 	m_pFakeMapData = 0;
 	m_FakeMapSize = 0;
 	m_FakeMapCrc = 0;
@@ -5127,6 +5129,8 @@ void CServer::LoadMapDesigns()
 {
 	for (int i = 0; i < NUM_MAP_DESIGNS; i++)
 	{
+		if (m_aMapDesign[i].m_pData)
+			mem_free(m_aMapDesign[i].m_pData);
 		m_aMapDesign[i].m_aName[0] = '\0';
 		m_aMapDesign[i].m_Sha256 = SHA256_ZEROED;
 		m_aMapDesign[i].m_Crc = 0;

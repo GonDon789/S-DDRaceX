@@ -21,6 +21,9 @@ public:
 		m_Active = false;
 		m_Preset = false;
 		m_ArenaIndex = -1;
+		m_Stake = 0;
+		m_StakeCollected = false;
+		m_StakeSettled = false;
 		m_ScoreLimit = 10;
 		m_KillBorder = false;
 		m_LongFreezeStart = false;
@@ -42,6 +45,8 @@ public:
 	vec2 m_aSpawns[2];
 	vec2 m_MiddlePos;
 	int64 m_Stake;
+	bool m_StakeCollected;
+	bool m_StakeSettled;
 	int m_ScoreLimit;
 	bool m_KillBorder;
 	bool m_LongFreezeStart;
@@ -115,7 +120,8 @@ class CArenas : public CMinigame
 	void StartFight(int Fight);
 	bool CanPayStake(int ClientID, int64 Stake);
 	bool IsDummyClient(int ClientID);
-	void ProcessPlayerWin(int ClientID, int64 Stake);
+	void ProcessPlayerWin(int Fight, int ClientID);
+	void RefundStake(int Fight);
 
 	int m_aState[MAX_CLIENTS];
 	int m_aLastDirection[MAX_CLIENTS];

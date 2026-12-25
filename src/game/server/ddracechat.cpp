@@ -70,6 +70,12 @@ void CGameContext::ConPremiumWeapons(IConsole::IResult *pResult, void *pUserData
 	if (!pPlayer)
 		return;
 
+	if (pPlayer->IsMinigame() || pSelf->Arenas()->GetClientFight(pResult->m_ClientID, false) >= 0)
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't use this command in a minigame or duel"));
+		return;
+	}
+
 	CAccounts::AccountInfo *pAccount = &pSelf->m_Accounts.Get(pPlayer->GetAccID());
 	if (!pAccount->m_VIP)
 	{
@@ -167,6 +173,8 @@ void CGameContext::ConReport(IConsole::IResult *pResult, void *pUserData)
 	Report.m_Time = Now;
 	Report.m_Port = pSelf->Config()->m_SvPort;
 	pSelf->m_Reports.push_back(Report);
+	if ((int)pSelf->m_Reports.size() > CGameContext::MAX_REPORTS)
+		pSelf->m_Reports.erase(pSelf->m_Reports.begin(), pSelf->m_Reports.begin() + (pSelf->m_Reports.size() - CGameContext::MAX_REPORTS));
 	pSelf->SaveReports();
 
 	char aBuf[256];
@@ -321,6 +329,12 @@ void CGameContext::ConTimeout(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientID];
 	if (!pPlayer)
 		return;
+
+	if (!pSelf->m_Accounts.AllowTimeoutAttempt(pResult->m_ClientID))
+	{
+		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("Too many timeout code attempts. Please wait."));
+		return;
+	}
 
 	const char* pTimeout = pResult->NumArguments() > 0 ? pResult->GetString(0) : pPlayer->m_TimeoutCode;
 	if (str_length(pTimeout) < 8)
@@ -764,11 +778,9 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 	}
 
 	char aUsername[32];
-	char aPassword[32];
-	char aPassword2[32];
+	const char *pPassword = pResult->GetString(1);
+	const char *pPassword2 = pResult->GetString(2);
 	str_copy(aUsername, pResult->GetString(0), sizeof(aUsername));
-	str_copy(aPassword, pResult->GetString(1), sizeof(aPassword));
-	str_copy(aPassword2, pResult->GetString(2), sizeof(aPassword2));
 
 	if (str_length(aUsername) > MAX_USERNAME_LENGTH || str_length(aUsername) < MIN_USERNAME_LENGTH)
 	{
@@ -782,13 +794,13 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 		return;
 	}
 
-	if (str_comp_nocase(aPassword, aPassword2) != 0)
+	if (str_comp_nocase(pPassword, pPassword2) != 0)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The passwords need to be identical"));
 		return;
 	}
 
-	if (str_length(aPassword) > MAX_PASSWORD_LENGTH || str_length(aPassword) < 4)
+	if (str_length(pPassword) > MAX_PASSWORD_LENGTH || str_length(pPassword) < 4)
 	{
 		pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("The password is too long or too short"));
 		return;
@@ -813,7 +825,7 @@ void CGameContext::ConRegister(IConsole::IResult * pResult, void * pUserData)
 
 	ID = pSelf->m_Accounts.AddAccount();
 
-	pSelf->m_Accounts.SetPassword(ID, aPassword);
+	pSelf->m_Accounts.SetPassword(ID, pPassword);
 	str_copy(pSelf->m_Accounts.Get(ID).m_Username, aUsername, sizeof(pSelf->m_Accounts.Get(ID).m_Username));
 	str_copy(pSelf->m_Accounts.Get(ID).m_aLastPlayerName, pSelf->Server()->ClientName(pResult->m_ClientID), sizeof(pSelf->m_Accounts.Get(ID).m_aLastPlayerName));
 	time_t Now;
@@ -1208,7 +1220,7 @@ void CGameContext::ConLeaveMinigame(IConsole::IResult *pResult, void *pUserData)
 	if (!pPlayer)
 		return;
 
-	if (pPlayer->m_Minigame == MINIGAME_1VS1 && pSelf->Arenas()->FightStarted(pResult->m_ClientID))
+	if (pSelf->Arenas()->GetClientFight(pResult->m_ClientID, false) >= 0)
 		pSelf->Arenas()->OnPlayerLeave(pResult->m_ClientID);
 	else
 		pSelf->SetMinigame(pResult->m_ClientID, MINIGAME_NONE);
@@ -1319,6 +1331,26 @@ void CGameContext::ConTaserInfo(IConsole::IResult* pResult, void* pUserData)
 		const char *pArg = pResult->GetString(0);
 		if (str_comp_nocase(pArg, "on") == 0)
 		{
+			if (pPlayer->GetAccID() < ACC_START)
+			{
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You are not logged in"));
+				return;
+			}
+			if (pAccount->m_TaserLevel <= 0)
+			{
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You need to buy the taser in the shop first"));
+				return;
+			}
+			if (pAccount->m_TaserBattery <= 0)
+			{
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You don't have enough taser batteries"));
+				return;
+			}
+			if (pPlayer->IsMinigame() || pSelf->Arenas()->GetClientFight(pResult->m_ClientID, false) >= 0)
+			{
+				pSelf->SendChatTarget(pResult->m_ClientID, pPlayer->Localize("You can't use the taser in a minigame or duel"));
+				return;
+			}
 			if (pPlayer->GetCharacter())
 			{
 				pPlayer->GetCharacter()->GiveWeapon(WEAPON_TASER, false, -1);

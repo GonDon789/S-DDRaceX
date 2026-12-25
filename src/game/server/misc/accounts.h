@@ -211,6 +211,14 @@ private:
 	void ReadTimeoutLanguages();
 	void WriteTimeoutLanguages() const;
 
+	struct STimeoutAttempt
+	{
+		NETADDR m_Addr;
+		int64 m_LastAttempt;
+		int m_Count;
+	};
+	std::vector<STimeoutAttempt> m_vTimeoutAttempts;
+
 	bool TryAccountSystemBan(const NETADDR *pAddr, int Type, int Secs);
 
 	// money drops
@@ -229,6 +237,7 @@ public:
 	//account
 	int GetAccIDByUsername(const char *pUsername);
 	bool FindUsernameByTimeoutCode(const char *pCode, char *pOut, int OutSize);
+	bool AllowTimeoutAttempt(int ClientID);
 	bool GetTimeoutLanguage(const char *pCode, char *pOut, int OutSize) const;
 	void SetTimeoutLanguage(const char *pCode, const char *pLanguage);
 	int GetAccount(const char *pUsername);

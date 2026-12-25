@@ -557,6 +557,7 @@ private:
 		time_t m_Time;
 		int m_Port;
 	};
+	static constexpr int MAX_REPORTS = 5000;
 	std::vector<SPlayerReport> m_Reports;
 
 	struct SShopStats

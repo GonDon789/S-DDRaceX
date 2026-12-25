@@ -13,6 +13,10 @@
 namespace
 {
 	const int MAX_TIMEOUT_LANGUAGES = 10000;
+	const int MAX_TIMEOUT_ATTEMPTS = 256;
+	const int TIMEOUT_ATTEMPT_LIMIT = 10;
+	const int TIMEOUT_ATTEMPT_WINDOW_SECONDS = 10;
+	const int TIMEOUT_ATTEMPT_BLOCK_SECONDS = 60;
 
 	bool IsValidTimeoutLanguage(const char *pLanguage)
 	{
@@ -72,6 +76,7 @@ void CAccounts::Init(CGameContext *pGameServer)
 	m_TimeoutCodeByUser.clear();
 	m_CachedAccounts.clear();
 	m_TimeoutLanguages.clear();
+	m_vTimeoutAttempts.clear();
 	m_TimeoutCodeIndex.reserve(256);
 	m_TimeoutCodeByUser.reserve(256);
 	m_CachedAccounts.reserve(256);
@@ -1072,6 +1077,60 @@ bool CAccounts::FindUsernameByTimeoutCode(const char *pCode, char *pOut, int Out
 	}
 
 	str_copy(pOut, CodeIt->second.m_aUsername, OutSize);
+	return true;
+}
+
+bool CAccounts::AllowTimeoutAttempt(int ClientID)
+{
+	NETADDR Addr;
+	mem_zero(&Addr, sizeof(Addr));
+	Server()->GetClientAddr(ClientID, &Addr);
+	if (Addr.type != NETTYPE_IPV4 && Addr.type != NETTYPE_IPV6)
+		return true;
+
+	const int64 Now = Server()->Tick();
+	const int64 Window = (int64)Server()->TickSpeed() * TIMEOUT_ATTEMPT_WINDOW_SECONDS;
+	const int64 Block = (int64)Server()->TickSpeed() * TIMEOUT_ATTEMPT_BLOCK_SECONDS;
+
+	int Oldest = -1;
+	for (unsigned int i = 0; i < m_vTimeoutAttempts.size(); i++)
+	{
+		STimeoutAttempt &Attempt = m_vTimeoutAttempts[i];
+		if (net_addr_comp(&Attempt.m_Addr, &Addr, false) != 0)
+		{
+			if (Oldest == -1 || Attempt.m_LastAttempt < m_vTimeoutAttempts[Oldest].m_LastAttempt)
+				Oldest = i;
+			continue;
+		}
+
+		if (Attempt.m_Count >= TIMEOUT_ATTEMPT_LIMIT)
+		{
+			if (Attempt.m_LastAttempt + Block > Now)
+				return false;
+			Attempt.m_Count = 0;
+		}
+		if (Now - Attempt.m_LastAttempt > Window)
+			Attempt.m_Count = 0;
+
+		Attempt.m_LastAttempt = Now;
+		Attempt.m_Count++;
+		return true;
+	}
+
+	STimeoutAttempt NewAttempt;
+	NewAttempt.m_Addr = Addr;
+	NewAttempt.m_LastAttempt = Now;
+	NewAttempt.m_Count = 1;
+
+	if ((int)m_vTimeoutAttempts.size() < MAX_TIMEOUT_ATTEMPTS)
+	{
+		m_vTimeoutAttempts.push_back(NewAttempt);
+		return true;
+	}
+
+	if (Oldest == -1)
+		return true;
+	m_vTimeoutAttempts[Oldest] = NewAttempt;
 	return true;
 }
 

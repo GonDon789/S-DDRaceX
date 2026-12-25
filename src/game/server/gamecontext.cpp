@@ -2572,10 +2572,11 @@ void *CGameContext::PreProcessMsg(int MsgID, CUnpacker *pUnpacker, int ClientID)
 
 static bool CheckChatCommandCooldown(CGameContext *pSelf, CPlayer *pPlayer, const char *pCommand)
 {
+	(void)pCommand;
 	const int64 Now = pSelf->Server()->Tick();
 	const int64 TickSpeed = pSelf->Server()->TickSpeed();
 
-	if (pSelf->Config()->m_SvSpamprotection && !str_startswith(pCommand, "timeout "))
+	if (pSelf->Config()->m_SvSpamprotection)
 	{
 		bool AllRecent = true;
 		for (int i = 0; i < CHAT_COMMAND_LIMIT; i++)
@@ -5682,6 +5683,9 @@ void CGameContext::LoadReports()
 		str_copy(Report.m_aReason, Fields[5].c_str(), sizeof(Report.m_aReason));
 		m_Reports.push_back(Report);
 	}
+
+	if ((int)m_Reports.size() > MAX_REPORTS)
+		m_Reports.erase(m_Reports.begin(), m_Reports.begin() + (m_Reports.size() - MAX_REPORTS));
 }
 
 void CGameContext::SaveReports()

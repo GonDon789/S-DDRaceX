@@ -1769,7 +1769,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 				pKillerChar->m_SpreeBaseXP += BaseKillXP;
 		}
 
-		if (CountKill && m_KillStreak >= 5)
+		if (!SameIP && m_KillStreak >= 5)
 		{
 			if (IsBlock)
 			{
@@ -1803,7 +1803,7 @@ void CCharacter::Die(int Weapon, bool UpdateTeeControl, bool OnArenaDie)
 					pKiller->GiveBlockPoints(1, m_pPlayer->GetCID());
 		}
 
-		if (CountKill && m_pPlayer->GetAccID() >= ACC_START)
+		if (!SameIP && m_pPlayer->GetAccID() >= ACC_START)
 		{
 			CAccounts::AccountInfo *pAccount = &GameServer()->m_Accounts.Get(m_pPlayer->GetAccID());
 
