@@ -5661,5 +5661,10 @@ void CCharacter::OnRainbowVIP()
 		return;
 	}
 
-	InfRainbow(!(m_Rainbow || m_pPlayer->m_InfRainbow), m_pPlayer->GetCID());
+	bool Set = !(m_Rainbow || m_pPlayer->m_InfRainbow);
+	m_pPlayer->m_InfRainbow = Set;
+	m_Rainbow = false;
+	if (!Set)
+		m_pPlayer->ResetSkin();
+	GameServer()->SendExtraMessage(RAINBOW, m_pPlayer->GetCID(), Set, m_pPlayer->GetCID(), false);
 }
