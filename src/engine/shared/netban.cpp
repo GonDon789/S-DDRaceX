@@ -230,6 +230,37 @@ typename CNetBan::CBan<T> *CNetBan::CBanPool<T, HashCount>::Get(int Index) const
 }
 
 
+static void FormatCompactBanDuration(int Minutes, char *pBuf, unsigned BuffSize)
+{
+	if(Minutes < 1)
+		Minutes = 1;
+
+	int Days = Minutes / (24 * 60);
+	int Hours = (Minutes % (24 * 60)) / 60;
+	int Mins = Minutes % 60;
+
+	if(Days > 0)
+	{
+		if(Hours > 0 && Mins > 0)
+			str_format(pBuf, BuffSize, "%dd %dh %dm", Days, Hours, Mins);
+		else if(Hours > 0)
+			str_format(pBuf, BuffSize, "%dd %dh", Days, Hours);
+		else if(Mins > 0)
+			str_format(pBuf, BuffSize, "%dd %dm", Days, Mins);
+		else
+			str_format(pBuf, BuffSize, "%dd", Days);
+	}
+	else if(Hours > 0)
+	{
+		if(Mins > 0)
+			str_format(pBuf, BuffSize, "%dh %dm", Hours, Mins);
+		else
+			str_format(pBuf, BuffSize, "%dh", Hours);
+	}
+	else
+		str_format(pBuf, BuffSize, "%dm", Mins);
+}
+
 template<class T>
 void CNetBan::MakeBanInfo(CBan<T> *pBan, char *pBuf, unsigned BuffSize, int Type, int *pLastInfoQuery)
 {
@@ -243,7 +274,7 @@ void CNetBan::MakeBanInfo(CBan<T> *pBan, char *pBuf, unsigned BuffSize, int Type
 	// build type based part
 	char aBuf[256];
 	if(Type == MSGTYPE_PLAYER)
-		str_copy(aBuf, "You have been banned", sizeof(aBuf));
+		str_copy(aBuf, "Banned", sizeof(aBuf));
 	else
 	{
 		char aTemp[256];
@@ -265,7 +296,13 @@ void CNetBan::MakeBanInfo(CBan<T> *pBan, char *pBuf, unsigned BuffSize, int Type
 	if(pBan->m_Info.m_Expires != CBanInfo::EXPIRES_NEVER)
 	{
 		int Mins = ((pBan->m_Info.m_Expires-Time) + 59) / 60;
-		if(Mins <= 1)
+		if(Type == MSGTYPE_PLAYER)
+		{
+			char aDuration[64];
+			FormatCompactBanDuration(Mins, aDuration, sizeof(aDuration));
+			str_format(pBuf, BuffSize, "%s for %s (%s)", aBuf, aDuration, pBan->m_Info.m_aReason);
+		}
+		else if(Mins <= 1)
 			str_format(pBuf, BuffSize, "%s for 1 minute (%s)", aBuf, pBan->m_Info.m_aReason);
 		else
 			str_format(pBuf, BuffSize, "%s for %d minutes (%s)", aBuf, Mins, pBan->m_Info.m_aReason);

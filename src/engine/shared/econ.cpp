@@ -25,9 +25,10 @@ int CEcon::NewClientCallback(int ClientID, bool Sevendown, int Socket, void *pUs
 	return 0;
 }
 
-int CEcon::DelClientCallback(int ClientID, const char *pReason, void *pUser)
+int CEcon::DelClientCallback(int ClientID, const char *pReason, bool Banned, void *pUser)
 {
 	CEcon *pThis = (CEcon *)pUser;
+	(void)Banned;
 
 	char aAddrStr[NETADDR_MAXSTRSIZE];
 	net_addr_str(pThis->m_NetConsole.ClientAddr(ClientID), aAddrStr, sizeof(aAddrStr), true);

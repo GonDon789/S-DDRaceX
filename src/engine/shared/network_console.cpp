@@ -46,7 +46,7 @@ void CNetConsole::Drop(int ClientID, const char *pReason)
 		return;
 
 	if(m_pfnDelClient)
-		m_pfnDelClient(ClientID, pReason, m_UserPtr);
+		m_pfnDelClient(ClientID, pReason, false, m_UserPtr);
 
 	m_aSlots[ClientID].m_Connection.Disconnect(pReason);
 }

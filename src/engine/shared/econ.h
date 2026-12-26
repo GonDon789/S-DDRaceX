@@ -40,7 +40,7 @@ class CEcon
 	static void ConLogout(IConsole::IResult *pResult, void *pUserData);
 
 	static int NewClientCallback(int ClientID, bool Sevendown, int Socket, void *pUser);
-	static int DelClientCallback(int ClientID, const char *pReason, void *pUser);
+	static int DelClientCallback(int ClientID, const char *pReason, bool Banned, void *pUser);
 
 public:
 	IConsole *Console() { return m_pConsole; }

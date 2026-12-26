@@ -144,6 +144,12 @@ void dbg_msg(const char *sys, const char *fmt, ...)
 		loggers[i](str);
 }
 
+void dbg_log_raw(const char *pLine)
+{
+	for(int i = 0; i < num_loggers; i++)
+		loggers[i](pLine);
+}
+
 #if defined(CONF_FAMILY_WINDOWS)
 static void logger_win_console(const char *line)
 {

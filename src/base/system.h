@@ -82,6 +82,8 @@ void dbg_break();
 void dbg_msg(const char *sys, const char *fmt, ...)
 GNUC_ATTRIBUTE((format(printf, 2, 3)));
 
+void dbg_log_raw(const char *pLine);
+
 /* Group: Memory */
 
 /*

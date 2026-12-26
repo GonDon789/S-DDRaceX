@@ -12,6 +12,13 @@
 
 #include <engine/shared/protocol.h>
 
+static void FormatBanReason(const CConfig *pConfig, const char *pReason, bool Banned, char *pBuf, unsigned BufSize)
+{
+	str_copy(pBuf, pReason, BufSize);
+	if(Banned && pConfig->m_SvSupportURL[0])
+		str_format(pBuf, BufSize, "%s - Appeal: %s", pReason, pConfig->m_SvSupportURL);
+}
+
 bool CNetServer::Open(NETADDR BindAddr, CConfig *pConfig, IConsole *pConsole, IEngine *pEngine, CNetBan *pNetBan,
 	int MaxClients, int MaxClientsPerIP, NETFUNC_NEWCLIENT pfnNewClient, NETFUNC_DELCLIENT pfnDelClient,
 	NETFUNC_CLIENTREJOIN pfnClientRejoin, NETFUNC_CLIENTCANCLOSE pfnClientCanClose, void *pUser)
@@ -65,13 +72,13 @@ void CNetServer::Drop(int ClientID, const char *pReason, bool Banned, bool Shutd
 	if(ClientID < 0 || ClientID >= NET_MAX_CLIENTS)
 		return;
 
-	if(m_pfnDelClient)
-		m_pfnDelClient(ClientID, pReason, m_UserPtr);
+	char aBuf[512];
+	FormatBanReason(Config(), pReason, Banned, aBuf, sizeof(aBuf));
+	if(Banned)
+		dbg_log_raw(aBuf);
 
-	char aBuf[256];
-	str_copy(aBuf, pReason, sizeof(aBuf));
-	if (Banned && Config()->m_SvDiscordURL[0])
-		str_format(aBuf, sizeof(aBuf), "%s - Appeal: %s", pReason, Config()->m_SvDiscordURL);
+	if(m_pfnDelClient)
+		m_pfnDelClient(ClientID, pReason, Banned, m_UserPtr);
 
 	m_aSlots[ClientID].m_Connection.Disconnect(aBuf, Shutdown);
 	m_NumClients--;
@@ -152,7 +159,7 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
  			break;
 
 		// check for bans
-		char aBuf[128];
+		char aBuf[512];
 		int LastInfoQuery;
 		if(NetBan() && NetBan()->IsBanned(&Addr, aBuf, sizeof(aBuf), &LastInfoQuery))
 		{
@@ -160,14 +167,9 @@ int CNetServer::Recv(CNetChunk *pChunk, TOKEN *pResponseToken, bool *pSevendown,
 			int Time = time_timestamp();
 			if(LastInfoQuery + 5 < Time)
 			{
-				if (Config()->m_SvDiscordURL[0])
-				{
-					char aTemp[128];
-					str_format(aTemp, sizeof(aTemp), " - Appeal: %s", Config()->m_SvDiscordURL);
-					str_append(aBuf, aTemp, sizeof(aBuf));
-				}
-
-				SendControlMsg(&Addr, m_RecvUnpacker.m_Data.m_ResponseToken, 0, NET_CTRLMSG_CLOSE, aBuf, str_length(aBuf) + 1, *pSevendown, Socket, NET_SECURITY_TOKEN_UNSUPPORTED);
+				char aFinalReason[512];
+				FormatBanReason(Config(), aBuf, true, aFinalReason, sizeof(aFinalReason));
+				SendControlMsg(&Addr, m_RecvUnpacker.m_Data.m_ResponseToken, 0, NET_CTRLMSG_CLOSE, aFinalReason, str_length(aFinalReason) + 1, *pSevendown, Socket, NET_SECURITY_TOKEN_UNSUPPORTED);
 			}
 			continue;
 		}

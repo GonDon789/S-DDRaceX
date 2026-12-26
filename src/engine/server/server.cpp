@@ -1196,15 +1196,18 @@ int CServer::NewClientCallback(int ClientID, bool Sevendown, int Socket, void *p
 	return 0;
 }
 
-int CServer::DelClientCallback(int ClientID, const char *pReason, void *pUser)
+int CServer::DelClientCallback(int ClientID, const char *pReason, bool Banned, void *pUser)
 {
 	CServer *pThis = (CServer *)pUser;
 
-	char aAddrStr[NETADDR_MAXSTRSIZE];
-	net_addr_str(pThis->m_NetServer.ClientAddr(ClientID), aAddrStr, sizeof(aAddrStr), true);
-	char aBuf[256];
-	str_format(aBuf, sizeof(aBuf), "client dropped. cid=%d addr=<{%s}> reason='%s'", ClientID, aAddrStr, pReason);
-	pThis->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "server", aBuf);
+	if(!Banned)
+	{
+		char aAddrStr[NETADDR_MAXSTRSIZE];
+		net_addr_str(pThis->m_NetServer.ClientAddr(ClientID), aAddrStr, sizeof(aAddrStr), true);
+		char aBuf[256];
+		str_format(aBuf, sizeof(aBuf), "client dropped. cid=%d addr=<{%s}> reason='%s'", ClientID, aAddrStr, pReason);
+		pThis->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "server", aBuf);
+	}
 
 	pThis->AddRecentlyLeft(ClientID);
 
@@ -4558,7 +4561,7 @@ bool CServer::SetTimedOut(int ClientID, int OrigID)
 	m_aClients[ClientID].m_GotDDNetVersionPacket = m_aClients[OrigID].m_GotDDNetVersionPacket;
 	m_aClients[ClientID].m_DDNetVersionSettled = m_aClients[OrigID].m_DDNetVersionSettled;
 
-	DelClientCallback(OrigID, "Timeout Protection used", this);
+	DelClientCallback(OrigID, "Timeout Protection used", false, this);
 
 	// OnSetTimedOut must be called after DelClientCallback to preserve the client id.
 	// The order is important for the player initialization algorithm in CPlayerMapping::CPlayerMap::InitPlayer
