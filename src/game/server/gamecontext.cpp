@@ -6176,12 +6176,15 @@ int CGameContext::GetHouseDummy(int Type)
 
 bool CGameContext::GetShopDummySpawnPos(vec2 *pOutPos)
 {
-	const int X = Config()->m_SvShopDummySpawnX;
-	const int Y = Config()->m_SvShopDummySpawnY;
-	if (X < 0 || Y < 0)
+	float X, Y;
+	if (sscanf(Config()->m_SvShopDummySpawn, "%f %f", &X, &Y) != 2)
 		return false;
 
-	*pOutPos = vec2(X, Y);
+	const vec2 Pos(X * 32.0f, Y * 32.0f);
+	if (!std::isfinite(Pos.x) || !std::isfinite(Pos.y) || Pos.x < 0.0f || Pos.y < 0.0f)
+		return false;
+
+	*pOutPos = Pos;
 	return true;
 }
 

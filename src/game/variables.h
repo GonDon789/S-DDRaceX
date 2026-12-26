@@ -100,8 +100,7 @@ MACRO_CONFIG_INT(SvImmunityFlagTele, sv_immunity_flag_tele, 0, 0, 256, CFGFLAG_S
 // dummy
 MACRO_CONFIG_INT(SvHideDummies, sv_hide_dummies, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to hide server-side dummies from scoreboard", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvDefaultDummies, sv_default_dummies, 1, 0, 1, CFGFLAG_SERVER|CFGFLAG_GAME, "Whether to create default dummies for specific maps when the server starts", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvShopDummySpawnX, sv_shop_dummy_spawn_x, -1, -1, 1000000, CFGFLAG_SERVER, "Fixed shop bot spawn X in pixels (-1 = use map logic)", AUTHED_ADMIN)
-MACRO_CONFIG_INT(SvShopDummySpawnY, sv_shop_dummy_spawn_y, -1, -1, 1000000, CFGFLAG_SERVER, "Fixed shop bot spawn Y in pixels (-1 = use map logic)", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvShopDummySpawn, sv_shop_dummy_spawn, 64, "", CFGFLAG_SERVER, "Fixed shop bot spawn position (x y in tiles, empty = use map logic)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvShopDummyWeapon, sv_shop_dummy_weapon, WEAPON_HAMMER, -1, NUM_WEAPONS - 1, CFGFLAG_SERVER, "Weapon forced for the shop bot (-1 = standard spawn logic)", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvShopDummyAngle, sv_shop_dummy_angle, 16, "180.0", CFGFLAG_SERVER, "Aim angle in degrees for the shop bot at spawn (0 = right, 90 = down, 180 = left)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvFakeDummyPing, sv_fake_dummy_ping, 0, 0, 1, CFGFLAG_SERVER, "Whether ping of server-side dummies are more natural or 0", AUTHED_ADMIN)

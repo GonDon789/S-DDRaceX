@@ -735,7 +735,6 @@ private:
 	static void ConConnectDummy(IConsole::IResult* pResult, void* pUserData);
 	static void ConDisconnectDummy(IConsole::IResult* pResult, void* pUserData);
 	static void ConDummymode(IConsole::IResult* pResult, void* pUserData);
-	static void ConShopDummySpawn(IConsole::IResult* pResult, void* pUserData);
 	static void ConShopDummyWeapon(IConsole::IResult* pResult, void* pUserData);
 	static void ConConnectDefaultDummies(IConsole::IResult* pResult, void* pUserData);
 

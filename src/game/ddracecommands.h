@@ -89,7 +89,6 @@ CONSOLE_COMMAND("scrollninja", "?v[id]", CFGFLAG_SERVER|CMDFLAG_TEST, ConScrollN
 CONSOLE_COMMAND("connectdummy", "?i[amount] ?i[dummymode]", CFGFLAG_SERVER, ConConnectDummy, this, "Connects i dummies", AUTHED_ADMIN)
 CONSOLE_COMMAND("disconnectdummy", "v[id]", CFGFLAG_SERVER, ConDisconnectDummy, this, "Disconnects dummy v", AUTHED_ADMIN)
 CONSOLE_COMMAND("dummymode", "?v[id] ?i[dummymode]", CFGFLAG_SERVER, ConDummymode, this, "Sets or shows the dummymode of dummy v", AUTHED_ADMIN)
-CONSOLE_COMMAND("shopdummyspawn", "?i[x] ?i[y]", CFGFLAG_SERVER, ConShopDummySpawn, this, "Fixes shop bot spawn to pixel coordinates x y, without arguments resets to map logic", AUTHED_ADMIN)
 CONSOLE_COMMAND("shopdummyweapon", "?r[weapon]", CFGFLAG_SERVER, ConShopDummyWeapon, this, "Sets the shop bot weapon by name or id, without arguments resets to hammer", AUTHED_ADMIN)
 CONSOLE_COMMAND("connectdefaultdummies", "", CFGFLAG_SERVER, ConConnectDefaultDummies, this, "Connects default dummies", AUTHED_ADMIN)
 
