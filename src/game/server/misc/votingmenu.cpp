@@ -284,10 +284,6 @@ int CVotingMenu::PrepareTempDescriptions(int ClientID)
 	m_NumCollapseEntries = 0;
 	int NumOptions = 0;
 
-	const int Page = GetPage(ClientID);
-	bool DoAnnouncement = false;
-	char aBuf[VOTE_DESC_LENGTH];
-
 	if (GetPage(ClientID) == PAGE_ACCOUNT)
 	{
 		DoPageAccount(ClientID, &NumOptions);
