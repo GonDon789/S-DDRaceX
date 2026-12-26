@@ -275,7 +275,7 @@ MACRO_CONFIG_INT(SvAllowBonusScoreMode, sv_allow_bonus_score_mode, 0, 0, 1, CFGF
 MACRO_CONFIG_INT(SvNoBonusMaxJumps, sv_no_bonus_max_jumps, 5, 2, 9999, CFGFLAG_SERVER|CFGFLAG_GAME, "Maximum number of jumps in no-bonus area", AUTHED_ADMIN)
 
 // Language
-MACRO_CONFIG_STR(SvDefaultLanguage, sv_default_language, 255, "russian", CFGFLAG_SERVER, "Default server language filename string without extension", AUTHED_ADMIN)
+MACRO_CONFIG_STR(SvDefaultLanguage, sv_default_language, 255, "", CFGFLAG_SERVER, "Default server language filename string without extension", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvLanguagesPath, sv_languages_path, 128, "data/languages", CFGFLAG_SERVER, "The path where the server searches the for the language index.txt (relative to binary)", AUTHED_ADMIN)
 MACRO_CONFIG_INT(SvLanguageSuggestion, sv_language_suggestion, 0, 0, 1, CFGFLAG_SERVER, "Whether player that entered the server will get a language suggestion vote", AUTHED_ADMIN)
 MACRO_CONFIG_STR(SvCountriesFilePath, sv_countries_file_path, 128, "data", CFGFLAG_SERVER, "The path where the server searches the for the countries file (relative to binary)", AUTHED_ADMIN)
