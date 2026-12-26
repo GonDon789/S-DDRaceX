@@ -1051,6 +1051,51 @@ void CGameContext::ConPayMoney(IConsole::IResult* pResult, void* pUserData)
 	pSelf->SendChatTarget(pTo->GetCID(), aBuf);
 }
 
+static void FormatMoneyTransaction(const char *pStored, char *pOut, int OutSize)
+{
+	bool IsBank = str_startswith(pStored, "[BANK] ");
+	const char *pBody = pStored;
+	if (IsBank)
+		pBody += 7;
+	else if (str_startswith(pStored, "[WALLET] "))
+		pBody += 9;
+	else
+	{
+		str_copy(pOut, pStored, OutSize);
+		return;
+	}
+
+	const char *pFromMoneyTile = str_find(pBody, "from moneytile");
+	if (!pFromMoneyTile)
+	{
+		if (IsBank)
+			str_format(pOut, OutSize, "[WALLET] %s", pBody);
+		else
+			str_copy(pOut, pStored, OutSize);
+		return;
+	}
+
+	const char *pAmountEnd = pFromMoneyTile;
+	while (pAmountEnd > pBody && pAmountEnd[-1] == ' ')
+		pAmountEnd--;
+
+	char aAmount[96];
+	int AmountLength = minimum((int)(pAmountEnd - pBody), (int)sizeof(aAmount) - 1);
+	mem_copy(aAmount, pBody, AmountLength);
+	aAmount[AmountLength] = '\0';
+
+	int Minutes = 1;
+	const char *pDuration = str_find(pFromMoneyTile, "(");
+	if (pDuration)
+	{
+		Minutes = str_toint(pDuration + 1) / 60;
+		if (Minutes < 1)
+			Minutes = 1;
+	}
+
+	str_format(pOut, OutSize, "[WALLET] %s farming (%d min)", aAmount, Minutes);
+}
+
 void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 {
 	CGameContext* pSelf = (CGameContext*)pUserData;
@@ -1081,10 +1126,7 @@ void CGameContext::ConMoney(IConsole::IResult* pResult, void* pUserData)
 			continue;
 
 		char aTransaction[128];
-		if (str_startswith(pTransaction, "[BANK] "))
-			str_format(aTransaction, sizeof(aTransaction), "[WALLET] %s", pTransaction + 7);
-		else
-			str_copy(aTransaction, pTransaction, sizeof(aTransaction));
+		FormatMoneyTransaction(pTransaction, aTransaction, sizeof(aTransaction));
 		pSelf->SendChatTarget(pResult->m_ClientID, aTransaction);
 	}
 }

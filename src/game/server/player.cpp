@@ -1809,6 +1809,7 @@ void CPlayer::FlushFarmSession()
 
 	int64 Amount = m_FarmSessionMoney;
 	int64 StartTick = m_FarmSessionStartTick;
+	int64 LastIncomeTick = m_FarmLastIncomeTick;
 	m_FarmSessionActive = false;
 	m_FarmSessionStartTick = 0;
 	m_FarmLastIncomeTick = 0;
@@ -1817,12 +1818,20 @@ void CPlayer::FlushFarmSession()
 	if (Amount <= 0 || GetAccID() < ACC_START)
 		return;
 
-	int Seconds = (int)((Server()->Tick() - StartTick) / Server()->TickSpeed());
+	if (LastIncomeTick < StartTick)
+		LastIncomeTick = StartTick;
+
+	// Count the last income tick as a full second so a single payout is still 1 min.
+	int Seconds = (int)((LastIncomeTick - StartTick) / Server()->TickSpeed()) + 1;
 	if (Seconds < 1)
 		Seconds = 1;
 
+	int Minutes = Seconds / 60;
+	if (Minutes < 1)
+		Minutes = 1;
+
 	char aDescription[128];
-	str_format(aDescription, sizeof(aDescription), "from moneytile (%ds)", Seconds);
+	str_format(aDescription, sizeof(aDescription), "farming (%d min)", Minutes);
 	ApplyMoneyHistoryMsg(Amount, aDescription);
 }
 
