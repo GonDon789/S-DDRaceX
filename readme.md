@@ -1,5 +1,7 @@
 # S-DDRaceX
 
+[![Build](https://github.com/GonDon789/S-DDRaceX/actions/workflows/build.yaml/badge.svg?branch=F-DDrace)](https://github.com/GonDon789/S-DDRaceX/actions/workflows/build.yaml)
+
 S-DDRaceX is a recreation of the TeeUnion Copy Love Box 2s server.
 
 ## About this Fork  
