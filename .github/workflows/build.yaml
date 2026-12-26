@@ -11,20 +11,20 @@ jobs:
         include:
         - os: ubuntu-latest
           cmake-args: -G Ninja
-          package-file: teeworlds-*-linux_x86_64.tar.xz
+          package-file: S-DDRaceX-*-linux-x86_64.tar.xz
           env:
             CFLAGS: -Wdeclaration-after-statement -Werror
             CXXFLAGS: -Werror
         - os: windows-latest
           cmake-args: -A x64
-          package-file: teeworlds-*-win64.zip
+          package-file: S-DDRaceX-*-win64.zip
           env:
             CFLAGS: /WX
             CXXFLAGS: /WX
             LDFLAGS: /WX
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
       with:
         submodules: true
 
@@ -87,5 +87,5 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: teeworlds-${{ matrix.os }}
+        name: S-DDRaceX-${{ matrix.os }}
         path: release/artifacts

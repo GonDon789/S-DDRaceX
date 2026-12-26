@@ -1,6 +1,10 @@
 /.bam
 /bam
 /build
+/build-*/
+/release/
+/S-DDRaceX-*.zip
+/S-DDRaceX-*.tar.*
 /config.lua
 /objs
 /other/*/include
